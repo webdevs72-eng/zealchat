@@ -968,6 +968,13 @@ class AdminDashboardHomeScreen extends ConsumerWidget {
               Colors.red,
               () => context.push('/admin/error-logging'),
             ),
+            _buildActionCard(
+              context,
+              'Categories',
+              Icons.category,
+              Colors.teal,
+              () => context.push('/admin/categories'),
+            ),
           ],
         ),
       ],

@@ -6,6 +6,9 @@ import '../models/admin_models.dart';
 import '../repositories/admin_repository.dart';
 import '../services/admin_repository.dart' as marketplace_admin;
 import '../services/admin_setup_service.dart';
+import '../../categories/repositories/category_repository.dart';
+import '../../categories/services/category_service.dart';
+import '../../categories/models/category.dart';
 
 // ============================================================================
 // REPOSITORY PROVIDER
@@ -18,6 +21,17 @@ final adminRepositoryProvider = Provider<AdminRepository>((ref) {
 /// AdminSetupService provider for testing/setup operations
 final adminSetupServiceProvider = Provider<AdminSetupService>((ref) {
   return AdminSetupService();
+});
+
+/// Category service provider for admin
+final categoryServiceProvider = Provider<CategoryService>((ref) {
+  return CategoryService();
+});
+
+/// Category repository provider for admin
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  final service = ref.watch(categoryServiceProvider);
+  return CategoryRepository(service);
 });
 
 // ============================================================================
@@ -700,4 +714,79 @@ final pinnedAnnouncementsProvider = StreamProvider.family<
 final announcementStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final repository = ref.watch(adminRepositoryProvider);
   return repository.getAnnouncementStats();
+});
+
+// ============================================================================
+// MARKETPLACE CATEGORY MANAGEMENT (Admin)
+// ============================================================================
+
+/// Category repository provider for admin (uses shared categoryRepositoryProvider)
+final adminCategoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  return ref.watch(categoryRepositoryProvider);
+});
+
+/// Stream all categories for admin (including inactive)
+final adminAllCategoriesProvider = StreamProvider<List<Category>>((ref) {
+  final repository = ref.watch(adminCategoryRepositoryProvider);
+  return repository.watchCategoriesForAdmin(onlyActive: false);
+});
+
+/// Get all categories for admin as FutureProvider
+final adminAllCategoriesFutureProvider = FutureProvider<List<Category>>((ref) async {
+  final repository = ref.watch(adminCategoryRepositoryProvider);
+  return await repository.getAllCategoriesForAdmin();
+});
+
+/// Create category action provider
+final createCategoryProvider = FutureProvider.family<Category, Map<String, dynamic>>((ref, params) async {
+  final repository = ref.watch(adminCategoryRepositoryProvider);
+  final category = await repository.createCategory(
+    name: params['name'] as String,
+    slug: params['slug'] as String,
+    iconUrl: params['iconUrl'] as String?,
+    description: params['description'] as String?,
+    sortOrder: params['sortOrder'] as int? ?? 0,
+    isActive: params['isActive'] as bool? ?? true,
+  );
+  ref.invalidate(adminAllCategoriesProvider);
+  ref.invalidate(adminAllCategoriesFutureProvider);
+  return category;
+});
+
+/// Update category action provider
+final updateCategoryProvider = FutureProvider.family<Category, Map<String, dynamic>>((ref, params) async {
+  final repository = ref.watch(adminCategoryRepositoryProvider);
+  final category = await repository.updateCategory(
+    id: params['id'] as String,
+    name: params['name'] as String?,
+    slug: params['slug'] as String?,
+    iconUrl: params['iconUrl'] as String?,
+    description: params['description'] as String?,
+    sortOrder: params['sortOrder'] as int?,
+    isActive: params['isActive'] as bool?,
+  );
+  ref.invalidate(adminAllCategoriesProvider);
+  ref.invalidate(adminAllCategoriesFutureProvider);
+  return category;
+});
+
+/// Delete category action provider
+final deleteCategoryProvider = FutureProvider.family<void, String>((ref, categoryId) async {
+  final repository = ref.watch(adminCategoryRepositoryProvider);
+  await repository.deleteCategory(categoryId);
+  ref.invalidate(adminAllCategoriesProvider);
+  ref.invalidate(adminAllCategoriesFutureProvider);
+});
+
+/// Reorder categories action provider
+final reorderCategoriesProvider = FutureProvider.family<void, List<Map<String, dynamic>>>((ref, categories) async {
+  final repository = ref.watch(adminCategoryRepositoryProvider);
+  for (final cat in categories) {
+    await repository.updateCategory(
+      id: cat['id'] as String,
+      sortOrder: cat['sortOrder'] as int,
+    );
+  }
+  ref.invalidate(adminAllCategoriesProvider);
+  ref.invalidate(adminAllCategoriesFutureProvider);
 });

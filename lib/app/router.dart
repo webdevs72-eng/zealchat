@@ -82,6 +82,7 @@ import '../features/admin/screens/admin_dispute_resolution_screen.dart';
 import '../features/admin/screens/admin_withdrawal_processing_screen.dart';
 import '../features/admin/screens/admin_product_moderation_screen.dart';
 import '../features/admin/screens/admin_settings_screen.dart';
+import '../features/admin/screens/admin_category_management_screen.dart';
 import '../features/settings/screens/settings_screen.dart';
 import 'main_screen.dart';
 import '../features/merchants/screens/merchant_products_management_screen.dart';
@@ -734,6 +735,10 @@ final router = GoRouter(
     GoRoute(
       path: '/admin/zealpoints',
       builder: (context, state) => const ZealPointAdminScreen(),
+    ),
+    GoRoute(
+      path: '/admin/categories',
+      builder: (context, state) => const AdminCategoryManagementScreen(),
     ),
     GoRoute(
       path: '/admin/pending-transactions',
