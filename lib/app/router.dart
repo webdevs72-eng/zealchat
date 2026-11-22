@@ -26,7 +26,8 @@ import '../features/merchants/screens/merchant_application_screen.dart';
 import '../features/merchants/screens/merchant_dashboard_screen.dart';
 import '../features/merchants/screens/merchant_store_management_screen.dart';
 import '../features/merchants/screens/merchant_store_screen.dart';
-import '../features/products/screens/product_form_screen.dart';
+import '../features/merchants/screens/merchant_products_management_screen.dart';
+import '../features/merchants/screens/merchant_application_status_screen.dart';
 import '../features/products/screens/product_details_screen.dart';
 import '../features/categories/screens/category_products_screen.dart';
 import '../features/orders/screens/order_history_screen.dart';
@@ -471,8 +472,8 @@ final router = GoRouter(
                   builder: (context, state) => const MerchantProductsManagementScreen(),
                 ),
                 GoRoute(
-                  path: 'merchant/store/reviews',
-                  builder: (context, state) => const MerchantStoreReviewsScreen(),
+                  path: 'merchant/application-status',
+                  builder: (context, state) => const MerchantApplicationStatusScreen(),
                 ),
               ],
             ),

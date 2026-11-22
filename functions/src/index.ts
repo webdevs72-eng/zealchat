@@ -73,6 +73,10 @@ export { onDepositSuccess, onDepositFailure } from './notifications/sendDepositN
 export { onBillPaymentComplete } from './notifications/sendBillPaymentNotifications';
 export { checkVTUBalanceScheduled } from './notifications/checkVTUBalanceScheduled';
 export { onUserRegistration } from './notifications/sendUserRegistrationNotifications';
+export { 
+  onMerchantApplicationSubmitted,
+  onMerchantApplicationReviewed 
+} from './notifications/sendMerchantApplicationNotifications';
 export { sendAnnouncement } from './notifications/sendAnnouncement';
 export { processScheduledAnnouncements } from './notifications/processScheduledAnnouncements';
 

@@ -2380,15 +2380,7 @@ class _MerchantMenuSection extends ConsumerWidget {
                 _MenuItem(
                   icon: Icons.pending_outlined,
                   label: 'Application Pending',
-                  onTap: () {
-                    // Allow tapping to see status/details
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Status: ${merchant.status.toJson()}'),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
+                  onTap: () => context.push('/profile/merchant/application-status'),
                 ),
               ],
             );
@@ -2402,8 +2394,8 @@ class _MerchantMenuSection extends ConsumerWidget {
               items: [
                 _MenuItem(
                   icon: Icons.storefront_outlined,
-                  label: 'Become a Merchant',
-                  onTap: () => context.push('/profile/merchant/apply'),
+                  label: 'Application Status',
+                  onTap: () => context.push('/profile/merchant/application-status'),
                 ),
               ],
             );

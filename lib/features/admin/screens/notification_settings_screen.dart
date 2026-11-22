@@ -21,6 +21,7 @@ class _NotificationSettingsScreenState
   bool _walletTransferNotificationsEnabled = false; // Transfer/withdrawal notifications
   bool _vtuBalanceNotificationsEnabled = true; // VTU Naija low balance alerts
   bool _userRegistrationNotificationsEnabled = true; // New user signup alerts
+  bool _merchantApplicationNotificationsEnabled = true; // Merchant application alerts
 
   @override
   void initState() {
@@ -49,6 +50,8 @@ class _NotificationSettingsScreenState
               settings['vtu_balance_notifications_enabled'] ?? true; // Default true
           _userRegistrationNotificationsEnabled =
               settings['user_registration_notifications_enabled'] ?? true; // Default true
+          _merchantApplicationNotificationsEnabled =
+              settings['merchant_application_notifications_enabled'] ?? true; // Default true
         });
       }
     } catch (e) {
@@ -76,6 +79,7 @@ class _NotificationSettingsScreenState
         'wallet_transfer_notifications_enabled': _walletTransferNotificationsEnabled,
         'vtu_balance_notifications_enabled': _vtuBalanceNotificationsEnabled,
         'user_registration_notifications_enabled': _userRegistrationNotificationsEnabled,
+        'merchant_application_notifications_enabled': _merchantApplicationNotificationsEnabled,
       });
 
       if (mounted) {
@@ -245,6 +249,20 @@ class _NotificationSettingsScreenState
                     });
                   },
                 ),
+                const Divider(),
+                SwitchListTile(
+                  secondary: const Icon(Icons.storefront_outlined),
+                  title: const Text('Merchant Application Notifications'),
+                  subtitle: const Text(
+                    'Get notified when users apply to become merchants',
+                  ),
+                  value: _merchantApplicationNotificationsEnabled,
+                  onChanged: (value) {
+                    setState(() {
+                      _merchantApplicationNotificationsEnabled = value;
+                    });
+                  },
+                ),
               ],
             ),
           ),
@@ -283,6 +301,7 @@ class _NotificationSettingsScreenState
                     '• Wallet transfer notifications show withdrawals to bank accounts\n'
                     '• VTU balance alerts notify you hourly when VTU.ng balance is low\n'
                     '• User registration notifications alert you when new users sign up\n'
+                    '• Merchant application notifications alert you when users apply to become merchants\n'
                     '• You can turn notifications on or off at any time',
                     style: TextStyle(height: 1.5),
                   ),

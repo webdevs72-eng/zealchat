@@ -963,6 +963,13 @@ class AdminDashboardHomeScreen extends ConsumerWidget {
             ),
             _buildActionCard(
               context,
+              'Merchant Applications',
+              Icons.storefront_outlined,
+              Colors.deepOrange,
+              () => context.push('/admin/merchants'),
+            ),
+            _buildActionCard(
+              context,
               'Error Logging',
               Icons.bug_report_rounded,
               Colors.red,

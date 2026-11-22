@@ -925,6 +925,10 @@ class AdminRepository {
         'failed_deposit_notifications_enabled': false,
         'bill_payment_notifications_enabled': false,
         'tier_upgrade_notifications_enabled': true,
+        'wallet_transfer_notifications_enabled': false,
+        'vtu_balance_notifications_enabled': true,
+        'user_registration_notifications_enabled': true,
+        'merchant_application_notifications_enabled': true,
       };
     } catch (e) {
       throw Exception('Failed to get notification settings: $e');
@@ -940,6 +944,10 @@ class AdminRepository {
         'failed_deposit_notifications_enabled': false,
         'bill_payment_notifications_enabled': false,
         'tier_upgrade_notifications_enabled': true,
+        'wallet_transfer_notifications_enabled': false,
+        'vtu_balance_notifications_enabled': true,
+        'user_registration_notifications_enabled': true,
+        'merchant_application_notifications_enabled': true,
       });
     }
 
@@ -953,6 +961,11 @@ class AdminRepository {
           'deposit_notifications_enabled': false,
           'failed_deposit_notifications_enabled': false,
           'bill_payment_notifications_enabled': false,
+          'tier_upgrade_notifications_enabled': true,
+          'wallet_transfer_notifications_enabled': false,
+          'vtu_balance_notifications_enabled': true,
+          'user_registration_notifications_enabled': true,
+          'merchant_application_notifications_enabled': true,
         };
       }
       
@@ -963,6 +976,11 @@ class AdminRepository {
         'deposit_notifications_enabled': false,
         'failed_deposit_notifications_enabled': false,
         'bill_payment_notifications_enabled': false,
+        'tier_upgrade_notifications_enabled': true,
+        'wallet_transfer_notifications_enabled': false,
+        'vtu_balance_notifications_enabled': true,
+        'user_registration_notifications_enabled': true,
+        'merchant_application_notifications_enabled': true,
       };
     });
   }

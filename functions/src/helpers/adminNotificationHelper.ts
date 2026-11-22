@@ -16,6 +16,7 @@ export interface AdminNotificationPreferences {
   new_orders_notifications_enabled?: boolean;
   withdrawals_notifications_enabled?: boolean;
   system_alerts_notifications_enabled?: boolean;
+  merchant_application_notifications_enabled?: boolean; // Merchant application alerts
 }
 
 /**
