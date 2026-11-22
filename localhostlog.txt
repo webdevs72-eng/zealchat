@@ -1,0 +1,714 @@
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl_helpers.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl_helpers.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/global_state.dart
+[        ] Loaded debug metadata for module: packages/intl/src/global_state.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/micro_money.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl/micro_money.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/date_format.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl/date_format.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/regexp.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl/regexp.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/date_computation.dart
+[   +4 ms] Loaded debug metadata for module: packages/intl/src/intl/date_computation.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/date_builder.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl/date_builder.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/intl/src/date_format_internal.dart
+[   +3 ms] Loaded debug metadata for module: packages/intl/src/date_format_internal.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/date_symbols.dart
+[   +1 ms] Loaded debug metadata for module: packages/intl/date_symbols.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/bidi_formatter.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl/bidi_formatter.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/intl/src/intl/bidi.dart
+[        ] Loaded debug metadata for module: packages/intl/src/intl/bidi.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/providers/admin_providers.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/providers/admin_providers.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/models/order.dart
+[        ] Loaded debug metadata for module: packages/zealchat_flutter/features/orders/models/order.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/models/merchant.dart
+[   +2 ms] Loaded debug metadata for module: packages/zealchat_flutter/features/merchants/models/merchant.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/providers/announcement_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/providers/announcement_providers.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/providers/notification_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/providers/notification_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/services/notification_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/services/notification_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/models/app_notification.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/models/app_notification.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/repositories/notification_repository.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/repositories/notification_repository.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/status/repositories/status_repository.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/status/repositories/status_repository.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/status/services/status_service.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/status/services/status_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/providers/profile_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/providers/profile_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/services/profile_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/services/profile_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/firebase_storage/firebase_storage.dart
+[        ] Loaded debug metadata for module: packages/firebase_storage/firebase_storage.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/firebase_storage/src/utils.dart
+[        ] Loaded debug metadata for module: packages/firebase_storage/src/utils.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/repositories/profile_repository.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/repositories/profile_repository.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/providers/merchant_providers.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/providers/merchant_providers.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/services/merchant_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/services/merchant_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/repositories/merchant_repository.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/repositories/merchant_repository.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/image_picker/image_picker.dart
+[        ] Loaded debug metadata for module: packages/image_picker/image_picker.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/providers/chat_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/providers/chat_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/services/chat_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/services/chat_service.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/repositories/chat_repository.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/repositories/chat_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/models/message.dart
+[   +1 ms] Loaded debug metadata for module: packages/zealchat_flutter/features/chats/models/message.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/models/conversation.dart
+[   +2 ms] Loaded debug metadata for module: packages/zealchat_flutter/features/chats/models/conversation.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/models/category.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/models/category.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/providers/category_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/providers/category_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/services/category_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/services/category_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/repositories/category_repository.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/repositories/category_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/widgets/email_verification_banner.dart
+[   +3 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/widgets/email_verification_banner.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/shimmer/shimmer.dart
+[   +1 ms] Loaded debug metadata for module: packages/shimmer/shimmer.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/settings/screens/settings_screen.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/settings/screens/settings_screen.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_settings_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_settings_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_access_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_access_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_announcements_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_announcements_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_withdrawals_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_withdrawals_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_disputes_screen.dart
+[   +5 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_disputes_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_users_orders_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_users_orders_screen.dart
+[   +5 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_merchants_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_merchants_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_dashboard_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/admin/screens/admin_dashboard_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/merchant_orders_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/merchant_orders_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/providers/order_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/providers/order_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/services/order_service.dart
+[   +3 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/services/order_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/repositories/order_repository.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/repositories/order_repository.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/screens/merchant_withdraw_screen.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/screens/merchant_withdraw_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/screens/voice_call_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/screens/voice_call_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/providers/dyte_call_provider.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/providers/dyte_call_provider.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/services/dyte_call_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/services/dyte_call_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/dyte_core/dyte_core.dart
+[        ] Loaded debug metadata for module: packages/dyte_core/dyte_core.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module: packages/pubspec_parse/pubspec_parse.dart
+[   +2 ms] Loaded debug metadata for module: packages/pubspec_parse/pubspec_parse.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/pubspec_parse/src/screenshot.dart
+[        ] Loaded debug metadata for module: packages/pubspec_parse/src/screenshot.dart
+[   +6 ms] MetadataProvider: Loaded debug metadata for module: packages/pubspec_parse/src/pubspec.dart
+[        ] Loaded debug metadata for module: packages/pubspec_parse/src/pubspec.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/pubspec_parse/src/dependency.dart
+[        ] Loaded debug metadata for module: packages/pubspec_parse/src/dependency.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/yaml/yaml.dart
+[        ] Loaded debug metadata for module: packages/yaml/yaml.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/yaml_node_wrapper.dart
+[        ] Loaded debug metadata for module: packages/yaml/src/yaml_node_wrapper.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/yaml_exception.dart
+[   +2 ms] Loaded debug metadata for module: packages/yaml/src/yaml_exception.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/utils.dart
+[        ] Loaded debug metadata for module: packages/yaml/src/utils.dart
+[   +6 ms] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/error_listener.dart
+[        ] Loaded debug metadata for module: packages/yaml/src/error_listener.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/loader.dart
+[        ] Loaded debug metadata for module: packages/yaml/src/loader.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/equality.dart
+[        ] Loaded debug metadata for module: packages/yaml/src/equality.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/yaml/src/charcodes.dart
+[        ] Loaded debug metadata for module: packages/yaml/src/charcodes.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/pub_semver/pub_semver.dart
+[        ] Loaded debug metadata for module: packages/pub_semver/pub_semver.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/pub_semver/src/version_union.dart
+[   +3 ms] Loaded debug metadata for module: packages/pub_semver/src/version_union.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/pub_semver/src/patterns.dart
+[        ] Loaded debug metadata for module: packages/pub_semver/src/patterns.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/checked_yaml/checked_yaml.dart
+[        ] Loaded debug metadata for module: packages/checked_yaml/checked_yaml.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/dyte_core/src/dyte_core.dart
+[   +6 ms] Loaded debug metadata for module: packages/dyte_core/src/dyte_core.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/dyte_design_token.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/dyte_design_token.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/color/dyte_color_swatch.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/color/dyte_color_swatch.dart
+[   +4 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/color/color_util.dart
+[   +3 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/color/color_util.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/color/dyte_color_token.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/color/dyte_color_token.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/border/border_token.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/border/border_token.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/border/border_properties.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/design_token/border/border_properties.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/focus_detector_v2/focus_detector_v2.dart
+[        ] Loaded debug metadata for module: packages/focus_detector_v2/focus_detector_v2.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/visibility_detector/visibility_detector.dart
+[   +2 ms] Loaded debug metadata for module: packages/visibility_detector/visibility_detector.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/visibility_detector/src/visibility_detector_controller.dart
+[        ] Loaded debug metadata for module:
+packages/visibility_detector/src/visibility_detector_controller.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/method_channels/video_view_controller.dart
+[   +3 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/method_channels/video_view_controller.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/view/livestream_view.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/view/livestream_view.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_active_tab.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_active_tab.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_active_tab_type.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_active_tab_type.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/grid_pages_info.dart
+[   +4 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/grid_pages_info.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/utils/int_to_bool_convertor.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/utils/int_to_bool_convertor.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_waitlisting.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_waitlisting.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_video_device.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_video_device.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_poll_message.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_poll_message.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_plugin.dart
+[        ] Loaded debug metadata for module: packages/dyte_core_platform_interface/src/types/dyte_plugin.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_permissions.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_permissions.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/system_permissions.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/system_permissions.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_meeting_info.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_meeting_info.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_error.dart
+[        ] Loaded debug metadata for module: packages/dyte_core_platform_interface/src/types/dyte_error.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_chat_message.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_chat_message.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_audio_device.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/dyte_audio_device.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/types/call_details.dart
+[   +1 ms] Loaded debug metadata for module: packages/dyte_core_platform_interface/src/types/call_details.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_room_event_names.dart
+[   +4 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_room_event_names.dart
+[   +6 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_participant_event_listeners_method.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_participant_event_listeners_method.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_waiting_room_events.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_waiting_room_events.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_stage_events_name.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_stage_events_name.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_self_listener.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_self_listener.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_recording_events.dart
+[  +10 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_recording_events.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_poll_events.dart
+[  +10 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_poll_events.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_plugin_events_listener_method.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_plugin_events_listener_method.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_livestream_events_name.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_livestream_events_name.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_data_events.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_data_events.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_chat_events_name.dart
+[        ] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_chat_events_name.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/listeners/dyte_listener.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/listeners/dyte_listener.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_stage_status.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/dyte_core_platform_interface/src/enums/dyte_stage_status.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/screens/new_chat_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/screens/new_chat_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/screens/chat_screens.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/chats/screens/chat_screens.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/just_audio/just_audio.dart
+[        ] Loaded debug metadata for module: packages/just_audio/just_audio.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/audio_session/audio_session.dart
+[        ] Loaded debug metadata for module: packages/audio_session/audio_session.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/audio_session/src/darwin.dart
+[   +3 ms] Loaded debug metadata for module: packages/audio_session/src/darwin.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module: packages/audio_session/src/util.dart
+[   +3 ms] Loaded debug metadata for module: packages/audio_session/src/util.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module: packages/audio_session/src/core.dart
+[        ] Loaded debug metadata for module: packages/audio_session/src/core.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/audio_session/src/android.dart
+[   +2 ms] Loaded debug metadata for module: packages/audio_session/src/android.dart
+[   +4 ms] MetadataProvider: Loaded debug metadata for module: packages/url_launcher/url_launcher.dart
+[   +1 ms] Loaded debug metadata for module: packages/url_launcher/url_launcher.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module: packages/url_launcher/src/url_launcher_uri.dart
+[   +1 ms] Loaded debug metadata for module: packages/url_launcher/src/url_launcher_uri.dart
+[   +4 ms] MetadataProvider: Loaded debug metadata for module: packages/url_launcher/src/type_conversion.dart
+[   +2 ms] Loaded debug metadata for module: packages/url_launcher/src/type_conversion.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/url_launcher/src/types.dart
+[        ] Loaded debug metadata for module: packages/url_launcher/src/types.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/url_launcher/url_launcher_string.dart
+[        ] Loaded debug metadata for module: packages/url_launcher/url_launcher_string.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/url_launcher/src/url_launcher_string.dart
+[        ] Loaded debug metadata for module: packages/url_launcher/src/url_launcher_string.dart
+[        ] MetadataProvider: Loaded debug metadata for module: packages/url_launcher/src/legacy_api.dart
+[        ] Loaded debug metadata for module: packages/url_launcher/src/legacy_api.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/referral/screens/referral_screen.dart
+[   +9 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/referral/screens/referral_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/screens/notifications_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/notifications/screens/notifications_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/screens/review_screens.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/screens/review_screens.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/providers/review_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/providers/review_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/services/review_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/services/review_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/models/product_review.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/models/product_review.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/repositories/review_repository.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/reviews/repositories/review_repository.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/screens/wishlist_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/screens/wishlist_screen.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/providers/wishlist_providers.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/providers/wishlist_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/services/wishlist_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/services/wishlist_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/models/wishlist_item.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/models/wishlist_item.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/repositories/wishlist_repository.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wishlist/repositories/wishlist_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/screens/address_form_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/screens/address_form_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/providers/address_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/providers/address_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/services/address_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/services/address_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/models/saved_address.dart
+[   +3 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/models/saved_address.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/repositories/address_repository.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/repositories/address_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/screens/saved_addresses_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/saved_addresses/screens/saved_addresses_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/bill_payments/screens/bill_detail_screens.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/bill_payments/screens/bill_detail_screens.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/home/screens/search_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/home/screens/search_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/home/screens/search_results_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/home/screens/search_results_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/checkout_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/checkout_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/providers/coupon_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/providers/coupon_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/services/coupon_service.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/services/coupon_service.dart
+[   +3 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/models/coupon.dart
+[   +2 ms] Loaded debug metadata for module: packages/zealchat_flutter/features/coupons/models/coupon.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/repositories/coupon_repository.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/coupons/repositories/coupon_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/order_details_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/order_details_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/order_history_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/orders/screens/order_history_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/screens/category_products_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/categories/screens/category_products_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/products/screens/product_details_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/products/screens/product_details_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/providers/follow_providers.dart
+[  +11 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/providers/follow_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/services/follow_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/services/follow_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/models/merchant_follow.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/models/merchant_follow.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/repositories/follow_repository.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/follows/repositories/follow_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/products/screens/product_form_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/products/screens/product_form_screen.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_store_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_store_screen.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/widgets/reviews_section.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/widgets/reviews_section.dart
+[   +5 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/widgets/review_dialog.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/widgets/review_dialog.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/providers/review_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/providers/review_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/services/review_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/services/review_service.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/models/review.dart
+[        ] Loaded debug metadata for module: packages/zealchat_flutter/features/merchants/models/review.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_store_management_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_store_management_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_dashboard_screen.dart
+[   +2 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_dashboard_screen.dart
+[   +5 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_application_screen.dart
+[   +1 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/merchants/screens/merchant_application_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/screens/transaction_history_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/screens/transaction_history_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/widgets/transaction_list_item.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/widgets/transaction_list_item.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/screens/wallet_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/screens/wallet_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/services/monnify_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/services/monnify_service.dart
+[   +1 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/providers/wallet_funding_providers.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/providers/wallet_funding_providers.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/services/wallet_funding_service.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/services/wallet_funding_service.dart
+[   +2 ms] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/repositories/wallet_funding_repository.dart
+[   +5 ms] Loaded debug metadata for module:
+packages/zealchat_flutter/features/wallet/repositories/wallet_funding_repository.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/screens/user_profile_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/screens/user_profile_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/screens/edit_profile_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/profile/screens/edit_profile_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/splash_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/splash_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/register_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/register_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/password_reset_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/password_reset_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/login_screen.dart
+[        ] Loaded debug metadata for module:
+packages/zealchat_flutter/features/authentication/screens/login_screen.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/core/services/connectivity_service.dart
+[        ] Loaded debug metadata for module: packages/zealchat_flutter/core/services/connectivity_service.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/core/config/firebase_config.dart
+[        ] Loaded debug metadata for module: packages/zealchat_flutter/core/config/firebase_config.dart
+[        ] MetadataProvider: Loaded debug metadata for module:
+packages/zealchat_flutter/core/config/firebase_options.dart
+[   +1 ms] Loaded debug metadata for module: packages/zealchat_flutter/core/config/firebase_options.dart
+[   +4 ms] MetadataProvider: Loaded debug metadata for module:
+packages/firebase_database/firebase_database.dart
+[   +2 ms] Loaded debug metadata for module: packages/firebase_database/firebase_database.dart
+[  +45 ms] DwdsInjector: Injected debugging metadata for entrypoint at
+http://localhost:8090/main_module.bootstrap.js
+[        ] Injected debugging metadata for entrypoint at http://localhost:8090/main_module.bootstrap.js
+[+39495 ms] WebSocketProxyService: Adding new connection:
+e4938300-90bc-11f1-a42a-abdfd7f6af9b (total: 1)
+[  +22 ms] Adding new connection: e4938300-90bc-11f1-a42a-abdfd7f6af9b
+(total: 1)
+[ +195 ms] WebSocketProxyService: Created new isolate: 1 for
+connection: e4938300-90bc-11f1-a42a-abdfd7f6af9b
+[        ] Created new isolate: 1 for connection:
+e4938300-90bc-11f1-a42a-abdfd7f6af9b
+[ +441 ms] WebSocketDwdsVmClient: Creating WebSocket DWDS VM client
+[        ] Creating WebSocket DWDS VM client
+[   +3 ms] WebSocketDwdsVmClient: Registering service extension:
+ext.dwds.emitEvent
+[        ] Registering service extension: ext.dwds.emitEvent
+[        ] WebSocketDwdsVmClient: Registering service extension:
+ext.dwds.reload
+[        ] Registering service extension: ext.dwds.reload
+[        ] WebSocketDwdsVmClient: Registering service extension:
+ext.dwds.restart
+[        ] Registering service extension: ext.dwds.restart
+[        ] WebSocketDwdsVmClient: Registering service extension:
+ext.dwds.screenshot
+[        ] Registering service extension: ext.dwds.screenshot
+[        ] WebSocketDwdsVmClient: Registering service extension:
+ext.dwds.sendEvent
+[        ] Registering service extension: ext.dwds.sendEvent
+[        ] WebSocketDwdsVmClient: Registering service extension:
+_flutter.listViews
+[        ] Registering service extension: _flutter.listViews
+[  +60 ms] DevHandler: Debug service listening on
+ws://127.0.0.1:62307/v_w-zFzagtI=/ws
+
+[        ] Debug service listening on
+ws://127.0.0.1:62307/v_w-zFzagtI=/ws
+
+[        ] DevHandler: WebSocket proxy service initialized
+successfully
+[        ] WebSocket proxy service initialized successfully
+[   +1 ms] DevHandler: App connection established for:
+XhmRhO79SS666GP+LcKArQ==
+[        ] App connection established for: XhmRhO79SS666GP+LcKArQ==
+[   +2 ms] DevHandler: WebSocket proxy service initialized
+successfully
+[        ] WebSocket proxy service initialized successfully
+[  +51 ms] Debug service listening on
+ws://127.0.0.1:62307/v_w-zFzagtI=/ws
+[   +2 ms] A Dart VM Service on Web Server is available at:
+           http://127.0.0.1:62307/v_w-zFzagtI=
+[   +2 ms] The Flutter DevTools debugger and profiler on Web Server is
+available
+           at:
+
+http://127.0.0.1:62307/v_w-zFzagtI=/devtools/?uri=ws://127.0.0.1:62307
+           /v_w-zFzagtI=/ws

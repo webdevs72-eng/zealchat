@@ -1,0 +1,76 @@
+# ✅ FIXED: Read Receipt Logic (Fetching RECIPIENT's last_read_at)
+
+## The Bug
+The code was fetching **YOUR** `last_read_at` instead of the **RECIPIENT's** `last_read_at`!
+
+### Wrong Logic (Before):
+```dart
+// Fetch YOUR last_read_at
+myLastRead = await getLastReadAt(convId, MY_UID);
+
+// Check if THEIR messages are read by ME
+if (msg.senderId != MY_UID) {
+  if (msg.createdAt < MY_lastRead) {
+    // Show checkmarks on THEIR messages ❌ Wrong!
+  }
+}
+```
+
+### Correct Logic (After):
+```dart
+// Fetch RECIPIENT's last_read_at
+recipientLastRead = await getLastReadAt(convId, OTHER_USER_ID);
+
+// Check if YOUR messages are read by THEM
+if (msg.senderId == MY_UID) {
+  if (msg.createdAt < RECIPIENT_lastRead) {
+    // Show ✓✓ on YOUR messages ✅ Correct!
+  }
+}
+```
+
+## How It Works Now
+
+### Sender Side (You):
+1. You send message at 10:00 AM
+2. Message shows ✓ (gray, sent)
+3. Your phone fetches RECIPIENT's `last_read_at`
+4. If recipient opened chat after 10:00 AM:
+   - Shows ✓✓ (blue, read)
+
+### Recipient Side (Them):
+1. They open chat
+2. Their `last_read_at` updates to NOW
+3. No checkmarks on messages they receive (checkmarks only for sender)
+
+## Changes Made
+**File**: `lib/features/chats/repositories/chat_repository.dart`
+- Line ~287: Get `otherUserId` from conversation
+- Line ~293: Fetch **RECIPIENT's** `last_read_at` instead of yours
+- Line ~303: Check `msg.senderId == uid` (YOUR messages)
+- Line ~308: Compare with **recipient's** timestamp
+
+## Testing
+1. Hot restart app on BOTH phones
+2. **Phone A** (sender): Send a message → See ✓ (gray)
+3. **Phone B** (recipient): Open chat
+4. **Phone A** (sender): Should see ✓✓ (blue) within 3 seconds
+
+## Debug Logs
+```bash
+adb logcat -d | grep "📨 ChatRepository\|✓✓ RECIPIENT\|✓ Sent"
+```
+
+Expected output:
+```
+📨 ChatRepository: Fetched recipient (abc123) last_read_at: 1730012345000
+📨 Checking YOUR message 12345678: created=1730012340000, recipientLastRead=1730012345000
+  ✓✓ RECIPIENT HAS READ
+```
+
+## Why This is Correct
+- **WhatsApp**: Blue checkmarks show when recipient opens chat
+- **Telegram**: Two checks show when recipient reads message
+- **Signal**: Same - checkmarks only on YOUR messages to show if others read them
+
+Read receipts are **sender-focused**: they tell YOU if others read YOUR messages, not the other way around!

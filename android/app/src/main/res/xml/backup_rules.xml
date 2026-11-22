@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- CRITICAL: Include Firebase Auth tokens and SharedPreferences in backup -->
+    <!-- This prevents auth state loss on Android 14+ (SDK 34+) and Android 17 (SDK 37) -->
+    
+    <!-- Include ALL SharedPreferences (contains Firebase Auth tokens) -->
+    <include domain="sharedpref" path="."/>
+    
+    <!-- Explicitly include Firebase Auth preferences -->
+    <include domain="sharedpref" path="com.google.firebase.auth.api.Store"/>
+    <include domain="sharedpref" path="com.google.firebase.auth.internal.ProcessDeathHelper"/>
+    
+    <!-- Include app files (Flutter/Firebase may store auth state here) -->
+    <include domain="file" path="."/>
+    
+    <!-- Include database (if any auth data is in SQLite) -->
+    <include domain="database" path="."/>
+    
+    <!-- Include internal storage -->
+    <include domain="root" path="."/>
+    
+    <!-- DO NOT exclude any Firebase or auth-related files -->
+</full-backup-content>

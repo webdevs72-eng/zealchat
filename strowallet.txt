@@ -1,0 +1,488 @@
+Create virtual bank account
+
+Copy Page
+post
+https://strowallet.com/api/virtual-bank/new-customer/
+
+
+By default, Nombank MFB accounts are created. For creating accounts with specific banks, please use the following endpoints: PALMPAY Account: https://strowallet.com/api/virtual-bank/palmpay PAGA Bank Account: https://strowallet.com/api/virtual-bank/paga Sterling Bank Account: https://strowallet.com/api/virtual-bank/sterling, Nombank MFB Account: https://strowallet.com/api/virtual-bank/amucha, Fidelity Bank https://strowallet.com/api/virtual-bank/fidelitybank
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Body Params
+public_key
+string
+required
+Strowallet public key
+
+email
+string
+required
+To receive Payment Notifications
+
+account_name
+string
+required
+Bank Account Name
+
+phone
+string
+required
+Phone number
+
+webhook_url
+string
+required
+Provide webhook url to get auto notification
+
+mode
+string
+Defaults to sandbox
+sandbox
+developer_code
+string
+provided by strowallet (optional)
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated about 1 month ago
+
+Webhook for Card
+WebHook
+Did this page help you?
+Language
+
+Shell
+
+Node
+
+Ruby
+
+PHP
+
+Python
+1
+curl --request POST \
+2
+     --url https://strowallet.com/api/virtual-bank/new-customer/ \
+3
+     --header 'accept: application/json' \
+4
+     --header 'content-type: application/json' \
+5
+     --data '{"mode":"sandbox"}'
+
+Try It!
+Response
+Click Try It! to start a request and see the response here! Or choose an example:
+application/json
+
+
+Bills Payments
+Buy Airtime
+
+Copy Page
+post
+https://strowallet.com/api/buyairtime/request/
+
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Body Params
+public_key
+string
+required
+amount
+string
+required
+phone
+string
+required
+service_name
+string
+required
+mtn, glo, airtel, etisalat
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Get all SubHistories
+Get Data Plans
+Did this page help you?
+
+Bills Payments
+Get Data Plans
+
+Copy Page
+get
+https://strowallet.com/api/buydata/plans/
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Query Params
+public_key
+string
+required
+Defaults to HDUYGDDBDN
+HDUYGDDBDN
+service_name
+string
+required
+Defaults to mtn-data
+mtn-data, airtel-data, glo-data, etisalat-data, spectranet, smile-direct
+
+mtn-data
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Buy Airtime
+Buy Data
+Did this page help you?
+
+Bills Payments
+Buy Data
+
+Copy Page
+post
+https://strowallet.com/api/buydata/request/
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Body Params
+public_key
+string
+amount
+string
+phone
+string
+service_name
+string
+e.g mtn data 100mb #100, glo 2.5gb data #500,
+
+service_id
+string
+mtn-data, airtel-data, glo-data, etisalat-data, spectranet, smile-direct
+
+variation_code
+string
+You'll get this from ( Get Data Plan endpoint )
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Get Data Plans
+Get CableTv Plans
+Did this page help you?
+
+Bills Payments
+Get CableTv Plans
+
+Copy Page
+get
+https://strowallet.com/api/cable-subscription/plans/
+
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Query Params
+public_key
+string
+required
+service_id
+string
+required
+dstv | gotv | startimes | showmax
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Buy Data
+Verify SmartCard Number
+Did this page help you?
+
+Bills Payments
+Verify SmartCard Number
+
+Copy Page
+post
+https://strowallet.com/api/cable-subscription/verify-merchant/
+
+
+Verify the SmartCard number to get the owner's name before recharge
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Query Params
+public_key
+string
+Defaults to uiuh
+uiuh
+service_id
+string
+dstv | gotv | startimes | showmax
+
+customer_id
+string
+Smartcard Number
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated over 1 year ago
+
+Get CableTv Plans
+Subscribe CableTv
+Did this page help you?
+
+Bills Payments
+Subscribe CableTv
+
+Copy Page
+post
+https://strowallet.com/api/cable-subscription/request/
+
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Body Params
+public_key
+string
+amount
+string
+phone
+string
+service_name
+string
+E.g Gotv lite, Dstv premium
+
+service_id
+string
+dstv | gotv | startimes | showmax
+
+variation_code
+string
+You'll get this from ( Get CableTv Plans Endpoint )
+
+customer_id
+string
+SmartCard Number
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated over 1 year ago
+
+Verify SmartCard Number
+Verify Meter Number
+Did this page help you?
+
+Bills Payments
+Verify Meter Number
+
+Copy Page
+post
+https://strowallet.com/api/electricity/verify-merchant/
+
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Body Params
+public_key
+string
+service_name
+string
+ikeja-electric, eko-electric, kano-electric, portharcourt-electric, jos-electric, eko-electric, kaduna-electric, abuja-electric, ibadan-electric, enugu-electric, benin-electric, aba-electric, yola-electric
+
+meter_type
+string
+required
+prepaid or postpaid
+
+meter_number
+string
+Metter Number
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Subscribe CableTv
+Subscribe Electricity bill
+Did this page help you?
+
+Bills Payments
+Subscribe Electricity bill
+
+Copy Page
+post
+https://strowallet.com/api/electricity/request/
+
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Make a request to see history.
+
+Body Params
+public_key
+string
+amount
+string
+phone
+string
+service_name
+string
+ikeja-electric, eko-electric, kano-electric, portharcourt-electric, jos-electric, eko-electric, kaduna-electric, abuja-electric, ibadan-electric, enugu-electric, benin-electric, aba-electric, yola-electric
+
+meter_number
+string
+meter_type
+string
+prepaid | postpaid
+
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Verify Meter Number
+Educational
+Did this page help you?
+
+Bills Payments
+Educational
+
+Copy Page
+post
+https://strowallet.com/api/educational/request/
+
+
+This is for waec result checker pin
+
+Recent Requests
+Log in to see full request history
+Time	Status	User Agent	
+Retrieving recent requests…
+
+Body Params
+public_key
+string
+amount
+string
+phone
+string
+service_name
+string
+Defaults to waec
+waec
+
+waec
+variation_code
+string
+Defaults to waecdirect
+waecdirect
+
+waecdirect
+Responses
+
+200
+200
+
+
+400
+400
+
+Updated almost 2 years ago
+
+Subscribe Electricity bill
+Recharge Card Printing
+Did this page help you?
+

@@ -1,0 +1,565 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/utils/logger.dart';
+import '../../authentication/providers/auth_providers.dart';
+import '../models/admin_models.dart';
+import '../providers/admin_providers.dart';
+import '../services/announcement_service.dart';
+
+class AdminAnnouncementsScreen extends ConsumerWidget {
+  const AdminAnnouncementsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final announcementsAsync = ref.watch(adminAnnouncementsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Announcements'),
+        backgroundColor: Colors.indigo[900],
+        foregroundColor: Colors.white,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCreateSheet(context, ref),
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('New'),
+      ),
+      body: announcementsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (announcements) {
+          if (announcements.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.campaign_outlined,
+                      size: 64, color: Colors.grey[300]),
+                  const SizedBox(height: 16),
+                  Text('No announcements yet',
+                      style: TextStyle(color: Colors.grey[600])),
+                ],
+              ),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async =>
+                ref.invalidate(adminAnnouncementsProvider),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: announcements.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) =>
+                  _AnnouncementCard(announcement: announcements[index]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showCreateSheet(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _CreateAnnouncementSheet(
+        onCreated: () => ref.invalidate(adminAnnouncementsProvider),
+      ),
+    );
+  }
+}
+
+class _AnnouncementCard extends ConsumerStatefulWidget {
+  final AdminAnnouncement announcement;
+  const _AnnouncementCard({required this.announcement});
+
+  @override
+  ConsumerState<_AnnouncementCard> createState() =>
+      _AnnouncementCardState();
+}
+
+class _AnnouncementCardState extends ConsumerState<_AnnouncementCard> {
+  bool _toggling = false;
+  bool _resending = false;
+
+  Future<void> _toggle() async {
+    setState(() => _toggling = true);
+    try {
+      final firestore = FirebaseFirestore.instance;
+      await firestore
+          .collection('system_announcements')
+          .doc(widget.announcement.id)
+          .update({'is_active': !widget.announcement.isActive});
+      ref.invalidate(adminAnnouncementsProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _toggling = false);
+    }
+  }
+
+  Future<void> _resendNotifications() async {
+    setState(() => _resending = true);
+    try {
+      appLogger.i('🔄 Resending notifications...');
+      final announcementService = AnnouncementService();
+      await announcementService.resendNotifications(widget.announcement.id);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Notifications resent successfully!'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      appLogger.e('Failed to resend notifications', error: e);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.announcement;
+    final (priorityColor, priorityLabel) = _priorityInfo(a.priority);
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: a.isActive ? Colors.green[200]! : Colors.grey[200]!,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(a.title,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 15)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: priorityColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(priorityLabel,
+                      style: TextStyle(
+                          color: priorityColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(width: 8),
+                _toggling
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child:
+                            CircularProgressIndicator(strokeWidth: 2))
+                    : Switch(
+                        value: a.isActive,
+                        onChanged: (_) => _toggle(),
+                        activeThumbColor: Colors.green,
+                      ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(a.body ?? a.message,
+                style: TextStyle(color: Colors.grey[700], fontSize: 13),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (a.targetAudience != null)
+                  _Chip(
+                      label: a.targetAudience!,
+                      color: Colors.blue,
+                      icon: Icons.people_outline),
+                if (a.startAt != null)
+                  _Chip(
+                      label:
+                          'From ${DateFormat.MMMd().format(a.startAt!)}',
+                      color: Colors.grey,
+                      icon: Icons.calendar_today_outlined),
+                if (a.endAt != null)
+                  _Chip(
+                      label:
+                          'Until ${DateFormat.MMMd().format(a.endAt!)}',
+                      color: Colors.grey,
+                      icon: Icons.event_outlined),
+                if (a.notificationSent)
+                  _Chip(
+                      label: '📤 FCM sent',
+                      color: Colors.green,
+                      icon: Icons.notifications_active),
+              ],
+            ),
+            if (a.notificationSentAt != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Notification sent: ${DateFormat.yMd().add_jm().format(a.notificationSentAt!)}',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 11,
+                ),
+              ),
+            ],
+            // Resend button
+            if (a.notificationSent && a.isActive) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _resending ? null : _resendNotifications,
+                  icon: _resending
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.refresh, size: 16),
+                  label: Text(_resending ? 'Resending...' : 'Resend FCM'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  (Color, String) _priorityInfo(String p) {
+    switch (p) {
+      case 'high':
+        return (Colors.red, 'HIGH');
+      case 'low':
+        return (Colors.grey, 'LOW');
+      default:
+        return (Colors.blue, 'NORMAL');
+    }
+  }
+}
+
+class _Chip extends StatelessWidget {
+  final String label;
+  final Color color;
+  final IconData icon;
+  const _Chip(
+      {required this.label, required this.color, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(label,
+              style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+  }
+}
+
+class _CreateAnnouncementSheet extends ConsumerStatefulWidget {
+  final VoidCallback onCreated;
+  const _CreateAnnouncementSheet({required this.onCreated});
+
+  @override
+  ConsumerState<_CreateAnnouncementSheet> createState() =>
+      _CreateAnnouncementSheetState();
+}
+
+class _CreateAnnouncementSheetState
+    extends ConsumerState<_CreateAnnouncementSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleCtrl = TextEditingController();
+  final _bodyCtrl = TextEditingController();
+  String _priority = 'normal';
+  String _audience = 'all';
+  String _customTopic = ''; // For custom topic
+  bool _useCustomTopic = false; // Toggle for custom topic
+  bool _isActive = true;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _bodyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _submitting = true);
+    try {
+      appLogger.i('📤 Publishing announcement with FCM notification...');
+      
+      final announcementService = AnnouncementService();
+      
+      // Determine which topic to use
+      String topic;
+      if (_useCustomTopic && _customTopic.isNotEmpty) {
+        topic = _customTopic;
+        appLogger.i('Using custom topic: $topic');
+      } else {
+        // Map audience to topic
+        switch (_audience) {
+          case 'merchants':
+            topic = 'announcements_merchants';
+            break;
+          case 'customers':
+            topic = 'announcements_customers';
+            break;
+          default:
+            topic = 'announcements';
+        }
+        appLogger.i('Using standard topic for $_audience: $topic');
+      }
+      
+      // Create announcement and send FCM notifications to custom topic
+      final announcementId = await announcementService.createAnnouncementWithCustomTopic(
+        title: _titleCtrl.text.trim(),
+        body: _bodyCtrl.text.trim(),
+        priority: _priority,
+        targetAudience: _audience,
+        topic: topic, // Use selected or custom topic
+        isActive: _isActive,
+        sendNotification: true,
+      );
+
+      appLogger.i('✅ Announcement published with ID: $announcementId');
+      
+      widget.onCreated();
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✅ Announcement sent to topic: $topic'),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      appLogger.e('Failed to publish announcement', error: e);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('❌ Error: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+        left: 16,
+        right: 16,
+        top: 16,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('New Announcement',
+                    style: TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+                IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Title *',
+                border: OutlineInputBorder(),
+              ),
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _bodyCtrl,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Body *',
+                border: OutlineInputBorder(),
+              ),
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _priority,
+                    decoration: const InputDecoration(
+                      labelText: 'Priority',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'low', child: Text('Low')),
+                      DropdownMenuItem(
+                          value: 'normal', child: Text('Normal')),
+                      DropdownMenuItem(
+                          value: 'high', child: Text('High')),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _priority = v ?? 'normal'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _audience,
+                    decoration: const InputDecoration(
+                      labelText: 'Audience',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'all', child: Text('All')),
+                      DropdownMenuItem(
+                          value: 'customers',
+                          child: Text('Customers')),
+                      DropdownMenuItem(
+                          value: 'merchants',
+                          child: Text('Merchants')),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _audience = v ?? 'all'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // Custom topic selector
+            SwitchListTile(
+              value: _useCustomTopic,
+              onChanged: (v) => setState(() => _useCustomTopic = v),
+              title: const Text('Use custom topic'),
+              subtitle: const Text('Send to a specific FCM topic'),
+              contentPadding: EdgeInsets.zero,
+            ),
+            if (_useCustomTopic) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: _customTopic,
+                decoration: const InputDecoration(
+                  labelText: 'Custom Topic',
+                  hintText: 'e.g., announcements_vip',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.topic),
+                ),
+                onChanged: (v) => setState(() => _customTopic = v.trim()),
+                validator: (v) =>
+                    _useCustomTopic && (v == null || v.trim().isEmpty)
+                        ? 'Required when using custom topic'
+                        : null,
+              ),
+            ],
+            const SizedBox(height: 8),
+            SwitchListTile(
+              value: _isActive,
+              onChanged: (v) => setState(() => _isActive = v),
+              title: const Text('Publish immediately'),
+              contentPadding: EdgeInsets.zero,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _submitting ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _submitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : const Text('🚀 Publish & Send FCM',
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}

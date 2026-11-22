@@ -1,0 +1,31 @@
+{
+  "admin_settings": {
+    "strowallet_config": {
+      "public_key": "mptp_f831c912be844f2fbd460565449c5b17_2b1526",
+      "environment": "sandbox",
+      "default_bank": "nomba",
+      "last_updated": {
+        "_seconds": 1737036000,
+        "_nanoseconds": 0
+      },
+      "updated_by": "system_init"
+    },
+    "bill_payment_settings": {
+      "bill_payment_enabled": true,
+      "maintenance_mode": false,
+      "minimum_wallet_balance": 100,
+      "maximum_transaction_amount": 100000,
+      "default_profit_percentage": 5,
+      "default_profit_amount": 10,
+      "profit_mode": "percentage",
+      "transactions_per_minute": 5,
+      "transactions_per_hour": 50,
+      "max_concurrent_transactions": 3,
+      "last_updated": {
+        "_seconds": 1737036000,
+        "_nanoseconds": 0
+      },
+      "updated_by": "system_init"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "sessionId": "SW-TEST-12345678",
+  "accountNumber": "7032441234",
+  "tranRemarks": "Test deposit",
+  "transactionAmount": 5000.00,
+  "settledAmount": 5000.00,
+  "feeAmount": 0.00,
+  "vatAmount": 0.00,
+  "currency": "NGN",
+  "initiationTranRef": "TEST-REF-ABC123",
+  "settlementId": "SETTLE-TEST-001",
+  "sourceAccountNumber": "0123456789",
+  "sourceAccountName": "Test User",
+  "sourceBankName": "Test Bank",
+  "channelId": "MOBILE",
+  "tranDateTime": "2026-09-23T23:30:00"
+}

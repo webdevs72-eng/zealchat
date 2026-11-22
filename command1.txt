@@ -1,0 +1,94 @@
+# ============================================================================
+# LIVEKIT VPS SETUP - COPY THESE COMMANDS
+# ============================================================================
+
+# OPTION 1: Copy script to VPS and run (RECOMMENDED)
+# ----------------------------------------------------------------------------
+# Step 1: From your local machine, copy the setup script to VPS
+scp vps_setup_livekit.sh root@call.zealmessenger.chat:~/
+
+# Step 2: SSH into VPS
+ssh root@call.zealmessenger.chat
+
+# Step 3: Stop old Jitsi containers (if running)
+cd /opt/zealchat/docker-jitsi-meet-stable-11248-2 && docker compose down
+cd ~
+
+# Step 4: Make script executable and run
+chmod +x vps_setup_livekit.sh
+./vps_setup_livekit.sh
+
+# Step 5: After installation, view and save the credentials
+cat /opt/livekit/credentials.txt
+
+
+# OPTION 2: Manual installation (if script transfer fails)
+# ----------------------------------------------------------------------------
+# See LIVEKIT_VPS_COMMANDS.md for complete manual installation steps
+
+
+# ============================================================================
+# POST-INSTALLATION VERIFICATION
+# ============================================================================
+
+# 1. Check if services are running
+cd /opt/livekit && docker compose ps
+
+# 2. View LiveKit logs
+docker compose logs -f livekit
+
+# 3. View credentials (SAVE THESE!)
+cat /opt/livekit/credentials.txt
+
+# 4. Test SSL (wait 2-3 minutes after installation)
+curl -I https://call.zealmessenger.chat
+
+# 5. Monitor both services
+docker compose logs -f
+
+
+# ============================================================================
+# QUICK COMMANDS
+# ============================================================================
+
+# Restart LiveKit
+cd /opt/livekit && docker compose restart
+
+# Stop LiveKit
+cd /opt/livekit && docker compose down
+
+# Start LiveKit
+cd /opt/livekit && docker compose up -d
+
+# View real-time logs
+cd /opt/livekit && docker compose logs -f livekit
+
+
+# ============================================================================
+# TROUBLESHOOTING
+# ============================================================================
+
+# Check if ports are open
+netstat -tlnp | grep -E '(80|443|7880|7881|7882)'
+
+# Check firewall
+ufw status verbose
+
+# View last 50 log lines
+cd /opt/livekit && docker compose logs --tail=50 livekit
+
+# Check SSL certificate
+cd /opt/livekit && docker compose logs caddy | grep -i cert
+
+
+# ============================================================================
+# IMPORTANT: SAVE THESE FOR FIREBASE
+# ============================================================================
+# After running the setup script, you'll get output like:
+#
+# API_KEY: abc123def456...
+# API_SECRET: xyz789uvw012...
+# WebSocket URL: wss://call.zealmessenger.chat
+#
+# You MUST save these and add them to Firebase Secrets in the next step!
+# ============================================================================

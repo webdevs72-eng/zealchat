@@ -1,0 +1,22 @@
+# Compiled JavaScript files
+lib/
+
+# TypeScript incremental compilation cache
+*.tsbuildinfo
+
+# Node.js dependencies
+node_modules/
+
+# Firebase cache
+.firebase/
+
+# Firebase debug logs
+firebase-debug*.log
+
+# macOS
+.DS_Store
+
+# Environment variables (contains secrets!)
+.env
+.env.local
+.env.*.local

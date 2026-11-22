@@ -1,0 +1,3608 @@
+Public api key , secrey key and token are the same
+ENVIRONMENT
+No Environment
+LAYOUT
+Double Column
+LANGUAGE
+cURL - cURL
+
+Welcome to Payscribe API
+
+Introduction
+
+Webhook Security & Signature Verification
+
+Bills Payments API
+
+My Account API.
+
+Payout API
+
+Customers
+
+Endpoints
+
+Customers Webhook
+
+POST
+Webhook Reference - customer.created
+
+POST
+Webhook Reference - customers.update
+
+Collections
+
+Payment Links
+
+Invoices
+
+FX & Conversions
+
+Card Issueing
+
+KYC API
+
+Savings API
+
+Misc APIs
+
+Stablecoin (NEW)
+
+GET
+
+Get Transaction Report
+
+Welcome to Payscribe API
+Payscribe builds, launch, and embeds innovative payment products across Africa, leveraging contemporary financial infrastructure. Our integration enables businesses to scale financial services, facilitate local and international payouts, collect customer payments, create virtual accounts, issue virtual cards, and empower them to expand their economic reach and grow their customer base.
+
+Getting Started
+To start using Payscribe API, you need to:
+
+Sign up for a a test account on the Sandbox and once done you can proceed to going live Payscribe account
+
+Obtain your API key
+
+Test all endpoints with sandbox keys
+
+Satisfied with the integration? Proceed with your UAT and once done go live
+
+Receive payments from customers
+
+Issue USD Card
+
+Purchase airtime (local and international)
+
+Purchase internet data (local and international)
+
+Create savings for your customers
+
+Pay electricity bills (prepaid and postpaid)
+
+Pay cable subscription (GOTV, DSTV, Startimes)
+
+Pay internet data (Spectranet, Ntel, etc.
+
+Fund betting wallet (bet9ja, 1xbet, sportybet)
+
+Send bulk SMS
+
+Pay educational voucher (JAMB, NECO, etc.)
+
+Print recharge cards (MTN, GLO, AIRTEL, 9MOBILE): api/payscribe/recharge/ print
+
+Convert excess airtime to cash
+
+Fund transport wallet (Cowry Pay)
+
+Receive payments
+
+Make financial verifications
+
+API Request and Response
+
+API requests should be made in JSON format
+
+API responses will be in JSON format
+
+Use your API key as Bearer in the header of each request
+
+Security
+
+Our API uses SSL encryption to ensure secure transactions
+
+Use HTTPS protocol to make requests
+
+Rate limit
+
+Payscribe allows up to 60 API requests/sec. When you go beyond that cap, you will get an HTTP error code of 429.
+{"message": "API rate limit exceeded" }
+
+Support
+
+We are dedicated to assisting you with any inquiries regarding code or
+other aspects. We have so many tutorials to get you started. Explore our documentation, kindly contact us on X (Formerly Twitter) with a friendly 👋 , contact our support team.
+
+Non-breaking changes
+
+Payscribe regularly introduces backward-compatible changes to our API to provide additional product features and capabilities. Non-breaking changes may be introduced without prior warning to users of the Payscribe
+API. Examples of non-breaking changes would be:
+
+New API endpoints
+
+Additional new optional API request fields/parameters for existing endpoints
+
+Additional new optional HTTP headers in API requests for existing endpoints
+
+Additional new fields in API response for existing endpoints
+
+Additional HTTP headers in API response for existing endpoints
+
+Modification of text field values, for instance in error messages
+
+Introduction of new transaction statuses within a status class
+
+Introduction of new required fields linked to specific payers (list of required fields for a given payer is available by API, client
+implementation should rely on API response to define whether a field is mandatory)
+
+Increasing length of existing text fields in API requests
+
+Adding new fields in callback endpoints
+
+The client implementation should be designed with the above in mind, so that non-breaking changes do not adversely affect the implementation.
+
+Breaking changes
+A breaking change refers to a change that requires an application
+update to continue working with the API. Examples of breaking changes
+would be:
+
+Removing or renaming an API endpoint
+
+Changing the accepted values for an API request fields
+
+Adding new mandatory field to an API request body, outside of information required for processing a transaction
+
+Change in an API response structure (renaming of fields)
+
+Whenever possible, a new major version will be introduced if a
+breaking change is introduced. In the event that a breaking change is
+unavoidable and a new major version in not possible (e.g., change in regulation, compliance) Payscribe will contact clients in advance to ensure there is sufficient time to update the client’s application.
+
+How to Get started
+
+Create an account on Payscribe and complete your KYC, this literally should take less than 5 minutes. You will also have access the sandbox web app, where you can have a full understanding of your integration and Payscribe ecosystem
+
+After then your profile setting page on payscribe.ng to get the token.
+
+If you will be needing technical support to integrate the API or more requests, kindly use the Contact form sending us a mail in respect to your request, and we would be glad to work with you
+
+At Developers Hub you will find useful resources such as tutorials and SDKs for your choice of language.
+
+Environment	Base URL
+Sandbox (test mode)	https://sandbox.payscribe.ng/api/v1
+Production (live mode)	https://api.payscribe.ng/api/v1
+Be conscious of the Token, replace it with the token you generated on your profile page
+
+Response code and message in response body
+200 = Success
+
+201 = Transaction Pending - Reverify using Payscribe trans_id or the ref passed
+
+400 = Bad Request, Something missing in your body request
+
+401 = User not authenticated
+
+403 = Forbidden request, Contact Support
+
+404 = Page Not found
+
+405 = Duplicate Transaction
+
+406 = Missing Required Information, Please check that you have provided all mandatory information
+
+407 = Invalid product code/token
+
+408 = Result Not Found
+
+409 = Invalid Amount to process. Transaction Limit
+
+410 = Insufficient money in your wallet
+
+434 = General Operator Side Error, Transaction Failed
+
+435 = General Database Error, Transaction Failed
+
+5xx = Some server-side error
+
+Please if you have any challenge/suggestion with the API kindly send us a mail hello@payscribe.ng
+
+Events (Webhook)
+Use webhooks to get notified about transaction events that happen in your Payscribe account.
+
+What is a Webhook
+
+A WebHook is an HTTP callback: an HTTP POST that occurs when something happens; a simple event-notification via HTTP POST. A web application implementing WebHooks will POST a message to a URL when certain things happen.
+
+In Payscribe you can setup webhooks that would let us notify you anytime events. Please note that you will find webhooks folder in each section of your integration.
+
+AUTHORIZATION
+Bearer Token
+Token
+ps_sk_test_YOUR_SECRET_KEY
+
+GET
+
+Common Mistakes to Avoid
+{{base_url}}
+Common mistakes to avoid
+1. Parsing the body before verifying
+Wrong - json.loads(request.body) then re-serialising will produce different bytes if key order changes.
+
+Correct - Read the raw request body first, verify the signature, then parse.
+
+2. Using == instead of a constant-time comparison
+Wrong - calc == given_sig leaks timing information, enabling signature forgery.
+
+Correct -hash_equals($calc, $givenSig) (PHP) / crypto.timingSafeEqual(...) (Node.js) / hmac.compare_digest(...) (Python).
+
+3. Skipping the timestamp check
+Wrong - Not validating the timestamp allows an attacker to replay a captured webhook indefinitely.
+
+Correct - Reject any request where abs(now - timestamp) > 300.
+
+4. Not implementing idempotency
+Wrong - Processing the same event twice because Payscribe retried a delivery you didn't acknowledge in time.
+
+Correct - Store X-Payscribe-Event-Id in a DB column with a UNIQUE constraint and skip duplicates.
+
+5. Returning a non-2xx status on success
+Payscribe considers any response outside 2xx a failure and will retry.
+Always return HTTP 200 once you've accepted the event, even if your downstream processing is async.
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+Example Request
+
+Common Mistakes to Avoid
+
+curl
+curl --location -g '{{base_url}}'
+
+Example Response
+
+Body
+Headers (0)
+No response body
+This request doesn't return any response body
+
+Bills Payments API
+Leverage on Payscribe's local and international bills payments. In this section, you will have access to Airtime top-up - local and cross-border airtime ( Over 100+ countries, and 200+ service providers). Pay cable subscriptions, top-up electricity (prepaid and postpaid ). And so many...
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API
+
+POST
+Validate smart card number
+
+https://sandbox.payscribe.ng/api/v1/multichoice/validate
+Cable subscriptions are groped as 'multichoice'
+
+Validate smart card number to get bouquet and customer details before vending.
+
+Params	Type	Required	Description
+account	String	required	The smart card number
+service	String	required	gotv or dstv or startimes or dstvshomax
+month	Int	optional	Number of months you are subscribing for. Default to 1
+plan_id	String	required	The id you got when you called the bouquets
+A Sample Response Below
+
+View More
+
+javascript
+{
+    "status": true,
+    "message": {
+        "description": "STARTIMES validation Successful.",
+        "details": {
+            "customer_name": "Danny",
+            "info": {
+                "outstandingBalance": null,
+                "accountNumber": "01467449322",
+                "currentBouquet": null,
+                "currentBouquetPlan": null
+            }
+        }
+    },
+    "status_code": 200
+}jj
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "service": "dstv",
+    "account": "8062415043",
+    "month": 1,
+    "plan_id" : "RDJhb0xweVR6VjNLY0kyT2hhWkVsQT09"
+}
+
+Example Request
+Validation successful
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/multichoice/validate' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "service": "gotv",
+    "account": "2009594253",
+    "month": 1,
+    "plan_id" : "RGExckQyT1Zwc0hXMjI3UXhqMS9LZz09"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (12)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Validation successful",
+  "message": {
+    "details": {
+      "customer_name": "ADEBAYO MOSUNMOLA",
+      "info": {
+        "outstandingBalance": 4850,
+        "accountNumber": "2009594253",
+        "currentBouquet": "GOtv Jolli Bouquet",
+        "currentBouquetPlan": {
+          "items": [
+            {
+              "code": "GOTVNJ2",
+              "name": "GOtv Jolli Bouquet",
+              "price": 4850,
+              "description": "GOtv Jolli Bouquet"
+            }
+          ],
+          "amount": 4850
+        }
+      }
+    }
+  },
+  "status_code": 200
+}
+
+POST
+Pay Cable TV - GOTV, DSTV,STARTIMES, DSTVSHOWMAX
+
+https://sandbox.payscribe.ng/api/v1/multichoice/vend
+HTTP POST https://sandbox.payscribe.ng/api/v1/multichoice/vend
+This endpoint is used to make a payment for GOTV, DSTV, or Startimes services.
+
+Request Body
+{ "plan_id": "", "customer_name": "", "account": "", "service": "", "ref": "", "phone": "", "email": "", "month": 1}
+
+View More
+
+Plain Text
+- `plan_id` (required, String): ID retrieved when you fetch the bouquets.
+- `customer_name` (required, String): Customer name obtained during validation.
+- `account` (required, String): The smart card number. For Startimes, this is the phone number.
+- `service` (required, String): Service provider (gotv, dstv, startimes, or dstvshowmax).
+- `month` (optional, Int): Number of months for subscription (default is 1).
+- `ref` (required, String): Your reference ID. Accepts alphanumeric characters and hyphens.
+- `email` (optional, String): Your customer email ID. We fallback to your account email if not passed
+- `phone` (optional, String): Your customer phone number. We fallback to your business pgone number if not passed
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "plan_id" : "TnpRK0N5Z2hwbElEa0srdjJXQnBUdz09",
+	"customer_name": "Prince EffiongLiYiik",
+	"account": "7040366486",
+	"service": "dstv",
+	"ref": "c75a03de-50b4-4f6c-a9c8-c98ad5ae07d5",
+	"phone": "08199228811",
+	"email": "user@gmail.com",
+    "month": 1
+}
+
+Example Request
+Pay Cable TV - GOTV, DSTV,STARTIMES, DSTVSHOWMAX
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/multichoice/vend' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data-raw '{
+    "plan_id" : "RGExckQyT1Zwc0hXMjI3UXhqMS9LZz09",
+	"customer_name": "ADEBAYO MOSUNMOLA",
+	"account": "2009594253",
+	"service": "gotv",
+	"ref": "2f279076-7b7b-448e-9672-35b960556905",
+	"phone": "08199228811",
+	"email": "user@gmail.com",
+    "month": 1
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "GOTV payment successful.",
+  "message": {
+    "details": {
+      "trans_id": "3e99b959-0302-439b-b5d9-5992cc3c0d91",
+      "account": "2009594253",
+      "service": "gotv",
+      "plan": "GOLTANL",
+      "plan_id": "RGExckQyT1Zwc0hXMjI3UXhqMS9LZz09",
+      "ref": "86217cac-8870-45a6-8678-3b7c14ae7847",
+      "amount": 12300,
+      "discount": 110.7,
+      "total_charged": 12189.3,
+      "currency": "NGN",
+      "created_at": "2024-08-12 13:03:24"
+    }
+  },
+  "status_code": 200
+}
+
+GET
+Spectranet Pin Plans
+
+https://sandbox.payscribe.ng/api/v1/internet/spectranet/pins/plans
+Get Sepectranet pins plan
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Example Request
+List Internet Services Copy
+
+View More
+
+curl
+curl --location -g 'https://sandbox.payscribe.ng/api/v1/}internet/spectranet/pins/plans' \
+--header 'Authorization: Bearer {{API Token}}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (20)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Spectranet pins plans fetched",
+  "message": {
+    "details": [
+      {
+        "id": "PSPLAN_1274",
+        "title": "SpecPlan_10000",
+        "amount": 10000
+      },
+      {
+        "id": "PSPLAN_1273",
+        "title": "SpecPlan_7000",
+        "amount": 7000
+      },
+      {
+        "id": "PSPLAN_1272",
+        "title": "SpecPlan_5000",
+        "amount": 5000
+      },
+      {
+        "id": "PSPLAN_1271",
+        "title": "SpecPlan_1000",
+        "amount": 1000
+      },
+      {
+        "id": "PSPLAN_1270",
+        "title": "SpecPlan_500",
+        "amount": 500
+      }
+    ]
+  },
+  "status_code": 200
+}
+
+POST
+Purchase Spectranet Pins
+
+https://sandbox.payscribe.ng/api/v1/internet/spectranet/pins/vend
+This endpoint allows you to validate user's smart card and before purchasing a plan.
+
+Params	Type	Required	description
+account	String	required	The smart card number
+type	String	required	The internet type ( spectranet or ntel )
+
+View More
+
+json
+Sample Response Below
+array(3) { ["status"]=> bool(true) ["message"]=> array(2) { ["description"]=> string(23) " Validation Successful." ["details"]=> array(2) { ["customer_name"]=> string(18) "Chika Mercy Nwaode" ["productCode"]=> string(853) "D7770DA3362C75F98353A54E6B0068AD91CB545F|eyJzZXJ2aWNlIjoic21pbGUiLCJjaGFubmVsIjoiQjJCIiwidHlwZSI6ImFjY291bnQiLCJhY2NvdW50IjoiMTUxMDAwMDkxOCIsImF1dGgiOnsiaXNzIjoiaXRleHZhcyIsInN1YiI6IjkxNjE4NjM1Iiwid2FsbGV0IjoiOTE2MTg2MzUiLCJ0ZXJtaW5hbCI6IjkxNjE4NjM1IiwidXNlcm5hbWUiOiJwaGlsbzR1MmNAZ21haWwuY29tIiwiaWRlbnRpZmllciI6Inplcm9uZXMiLCJrZXkiOiJhZTQ3YWI5NGMwZTIwNjUwYjMyODk2YjRhMzcxZDU2NiIsInZlbmRUeXBlIjoiQjJCIiwibW9kZSI6ImxpdmUiLCJlbWFpbCI6InBoaWxvNHUyY0BnbWFpbC5jb20iLCJmdWxsTmFtZSI6IlNva295YSBQaGlsaXAiLCJvcmdhbmlzYXRpb25Db2RlIjoiMDAxMDExMzIiLCJpYXQiOjE2Mzg3MDI5MzYsImV4cCI6MTYzODcxMDEzNn0sImVudmlyb25tZW50IjoibGl2ZSIsInN0YXJ0VGltZSI6MTYzODcwMjkzNy42Mzc5MTgsImVycm9yIjpmYWxzZSwibWVzc2FnZSI6IkN1c3RvbWVyIEZvdW5kIiwiY3VzdG9tZXJOYW1lIjoiQ2hpa2EgTWVyY3kgTndhb2RlICIsInJlc3BvbnNlQ29kZSI6IjAwIiwiZGVzY3JpcHRpb24iOiJDdXN0b21lciBWYWxpZGF0aW9uIFN1Y2Nlc3NmdWwifQ==" } } ["status_code"]=> int(200) }
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "plan_id": "PSPLAN_1270",
+    "qty" : 1,
+    "ref": "a2174bef-748d-455a-ad80-5c61dd7ff477"
+}
+
+Example Request
+Purchase spectranet epins
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/internet/spectranet/pins/vend' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "plan_id": "PSPLAN_1270",
+    "qty" : 1,
+    "ref": "b0066e1c-508d-4768-a89d-247593da258c"
+}
+'
+
+200 OK
+
+Example Response
+
+Body
+Headers (21)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Order received. Transaction successful.",
+  "message": {
+    "details": {
+      "processed": {
+        "pin": "89546619",
+        "serial": "2024103110001386",
+        "expiry_at": "2028-10-31"
+      },
+      "transaction_status": "success",
+      "product": "spectranet_epins",
+      "ref": "54df6866-1713-4d1e-8191-49d07c414295",
+      "amount": 500,
+      "total_charge": 490,
+      "discount": 10,
+      "trans_id": "a3904edb-95ba-4bdf-af2b-2dd54b7dfdc9",
+      "created_at": "2024-12-21 08:55:42"
+    }
+  },
+  "status_code": 200
+}
+
+Data Bundle
+Data purchase - MTN, GLO, AIRTEL, 9MOBILE, SMILE AND
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API
+
+GET
+Data Lookup
+
+https://sandbox.payscribe.ng/api/v1/data/lookup?network=airtel
+GET /data/lookup
+This endpoint retrieves data plans for a specific network.
+
+Request Parameters
+network (optional, String): This parameter specifies the network for which you want to lookup data plans. Accepted values are mtn, airtime, glo, or 9mobile, dstvshowmax
+
+category (optional: String): Some network providers have different categories of data plan, the most common one are gifting, awoof, corporate, and sme. You can filter by passing the category you want
+
+To vend for ntel, spectranet, and other networks, please refer to the /internet page.
+
+Response
+The response will have a status code of 200 and a content type of application/json. The response body will contain the following fields:
+
+status (Boolean): Indicates the status of the response.
+
+description (String): Provides a description of the response.
+
+message (Object): Contains details about the data plans for the specified network, including network name, title, network code, check balance, logo URL, and plans.
+
+details (Array): Contains information about the network, including its name, title, code, balance check, logo URL, and available plans.
+
+network_name (String): Name of the network.
+
+title (String): Title of the network.
+
+network_code (String): Code of the network.
+
+check_balance (String): URL for checking balance.
+
+logo_url (String): URL of the network's logo.
+
+plans (Array): Contains details of the available data plans.
+
+plan_code (String): Code of the plan.
+
+name (String): Name of the plan.
+
+alias (String): Alias of the plan.
+
+amount (String): Amount of the plan.
+
+Example Response Body:
+
+View More
+
+json
+{
+    "status": true,
+    "description": "",
+    "message": {
+        "details": [
+            {
+                "network_name": "",
+                "title": "",
+                "network_code": "",
+                "check_balance": "",
+                "logo_url": "",
+                "plans": [
+                    {
+                        "plan_code": "",
+                        "name": "",
+                        "alias": "",
+                        "amount": ""
+                    }
+                ]
+            }
+        ]
+    },
+    "status_code": 0
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+PARAMS
+network
+airtel
+
+Example Request
+Smile Plan Lookup Success
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/data/lookup?network=smile' \
+--header 'Authorization: Bearer {{API Token}}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "SMILE data plan lookup successfully.",
+  "message": {
+    "details": [
+      {
+        "network_name": "smile",
+        "title": "Smile Internet",
+        "network_code": "PSDATA_42",
+        "check_balance": "",
+        "logo_url": "https://res.cloudinary.com/philo001/image/upload/payscribe/ppeejj4wzh0kuqdlkrmt.png",
+        "plans": [
+          {
+            "plan_code": "PSPLAN_587",
+            "name": "70GB 365 - 365 days",
+            "alias": "689",
+            "amount": "35200.00"
+          },
+          {
+            "plan_code": "PSPLAN_586",
+            "name": "1GB FlexiWeekly - 7 days",
+            "alias": "626",
+            "amount": "550.00"
+          },
+          {
+            "plan_code": "PSPLAN_585",
+            "name": "2.5GB FlexiDaily - 2 days",
+            "alias": "625",
+            "amount": "550.00"
+          },
+          {
+            "plan_code": "PSPLAN_584",
+            "name": "160GB Jumbo - 90 days",
+            "alias": "666",
+            "amount": "37400.00"
+          },
+          {
+            "plan_code": "PSPLAN_583",
+            "name": "6.5GB Bigga - 30 days",
+            "alias": "609",
+            "amount": "2750.00"
+          },
+          {
+            "plan_code": "PSPLAN_582",
+            "name": "130GB Bigga - 30 days",
+            "alias": "21780",
+            "amount": "21780.00"
+          },
+          {
+            "plan_code": "PSPLAN_581",
+            "name": "SmileVoice ONLY 500 - 90 days",
+            "alias": "6050",
+            "amount": "6050.00"
+          },
+          {
+            "plan_code": "PSPLAN_580",
+            "name": "2GB Bigga - 30 days",
+            "alias": "1320",
+            "amount": "1320.00"
+          },
+          {
+            "plan_code": "PSPLAN_579",
+            "name": "SmileVoice ONLY 65 - 30 days",
+            "alias": "600",
+            "amount": "600.00"
+          },
+          {
+            "plan_code": "PSPLAN_578",
+            "name": "90GB Jumbo - 60 days",
+            "alias": "22000",
+            "amount": "22000.00"
+          },
+          {
+            "plan_code": "PSPLAN_577",
+            "name": "15GB 365 - 365 days",
+            "alias": "9900",
+            "amount": "9900.00"
+          },
+          {
+            "plan_code": "PSPLAN_576",
+            "name": "1GB FlexiWeekly - 7 days",
+            "alias": "550",
+            "amount": "550.00"
+          },
+          {
+            "plan_code": "PSPLAN_575",
+            "name": "2GB FlexiWeekly - 7 days",
+            "alias": "1100",
+            "amount": "1100.00"
+          },
+          {
+            "plan_code": "PSPLAN_574",
+            "name": "UnlimitedLite - 30 days",
+            "alias": "13200",
+            "amount": "13200.00"
+          },
+          {
+            "plan_code": "PSPLAN_573",
+            "name": "1TB 365 - 365 days",
+            "alias": "132000",
+            "amount": "132000.00"
+          },
+          {
+            "plan_code": "PSPLAN_572",
+            "name": "125GB 365 - 365 days",
+            "alias": "55000",
+            "amount": "55000.00"
+          },
+          {
+            "plan_code": "PSPLAN_571",
+            "name": "Freedom Mobile Plan - 30 days",
+            "alias": "5000",
+            "amount": "5000.00"
+          },
+          {
+            "plan_code": "PSPLAN_570",
+            "name": "200GB Jumbo - 120 days",
+            "alias": "44000",
+            "amount": "44000.00"
+          },
+          {
+            "plan_code": "PSPLAN_569",
+            "name": "SmileVoice ONLY 135 - 30 days",
+            "alias": "1250",
+            "amount": "1250.00"
+          },
+          {
+            "plan_code": "PSPLAN_568",
+            "name": "SmileVoice ONLY 175 - 90 days",
+            "alias": "2400",
+            "amount": "2400.00"
+          },
+          {
+            "plan_code": "PSPLAN_567",
+            "name": "100GB Bigga - 30 days",
+            "alias": "19800",
+            "amount": "19800.00"
+          },
+          {
+            "plan_code": "PSPLAN_566",
+            "name": "SmileVoice ONLY 150 - 60 days",
+            "alias": "1800",
+            "amount": "1800.00"
+          },
+          {
+            "plan_code": "PSPLAN_565",
+            "name": "20GB Bigga - 30 days",
+            "alias": "5500",
+            "amount": "5500.00"
+          },
+          {
+            "plan_code": "PSPLAN_564",
+            "name": "75GB Bigga - 30 days",
+            "alias": "16500",
+            "amount": "16500.00"
+          },
+          {
+            "plan_code": "PSPLAN_563",
+            "name": "15GB Bigga - 30 days",
+            "alias": "4400",
+            "amount": "4400.00"
+          },
+          {
+            "plan_code": "PSPLAN_562",
+            "name": "60GB Bigga - 30 days",
+            "alias": "14850",
+            "amount": "14850.00"
+          },
+          {
+            "plan_code": "PSPLAN_561",
+            "name": "6GB FlexiWeekly - 7 days",
+            "alias": "1650",
+            "amount": "1650.00"
+          },
+          {
+            "plan_code": "PSPLAN_560",
+            "name": "1.5GB Bigga - 30 days",
+            "alias": "1100",
+            "amount": "1100.00"
+          },
+          {
+            "plan_code": "PSPLAN_559",
+            "name": "Freedom 3Mbps - 30 days",
+            "alias": "27500",
+            "amount": "27500.00"
+          },
+          {
+            "plan_code": "PSPLAN_558",
+            "name": "6.5GB Bigga - 30 days",
+            "alias": "2750",
+            "amount": "2750.00"
+          },
+          {
+            "plan_code": "PSPLAN_557",
+            "name": "Freedom 6Mbps - 30 days",
+            "alias": "33000",
+            "amount": "33000.00"
+          },
+          {
+            "plan_code": "PSPLAN_556",
+            "name": "SmileVoice ONLY 450 - 60 days",
+            "alias": "4850",
+            "amount": "4850.00"
+          },
+          {
+            "plan_code": "PSPLAN_555",
+            "name": "10GB Bigga - 30 days",
+            "alias": "3300",
+            "amount": "3300.00"
+          },
+          {
+            "plan_code": "PSPLAN_554",
+            "name": "160GB Jumbo - 90 days",
+            "alias": "37400",
+            "amount": "37400.00"
+          },
+          {
+            "plan_code": "PSPLAN_553",
+            "name": "International SmileVoice ONLY 125 - 30 days",
+            "alias": "1100",
+            "amount": "1100.00"
+          },
+          {
+            "plan_code": "PSPLAN_552",
+            "name": "1GB FlexiDaily - 1 days",
+            "alias": "330",
+            "amount": "330.00"
+          },
+          {
+            "plan_code": "PSPLAN_551",
+            "name": "5GB Bigga - 30 days",
+            "alias": "2200",
+            "amount": "2200.00"
+          },
+          {
+            "plan_code": "PSPLAN_550",
+            "name": "UnlimitedEssential - 30 days",
+            "alias": "19800",
+            "amount": "19800.00"
+          },
+          {
+            "plan_code": "PSPLAN_549",
+            "name": "70GB 365 - 365 days",
+            "alias": "35200",
+            "amount": "35200.00"
+          },
+          {
+            "plan_code": "PSPLAN_548",
+            "name": "3GB Bigga - 30 days",
+            "alias": "1650",
+            "amount": "1650.00"
+          },
+          {
+            "plan_code": "PSPLAN_547",
+            "name": "Freedom BestEffort - 30 days",
+            "alias": "44000",
+            "amount": "44000.00"
+          },
+          {
+            "plan_code": "PSPLAN_546",
+            "name": "SmileVoice 30GB Bigga - 30 daysONLY 175 (New) - 90 days",
+            "alias": "8800",
+            "amount": "8800.00"
+          },
+          {
+            "plan_code": "PSPLAN_545",
+            "name": "International SmileVoice ONLY 60 - 7 days",
+            "alias": "550",
+            "amount": "550.00"
+          },
+          {
+            "plan_code": "PSPLAN_544",
+            "name": "200GB 365 - 365 days",
+            "alias": "77000",
+            "amount": "77000.00"
+          },
+          {
+            "plan_code": "PSPLAN_543",
+            "name": "35GB 365 - 365 days",
+            "alias": "20900",
+            "amount": "20900.00"
+          },
+          {
+            "plan_code": "PSPLAN_542",
+            "name": "500GB 365 - 365 days",
+            "alias": "110000",
+            "amount": "110000.00"
+          },
+          {
+            "plan_code": "PSPLAN_541",
+            "name": "40GB Bigga - 30 days",
+            "alias": "11000",
+            "amount": "11000.00"
+          },
+          {
+            "plan_code": "PSPLAN_540",
+            "name": "2.5GB FlexiDaily - 2 days",
+            "alias": "550",
+            "amount": "550.00"
+          },
+          {
+            "plan_code": "PSPLAN_539",
+            "name": "400GB Jumbo - 180 days",
+            "alias": "55000",
+            "amount": "55000.00"
+          },
+          {
+            "plan_code": "PSPLAN_538",
+            "name": "25GB Bigga - 30 days",
+            "alias": "6600",
+            "amount": "6600.00"
+          }
+        ]
+      }
+    ]
+  },
+  "status_code": 200
+}
+
+POST
+Purchase ePin
+
+https://sandbox.payscribe.ng/api/v1/epins/vend
+Please note that some account and phone number is required when you are vending JAMB.
+
+Params	Type	Required	Description
+qty	Int	required	the quantity of pin you want to generate
+id	String	required	the collection id as seen on the lookup ( when you called the BASE_URL/epins endpoint)
+ref	String	optional	Your transaction reference. Alphanumeric
+account	String	optional	User account number - This is ONLY applicable to JAMB
+phone	String	optional	User phone number - This is ONLY applicable to JAMB
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "qty": 1,
+    "id": "neco",
+    "ref": "28bf2325-eb24-44be-b8cc-6477a70c1fb1"
+}
+
+Example Request
+Purchase ePin Success
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/epins/vend' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "qty": 1,
+    "id": "neco",
+    "ref": "4eca22b6-b8ed-46fb-b094-f81652861f66"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (12)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "ePin transaction successful",
+  "message": {
+    "details": {
+      "trans_id": "41167f9a-4b80-4cb3-a10a-fe96b4596d15",
+      "ref": "abd8ddfb-c285-4a9f-954e-56eb4fbb6b08",
+      "qty": 1,
+      "amount": 1200,
+      "discount": 0,
+      "total_charge": 1200,
+      "title": "NECO Result Checker",
+      "epins": [
+        {
+          "name": "NECO Result Checker",
+          "pin": "979916271859",
+          "serial": ""
+        }
+      ]
+    }
+  },
+  "status_code": 200
+}
+
+POST
+Jamb User Lookup
+
+https://sandbox.payscribe.ng/api/v1//epins/jamb/user/lookup
+Lookup JAMB user details.
+
+Params	Type	Required	Description
+id	String	required	the collection id as seen on the lookup ( when you called the BASE_URL/epins endpoint)
+account	String	optional	The user account you want to fetch
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw
+{
+    "id": 3,
+    "account": "9610729153"
+}
+
+Example Request
+Jamb User Lookup
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1//epins/jamb/user/lookup' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "id": 3,
+    "account": "9610729153"
+}'
+
+Example Response
+
+Body
+Headers (0)
+No response body
+This request doesn't return any response body
+
+POST
+Fund Wallet
+
+https://sandbox.payscribe.ng/api/v1/betting/vend
+HTTP POST /betting/vend
+Add funds to user wallet based on the validated account ID.
+
+Request Body
+bet_id (String, required): The bet ID obtained from validation.
+
+customer_id (String, required): The valid User ID.
+
+customer_name (String, required): The customer name obtained during validation.
+
+amount (Int, required): Minimum of NGN100, and maximum of NGN50,000./ transaction
+
+ref (String, required): Your transaction ID.
+
+Response
+
+View More
+
+json
+{
+    "status": true,
+    "description": "",
+    "message": {
+        "details": {
+            "trans_id": "",
+            "ref": "",
+            "account": "",
+            "bet_id": "",
+            "created_at": ""
+        }
+    },
+    "status_code": 0
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+	"bet_id" : "bet9ja",
+	"customer_id": "422984",
+	"customer_name": "obainolala",
+	"amount": 100,
+    "ref": "a7389675-ff01-4567-bd1d-46c00bc9adca"
+}
+
+Example Request
+Fund Wallet
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/betting/vend' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+	"bet_id" : "bet9ja",
+	"customer_id": "422984",
+	"customer_name": "obainolala",
+	"amount": 100,
+    "ref": "62cb9121-1ecd-4135-aa83-ac7d8ea2c25c"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "BET9JA payment successful.",
+  "message": {
+    "details": {
+      "trans_id": "032bbf63-fbae-435e-bdd3-4b5eed08f42c",
+      "ref": "6113942f-6f63-4b37-92d4-4c4d3a4f5ff9",
+      "account": "422984",
+      "bet_id": "bet9ja",
+      "created_at": "2024-06-26 20:21:45"
+    }
+  },
+  "status_code": 200
+}
+
+Airtime
+Here you will find endpoints for purchasing Nigerian airtime — MTN, Airtel, Glo, and 9mobile.
+
+There are two ways to send bulk airtime:
+
+1. Same network, multiple recipients — pass recipient as an array:
+
+json
+{ "network": "mtn", "amount": 50, "recipient": ["08169254598", "07012345678"] }
+2. Mixed networks / different amounts — use rows[]:
+
+View More
+
+json
+{ "rows": [{"phone": "08169254598", "amount": 50, "provider": "mtn"}, {"phone": "08012345678", "amount": 100, "provider": "airtel"}] }
+For rows[], use phone and provider (not recipient/network) since the field mapping only applies at the top level.
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API
+
+POST
+Vend Airtime
+
+https://sandbox.payscribe.ng/api/v1/airtime
+Purchase airtime (Glo, Mtn, Airtel, 9mobile)
+
+Params	Type	Required	Description
+network	String	required	The network you are vending; mtn, glo, 9mobile or airtel
+amount	String	required	Minimum of NGN50
+recipient	String	Array	required
+ref	String	optional	Your transaction ID
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Content-Type
+application/json
+
+Body
+raw
+{
+    "network": "mtn",
+    "amount": 10,
+    "recipient": "08169254598",
+    "ported": false,
+    "ref": "35f1c1c6-0cba-4c23-bf63-a888817e1c42"
+}
+
+Example Request
+Vend Airtime - Single Purchase
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/airtime' \
+--header 'Authorization: Bearer {{API Token}}' \
+--header 'Content-Type: application/json' \
+--data '{
+    "network": "mtn",
+    "amount": 50,
+    "recipient": "08169254598",
+    "ported": false,
+    "ref": "my-system-transaction-id"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Order received. Transaction in progress.",
+  "message": {
+    "details": {
+      "processed": [
+        {
+          "number": "08169254598",
+          "amount": 50,
+          "id": "b4363c05-a067-42b1-bfe7-deb895e162f0",
+          "response": ""
+        }
+      ],
+      "transaction_status": "processing",
+      "amount": 50,
+      "total_charge": 50,
+      "discount": 1.5,
+      "trans_id": "b4363c05-a067-42b1-bfe7-deb895e162f0",
+      "created_at": "2024-06-24 20:27:13"
+    }
+  },
+  "status_code": 200
+}
+
+POST
+Bulk Airtime (Mixed Networks)
+
+https://sandbox.payscribe.ng/api/v1/airtime
+Bulk Airtime – Multiple Networks
+Use rows[] when recipients are on different networks or need different amounts. Each row is processed independently.
+
+View More
+Field	Type	Required	Description
+rows	Array	required	Array of purchase objects
+rows[].phone	String	required	Recipient phone number (11-digit Nigerian format)
+rows[].amount	Number	required	Amount in NGN (min NGN 10, max NGN 20,000 per row)
+rows[].provider	String	required	Network: mtn, airtel, glo, 9mobile
+rows[].country	String	optional	Country code, defaults to NG
+rows[].reference	String	optional	Per-row reference; falls back to top-level ref
+ref	String	optional	Default reference applied to all rows that omit one
+Note: For buying the same network to multiple recipients, use the simpler recipient[] array on the standard Vend Airtime endpoint instead.
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Content-Type
+application/json
+
+Body
+raw (json)
+
+View More
+
+json
+{
+    "rows": [
+        {
+            "phone": "08169254598",
+            "amount": 50,
+            "provider": "mtn",
+            "country": "NG"
+        },
+        {
+            "phone": "08012345678",
+            "amount": 100,
+            "provider": "airtel",
+            "country": "NG"
+        },
+        {
+            "phone": "07012345678",
+            "amount": 200,
+            "provider": "glo",
+            "country": "NG"
+        }
+    ],
+    "ref": "88b784ed-1a00-4d9e-8840-73cb55748047"
+}
+
+Example Request
+Bulk Airtime (Mixed Networks) – Success
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/airtime' \
+--header 'Authorization: Bearer {{API Token}}' \
+--header 'Content-Type: application/json' \
+--data '{
+    "rows": [
+        {
+            "phone": "08169254598",
+            "amount": 50,
+            "provider": "mtn",
+            "country": "NG"
+        },
+        {
+            "phone": "08012345678",
+            "amount": 100,
+            "provider": "airtel",
+            "country": "NG"
+        },
+        {
+            "phone": "07012345678",
+            "amount": 200,
+            "provider": "glo",
+            "country": "NG"
+        }
+    ],
+    "ref": "7890d76c-9fdf-4237-99d7-d16ca1855d3c"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (7)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Order received. Transaction in progress.",
+  "message": {
+    "details": {
+      "processed": [
+        {
+          "number": "08169254598",
+          "amount": 50,
+          "id": "a1b2c3d4-0001-4e5f-8a9b-000000000001",
+          "response": ""
+        },
+        {
+          "number": "08012345678",
+          "amount": 100,
+          "id": "a1b2c3d4-0001-4e5f-8a9b-000000000002",
+          "response": ""
+        },
+        {
+          "number": "07012345678",
+          "amount": 200,
+          "id": "a1b2c3d4-0001-4e5f-8a9b-000000000003",
+          "response": ""
+        }
+      ],
+      "transaction_status": "processing",
+      "total_charge": 350,
+      "trans_id": "a1b2c3d4-0001-4e5f-8a9b-000000000001",
+      "created_at": "2024-06-24 20:35:00"
+    }
+  },
+  "status_code": 200
+}
+
+International Airtime/Data & Bills
+Here you will find endpoints on how to purchase airtime, internet data or pay bills in over 100+ countries.
+
+Please note that all transactions on this are charged in USD. you can check the current dollar rate for any amount you're vending using the /get estimate rate endpoint.
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API
+
+GET
+Get International Bills countries
+
+https://sandbox.payscribe.ng/api/v1/international-bills/countries
+The first step in vending any international bills is to get the country.
+Please note, it is advisable that you save this response on the first all, to avoid API call limit on your account.
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Content-Type
+application/json
+
+Example Request
+Get International Bills countries
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/international-bills/countries' \
+--header 'Authorization: Bearer {{API Token}}' \
+--header 'Content-Type: application/json'
+
+200 OK
+
+Example Response
+
+Body
+Headers (12)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "International bills countries fetched.",
+  "message": {
+    "details": [
+      {
+        "iso": "ZW",
+        "title": "Zimbabwe",
+        "prefix": "263"
+      },
+      {
+        "iso": "ZM",
+        "title": "Zambia",
+        "prefix": "260"
+      },
+      {
+        "iso": "ZA",
+        "title": "South Africa",
+        "prefix": "27"
+      },
+      {
+        "iso": "YE",
+        "title": "Yemen",
+        "prefix": "967"
+      },
+      {
+        "iso": "XK",
+        "title": "Kosovo",
+        "prefix": "383"
+      },
+      {
+        "iso": "XG",
+        "title": "Global",
+        "prefix": ""
+      },
+      {
+        "iso": "WS",
+        "title": "Samoa",
+        "prefix": "685"
+      },
+      {
+        "iso": "VU",
+        "title": "Vanuatu",
+        "prefix": "678"
+      },
+      {
+        "iso": "VN",
+        "title": "Vietnam",
+        "prefix": "84"
+      },
+      {
+        "iso": "VG",
+        "title": "British Virgin Islands",
+        "prefix": "1284"
+      },
+      {
+        "iso": "VE",
+        "title": "Venezuela",
+        "prefix": "58"
+      },
+      {
+        "iso": "VC",
+        "title": "St. Vincent",
+        "prefix": "1784"
+      },
+      {
+        "iso": "UZ",
+        "title": "Uzbekistan",
+        "prefix": "998"
+      },
+      {
+        "iso": "UY",
+        "title": "Uruguay",
+        "prefix": "598"
+      },
+      {
+        "iso": "US",
+        "title": "United States",
+        "prefix": "1"
+      },
+      {
+        "iso": "UG",
+        "title": "Uganda",
+        "prefix": "256"
+      },
+      {
+        "iso": "UA",
+        "title": "Ukraine",
+        "prefix": "380"
+      },
+      {
+        "iso": "TZ",
+        "title": "Tanzania",
+        "prefix": "255"
+      },
+      {
+        "iso": "TT",
+        "title": "Trinidad and Tobago",
+        "prefix": "1868"
+      },
+      {
+        "iso": "TR",
+        "title": "Turkey",
+        "prefix": "90"
+      },
+      {
+        "iso": "TO",
+        "title": "Tonga",
+        "prefix": "676"
+      },
+      {
+        "iso": "TN",
+        "title": "Tunisia",
+        "prefix": "216"
+      },
+      {
+        "iso": "TJ",
+        "title": "Tajikistan",
+        "prefix": "992"
+      },
+      {
+        "iso": "TH",
+        "title": "Thailand",
+        "prefix": "66"
+      },
+      {
+        "iso": "TG",
+        "title": "Togo",
+        "prefix": "228"
+      },
+      {
+        "iso": "TD",
+        "title": "Chad",
+        "prefix": "235"
+      },
+      {
+        "iso": "TC",
+        "title": "Turks and Caicos",
+        "prefix": "1649"
+      },
+      {
+        "iso": "SZ",
+        "title": "Eswatini",
+        "prefix": "268"
+      },
+      {
+        "iso": "SV",
+        "title": "El Salvador",
+        "prefix": "503"
+      },
+      {
+        "iso": "SR",
+        "title": "Suriname",
+        "prefix": "597"
+      },
+      {
+        "iso": "SN",
+        "title": "Senegal",
+        "prefix": "221"
+      },
+      {
+        "iso": "SL",
+        "title": "Sierra Leone",
+        "prefix": "232"
+      },
+      {
+        "iso": "SG",
+        "title": "Singapore",
+        "prefix": "65"
+      },
+      {
+        "iso": "SE",
+        "title": "Sweden",
+        "prefix": "46"
+      },
+      {
+        "iso": "SA",
+        "title": "Saudi Arabia",
+        "prefix": "966"
+      },
+      {
+        "iso": "RW",
+        "title": "Rwanda",
+        "prefix": "250"
+      },
+      {
+        "iso": "RO",
+        "title": "Romania",
+        "prefix": "40"
+      },
+      {
+        "iso": "QA",
+        "title": "Qatar",
+        "prefix": "974"
+      },
+      {
+        "iso": "PY",
+        "title": "Paraguay",
+        "prefix": "595"
+      },
+      {
+        "iso": "PT",
+        "title": "Portugal",
+        "prefix": "351"
+      },
+      {
+        "iso": "PR",
+        "title": "Puerto Rico",
+        "prefix": "1"
+      },
+      {
+        "iso": "PL",
+        "title": "Poland",
+        "prefix": "48"
+      },
+      {
+        "iso": "PK",
+        "title": "Pakistan",
+        "prefix": "92"
+      },
+      {
+        "iso": "PH",
+        "title": "Philippines",
+        "prefix": "63"
+      },
+      {
+        "iso": "PG",
+        "title": "Papua New Guinea",
+        "prefix": "675"
+      },
+      {
+        "iso": "PE",
+        "title": "Peru",
+        "prefix": "51"
+      },
+      {
+        "iso": "PA",
+        "title": "Panama",
+        "prefix": "507"
+      },
+      {
+        "iso": "OM",
+        "title": "Oman",
+        "prefix": "968"
+      },
+      {
+        "iso": "NP",
+        "title": "Nepal",
+        "prefix": "977"
+      },
+      {
+        "iso": "NL",
+        "title": "Netherlands",
+        "prefix": "31"
+      },
+      {
+        "iso": "NI",
+        "title": "Nicaragua",
+        "prefix": "505"
+      },
+      {
+        "iso": "NG",
+        "title": "Nigeria",
+        "prefix": "234"
+      },
+      {
+        "iso": "NE",
+        "title": "Niger",
+        "prefix": "227"
+      },
+      {
+        "iso": "NA",
+        "title": "Namibia",
+        "prefix": "264"
+      },
+      {
+        "iso": "MZ",
+        "title": "Mozambique",
+        "prefix": "258"
+      },
+      {
+        "iso": "MY",
+        "title": "Malaysia",
+        "prefix": "60"
+      },
+      {
+        "iso": "MX",
+        "title": "Mexico",
+        "prefix": "52"
+      },
+      {
+        "iso": "MW",
+        "title": "Malawi",
+        "prefix": "265"
+      },
+      {
+        "iso": "MS",
+        "title": "Montserrat",
+        "prefix": "1664"
+      },
+      {
+        "iso": "MR",
+        "title": "Mauritania",
+        "prefix": "222"
+      },
+      {
+        "iso": "MQ",
+        "title": "Martinique",
+        "prefix": "596"
+      },
+      {
+        "iso": "MM",
+        "title": "Myanmar",
+        "prefix": "95"
+      },
+      {
+        "iso": "ML",
+        "title": "Mali",
+        "prefix": "223"
+      },
+      {
+        "iso": "MG",
+        "title": "Madagascar",
+        "prefix": "261"
+      },
+      {
+        "iso": "MF",
+        "title": "St. Martin",
+        "prefix": "590"
+      },
+      {
+        "iso": "MD",
+        "title": "Moldova",
+        "prefix": "373"
+      },
+      {
+        "iso": "MA",
+        "title": "Morocco",
+        "prefix": "212"
+      },
+      {
+        "iso": "LU",
+        "title": "Luxembourg",
+        "prefix": "352"
+      },
+      {
+        "iso": "LT",
+        "title": "Lithuania",
+        "prefix": "370"
+      },
+      {
+        "iso": "LR",
+        "title": "Liberia",
+        "prefix": "231"
+      },
+      {
+        "iso": "LK",
+        "title": "Sri Lanka",
+        "prefix": "94"
+      },
+      {
+        "iso": "LC",
+        "title": "St. Lucia",
+        "prefix": "1758"
+      },
+      {
+        "iso": "LB",
+        "title": "Lebanon",
+        "prefix": "961"
+      },
+      {
+        "iso": "LA",
+        "title": "Laos",
+        "prefix": "856"
+      },
+      {
+        "iso": "KZ",
+        "title": "Kazakhstan",
+        "prefix": "7"
+      },
+      {
+        "iso": "KY",
+        "title": "Cayman Islands",
+        "prefix": "1345"
+      },
+      {
+        "iso": "KW",
+        "title": "Kuwait",
+        "prefix": "965"
+      },
+      {
+        "iso": "KR",
+        "title": "South Korea",
+        "prefix": "82"
+      },
+      {
+        "iso": "KN",
+        "title": "St. Kitts",
+        "prefix": "1869"
+      },
+      {
+        "iso": "KM",
+        "title": "Comoros",
+        "prefix": "269"
+      },
+      {
+        "iso": "KH",
+        "title": "Cambodia",
+        "prefix": "855"
+      },
+      {
+        "iso": "KG",
+        "title": "Kyrgyzstan",
+        "prefix": "996"
+      },
+      {
+        "iso": "KE",
+        "title": "Kenya",
+        "prefix": "254"
+      },
+      {
+        "iso": "JO",
+        "title": "Jordan",
+        "prefix": "962"
+      },
+      {
+        "iso": "JM",
+        "title": "Jamaica",
+        "prefix": "1876"
+      },
+      {
+        "iso": "IT",
+        "title": "Italy",
+        "prefix": "39"
+      },
+      {
+        "iso": "IQ",
+        "title": "Iraq",
+        "prefix": "964"
+      },
+      {
+        "iso": "IN",
+        "title": "India",
+        "prefix": "91"
+      },
+      {
+        "iso": "IE",
+        "title": "Ireland",
+        "prefix": "353"
+      },
+      {
+        "iso": "ID",
+        "title": "Indonesia",
+        "prefix": "62"
+      },
+      {
+        "iso": "HT",
+        "title": "Haiti",
+        "prefix": "509"
+      },
+      {
+        "iso": "HN",
+        "title": "Honduras",
+        "prefix": "504"
+      },
+      {
+        "iso": "GY",
+        "title": "Guyana",
+        "prefix": "592"
+      },
+      {
+        "iso": "GW",
+        "title": "Guinea Bissau",
+        "prefix": "245"
+      },
+      {
+        "iso": "GT",
+        "title": "Guatemala",
+        "prefix": "502"
+      },
+      {
+        "iso": "GR",
+        "title": "Greece",
+        "prefix": "30"
+      },
+      {
+        "iso": "GP",
+        "title": "Guadeloupe",
+        "prefix": "590"
+      },
+      {
+        "iso": "GN",
+        "title": "Guinea",
+        "prefix": "224"
+      },
+      {
+        "iso": "GM",
+        "title": "Gambia",
+        "prefix": "220"
+      },
+      {
+        "iso": "GH",
+        "title": "Ghana",
+        "prefix": "233"
+      },
+      {
+        "iso": "GF",
+        "title": "French Guiana",
+        "prefix": "594"
+      },
+      {
+        "iso": "GE",
+        "title": "Georgia",
+        "prefix": "995"
+      },
+      {
+        "iso": "GD",
+        "title": "Grenada",
+        "prefix": "1473"
+      },
+      {
+        "iso": "FR",
+        "title": "France",
+        "prefix": "33"
+      },
+      {
+        "iso": "FJ",
+        "title": "Fiji",
+        "prefix": "679"
+      },
+      {
+        "iso": "ET",
+        "title": "Ethiopia",
+        "prefix": "251"
+      },
+      {
+        "iso": "ES",
+        "title": "Spain",
+        "prefix": "34"
+      },
+      {
+        "iso": "EG",
+        "title": "Egypt",
+        "prefix": "20"
+      },
+      {
+        "iso": "EC",
+        "title": "Ecuador",
+        "prefix": "593"
+      },
+      {
+        "iso": "DZ",
+        "title": "Algeria",
+        "prefix": "213"
+      },
+      {
+        "iso": "DO",
+        "title": "Dominican Republic",
+        "prefix": "18"
+      },
+      {
+        "iso": "DM",
+        "title": "Dominica",
+        "prefix": "1767"
+      },
+      {
+        "iso": "DE",
+        "title": "Germany",
+        "prefix": "49"
+      },
+      {
+        "iso": "CZ",
+        "title": "Czech Republic",
+        "prefix": "420"
+      },
+      {
+        "iso": "CY",
+        "title": "Cyprus",
+        "prefix": "357"
+      },
+      {
+        "iso": "CW",
+        "title": "Curacao",
+        "prefix": "599"
+      },
+      {
+        "iso": "CV",
+        "title": "Cape Verde",
+        "prefix": "238"
+      },
+      {
+        "iso": "CU",
+        "title": "Cuba",
+        "prefix": "53"
+      },
+      {
+        "iso": "CR",
+        "title": "Costa Rica",
+        "prefix": "506"
+      },
+      {
+        "iso": "CO",
+        "title": "Colombia",
+        "prefix": "57"
+      },
+      {
+        "iso": "CN",
+        "title": "China",
+        "prefix": "86"
+      },
+      {
+        "iso": "CM",
+        "title": "Cameroon",
+        "prefix": "237"
+      },
+      {
+        "iso": "CL",
+        "title": "Chile",
+        "prefix": "56"
+      },
+      {
+        "iso": "CI",
+        "title": "Ivory Coast",
+        "prefix": "225"
+      },
+      {
+        "iso": "CH",
+        "title": "Switzerland",
+        "prefix": "41"
+      },
+      {
+        "iso": "CG",
+        "title": "Republic of the Congo",
+        "prefix": "242"
+      },
+      {
+        "iso": "CF",
+        "title": "Central African Republic",
+        "prefix": "236"
+      },
+      {
+        "iso": "CD",
+        "title": "Democratic Republic of  the Congo",
+        "prefix": "243"
+      },
+      {
+        "iso": "CA",
+        "title": "Canada",
+        "prefix": "1"
+      },
+      {
+        "iso": "BZ",
+        "title": "Belize",
+        "prefix": "501"
+      },
+      {
+        "iso": "BW",
+        "title": "Botswana",
+        "prefix": "267"
+      },
+      {
+        "iso": "BT",
+        "title": "Bhutan",
+        "prefix": "975"
+      },
+      {
+        "iso": "BS",
+        "title": "The Bahamas",
+        "prefix": "1242"
+      },
+      {
+        "iso": "BR",
+        "title": "Brazil",
+        "prefix": "55"
+      },
+      {
+        "iso": "BQ",
+        "title": "Bonaire",
+        "prefix": "599"
+      },
+      {
+        "iso": "BO",
+        "title": "Bolivia",
+        "prefix": "591"
+      },
+      {
+        "iso": "BM",
+        "title": "Bermuda",
+        "prefix": "1441"
+      },
+      {
+        "iso": "BJ",
+        "title": "Benin",
+        "prefix": "229"
+      },
+      {
+        "iso": "BI",
+        "title": "Burundi",
+        "prefix": "257"
+      },
+      {
+        "iso": "BH",
+        "title": "Bahrain",
+        "prefix": "973"
+      },
+      {
+        "iso": "BF",
+        "title": "Burkina Faso",
+        "prefix": "226"
+      },
+      {
+        "iso": "BE",
+        "title": "Belgium",
+        "prefix": "32"
+      },
+      {
+        "iso": "BD",
+        "title": "Bangladesh",
+        "prefix": "880"
+      },
+      {
+        "iso": "BB",
+        "title": "Barbados",
+        "prefix": "1246"
+      },
+      {
+        "iso": "AZ",
+        "title": "Azerbaijan",
+        "prefix": "994"
+      },
+      {
+        "iso": "AW",
+        "title": "Aruba",
+        "prefix": "297"
+      },
+      {
+        "iso": "AU",
+        "title": "Australia",
+        "prefix": "61"
+      },
+      {
+        "iso": "AR",
+        "title": "Argentina",
+        "prefix": "54"
+      },
+      {
+        "iso": "AO",
+        "title": "Angola",
+        "prefix": "244"
+      },
+      {
+        "iso": "AM",
+        "title": "Armenia",
+        "prefix": "374"
+      },
+      {
+        "iso": "AL",
+        "title": "Albania",
+        "prefix": "355"
+      },
+      {
+        "iso": "AI",
+        "title": "Anguilla",
+        "prefix": "1264"
+      },
+      {
+        "iso": "AG",
+        "title": "Antigua",
+        "prefix": "1268"
+      },
+      {
+        "iso": "AF",
+        "title": "Afghanistan",
+        "prefix": "93"
+      },
+      {
+        "iso": "AE",
+        "title": "United Arab Emirates",
+        "prefix": "971"
+      }
+    ]
+  },
+  "status_code": 200
+}
+
+GET
+Get International Bills Providers
+
+https://sandbox.payscribe.ng/api/v1/international-bills/providers?iso=GH
+International bills providers
+
+Get the providers of the country
+
+Params	Type	Required	Description
+iso	String	required	The country iso as seen when fetching th counties.
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Content-Type
+application/json
+
+PARAMS
+iso
+GH
+
+Example Request
+Get International Bills Providers
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/international-bills/providers?iso=AF' \
+--header 'Authorization: Bearer {{API Token}}' \
+--header 'Content-Type: application/json'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Fetched successfully.",
+  "message": {
+    "details": [
+      {
+        "code": "RHAF",
+        "name": "Roshan Afghanistan",
+        "phone_regex": "^930?([0-9]{9})$",
+        "logo_url": "https://app.payscribe.ng/assets/img/logos/RHAF.png"
+      },
+      {
+        "code": "MTAF",
+        "name": "MTN Afghanistan",
+        "phone_regex": "^930?([0-9]{9})$",
+        "logo_url": "https://app.payscribe.ng/assets/img/logos/MTAF.png"
+      },
+      {
+        "code": "ETAF",
+        "name": "Etisalat Afghanistan",
+        "phone_regex": "^930?([0-9]{9})$",
+        "logo_url": "https://app.payscribe.ng/assets/img/logos/ETAF.png"
+      },
+      {
+        "code": "AWAF",
+        "name": "AWCC Afghanistan",
+        "phone_regex": "^930?([0-9]{9})$",
+        "logo_url": "https://app.payscribe.ng/assets/img/logos/AWAF.png"
+      },
+      {
+        "code": "AQAF",
+        "name": "Salaam Afghanistan",
+        "phone_regex": "^930?([0-9]{9})$",
+        "logo_url": "https://app.payscribe.ng/assets/img/logos/AQAF.png"
+      },
+      {
+        "code": "37AF",
+        "name": "Afghan Telecom",
+        "phone_regex": "^930?(20[0-9]{7})$",
+        "logo_url": "https://app.payscribe.ng/assets/img/logos/37AF.png"
+      }
+    ]
+  },
+  "status_code": 200
+}
+
+GET
+Get International Bills Products
+
+https://sandbox.payscribe.ng/api/v1/international-bills/products?iso=GH&code=MTGH
+International bills products
+
+Get the products of the respective country and provider
+
+Params	Type	Required	Description
+iso	String	required	The country iso as seen when fetching th counties.
+code	String
+required	The code as seen from the providers
+Explanation on the response you will get
+
+View More
+Key	Description
+sku	The product SKU, it will be required when you want to vend
+uat	Use this uat as the account for testing.
+country_iso	Returned back as passed when fetching the product
+provider_code	The reference provider code
+display_text	This can be interpreted as a label for the product
+min_send	This is the minimum amount in USD that you can send
+max_send	This is the maximum amount in USD that you can send
+min_receive	The minimum amount that the recipient will receive, this is in the recipient currency value
+max_receive	The maximum amount that the recipient will receive. This is equivalent to the recipient currency value
+receive_currency	The recipient currency value
+send_currency	Basically we are sending the value in USD
+lookup_required	0 = false, 1 = true. Does the product require lookup. Applicable to electricity topup
+vend_type	range
+current_rate	The current USD to your account currency value (NGN)
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Content-Type
+application/json
+
+PARAMS
+iso
+GH
+
+code
+MTGH
+
+Example Request
+Get International Bills Products
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/international-bills/products?iso=GH&code=MTGH' \
+--header 'Authorization: Bearer {{API Token}}' \
+--header 'Content-Type: application/json'
+
+200 OK
+
+Example Response
+
+Body
+Headers (21)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Products variation fetched successfully.",
+  "message": {
+    "details": [
+      {
+        "sku": "GH_MT_TopUp",
+        "uat": "233000000000",
+        "country_iso": "GH",
+        "provider_code": "MTGH",
+        "display_text": "GHS 1.20-573.04",
+        "min_send": "0.11",
+        "max_send": "52.73",
+        "min_receive": "1.2",
+        "max_receive": "573.0",
+        "receive_currency": "GHS",
+        "send_currency": "USD",
+        "lookup_required": "0",
+        "vend_type": "range",
+        "current_rate": 1837.5
+      }
+    ]
+  },
+  "status_code": 200
+}
+
+GET
+Get Estimate Rate
+
+https://sandbox.payscribe.ng/api/v1/international-bills/rate?iso=GH&sku=GH_MT_TopUp&amount=1.2
+International Estimate Rate
+
+Use this endpoint to calculate how much we will charge from your wallet.
+
+Params	Type	Required	Description
+iso	String	required	The country iso as seen when fetching th counties.
+sku	String	required	The sku as seen from the providers
+amount	String	required	The amount recipient is expected to receive
+Explanation on the response you will get
+
+Key	Description
+receive	This is the amount that the recipient is receiving
+usd_rate	Current USD rate in NGN
+amount	This is the USD equivalent that would be deducted from your USD wallet
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer pk_live_key_ungkvvMePYxWoVqxGsqGTaSzvIvHL10
+
+Content-Type
+application/jso{{API Token}}
+
+PARAMS
+iso
+GH
+
+sku
+GH_MT_TopUp
+
+amount
+1.2
+
+Example Request
+Get Estimate Rate
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/international-bills/rate?iso=GH&sku=GH_MT_TopUp&amount=1.2' \
+--header 'Authorization: Bearer {{API Token}}' \
+--header 'Content-Type: application/json'
+
+200 OK
+
+Example Response
+
+Body
+Headers (17)
+
+View More
+
+json
+{
+    "status": true,
+    "message": {
+        "description": "Rate lookup successfully.",
+        "details": {
+            "usd_rate": 1778.589999999999918145476840436458587646484375, // 1 USD in NGN, You can use this to mockup how much you would charge your customer in NGN
+            "send_value": 0.11000000000000000055511151231257827021181583404541015625,
+            "send_currency": "USD",
+            "receive_value": 1.1999999999999999555910790149937383830547332763671875,
+            "receive_currency": "GHS"
+        }
+    },
+    "status_code": 200
+}
+
+Payout Webhooks
+Webhook events fired when a bank transfer changes state.
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API
+
+POST
+Webhook Reference - payout.created
+Payscribe sends a POST request to your configured webhook URL when this event fires.
+
+Event: payouts.created
+
+Security -Every webhook request includes an X-Payscribe-Signature header. Verify it before processing:
+
+Plain Text
+HMAC-SHA256(secret_key, raw_request_body)
+
+Payload shape
+
+View More
+
+json
+{
+  "event_id": "12f7965d-f7b5-4777-9137-10e8135bca6f",
+  "event_type": "payouts.created",
+  "ref": "732aa9ad-05ee-41d6-9286-85d325132525",
+  "trans_id": "12f7965d-f7b5-4777-9137-10e8135bca6f",
+  "session_id": "100033260410061728090161995886",
+  "amount": 20000,
+  "fee": 100,
+  "total": 20100,
+  "beneficiary": {
+    "bank": "100004",
+    "bank_name": "OPAY",
+    "account_number": "893955269",
+    "account_name": "OLANIKE ABIBAT OLABOOPO-IBRAHEEM"
+  },
+  "currency": "",
+  "narration": "payscribe",
+  "status": "success",
+  "created_at": "2026-04-10 07:17:29"
+}
+Responding -Return HTTP 200 to acknowledge. Any non-2xx response will trigger retries (up to 5 attempts, exponential back-off).
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+Example Request
+Webhook Reference - payout.created
+
+curl
+curl --location --request POST ''
+
+Example Response
+
+Body
+Headers (0)
+No response body
+This request doesn't return any response body
+
+Endpoints
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API
+
+POST
+Create Customer - Tier 0
+
+https://sandbox.payscribe.ng/api/v1/customers/create
+Create New Customer
+This endpoint allows the creation of a new customer within the Payscribe ecosystem.
+
+Please note and save the customer_id in the response. This will be used in all out services.
+
+Request Body
+Type: JSON
+Params	Type	Required	Description
+first_name	String	Required	The customer's first name
+last_name	String	Required	The customer's last name
+phone	String	Required	The customer's phone number (including country code)
+email	String	Required	Customer's email ID
+country	String	Optional	Customer's country ISO Code (default is NG)
+
+Response
+Status: 200
+
+Content-Type: application/json
+
+View More
+
+json
+{
+    "status": true,
+    "description": "",
+    "message": {
+        "details": {
+            "customer_id": "",
+            "first_name": "",
+            "last_name": "",
+            "email": "",
+            "phone": "",
+            "country": "",
+            "tier": 0,
+            "created_at": ""
+        }
+    },
+    "status_code": 0
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "first_name": "Alford",
+    "last_name": "Nolan",
+    "phone": "234716973464",
+    "email": "Robert.Prohaska87@example.net",
+    "country": "NG"
+}
+
+Example Request
+Create Customer - Tier 0
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1//customers/create' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data-raw '{
+    "first_name": "USER FIRST NAME",
+    "last_name": "USER LAST NAME",
+    "phone": "2348122334455",
+    "email": "hello@your-valid-email-address.ng",
+    "country": "NG"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Customer created successfully.",
+  "message": {
+    "details": {
+      "customer_id": "c39ff749-f6aa-417b-a181-2aee77960bfd",
+      "first_name": "USER FIRST NAME",
+      "last_name": "USER LAST NAME",
+      "email": "hello@your-valid-email-address.ng",
+      "phone": "2347038067493",
+      "country": "NG",
+      "tier": 0,
+      "created_at": "2024-07-01 11:08:57"
+    }
+  },
+  "status_code": 200
+}
+
+GET
+Get a customer
+
+https://sandbox.payscribe.ng/api/v1/customers/b5b46e44-b32c-43c1-b37b-66b0c4f07aa9/details
+
+Response
+The response for this request can be represented as a JSON schema:
+
+View More
+
+json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "boolean"
+    },
+    "description": {
+      "type": "string"
+    },
+    "message": {
+      "type": "object",
+      "properties": {
+        "details": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string"
+            },
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "dob": {
+              "type": "string"
+            },
+            "identification_number": {
+              "type": ["string", "null"]
+            },
+            "identity": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                }
+              }
+            },
+            "address": {
+              "type": "object",
+              "properties": {
+                "street": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "postal_code": {
+                  "type": "string"
+                }
+              }
+            },
+            "access": {
+              "type": "object",
+              "properties": {
+                "can_create_card": {
+                  "type": "boolean"
+                },
+                "can_create_account": {
+                  "type": "boolean"
+                },
+                "can_save": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "accounts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "bank": {
+                    "type": "string"
+                  },
+                  "account_type": {
+                    "type": "string"
+                  },
+                  "created_at": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "country": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            }
+          }
+        },
+        "status_code": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Example Request
+Get a customer
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/customers/53bfd2ec-779c-4a95-952e-f1882d0ce404/details' \
+--header 'Authorization: Bearer {{API Token}}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (16)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Customer details fetched.",
+  "message": {
+    "details": {
+      "customer_id": "53bfd2ec-779c-4a95-952e-f1882d0ce404",
+      "first_name": "Vicente",
+      "last_name": "Bartoletti",
+      "phone": "2347038067493",
+      "email": "Flossie44@example.com",
+      "dob": "1990-06-20",
+      "identification_number": "22288771100",
+      "identity": {
+        "type": "NIN",
+        "number": "22288771100",
+        "country": "NG",
+        "image": "http://placeimg.com/640/480"
+      },
+      "address": {
+        "street": "1767 Zboncak Shoals, Victoria Island, Lagos State",
+        "city": "Victoria Island",
+        "state": "Lagos",
+        "country": "NG",
+        "postal_code": "535011"
+      },
+      "access": {
+        "can_create_card": true,
+        "can_create_account": true,
+        "can_save": true
+      },
+      "accounts": [
+        {
+          "account": "1572050122",
+          "currency": "NGN",
+          "bank": "9psp",
+          "account_type": "static",
+          "created_at": "2024-07-30 17:27:25",
+          "status": "active"
+        }
+      ],
+      "country": "NG",
+      "status": "active",
+      "created_at": "2024-07-30 15:07:44",
+      "updated_at": "2024-07-30 15:07:44"
+    }
+  },
+  "status_code": 200
+}
+
+POST
+Get customer using email/phone
+
+https://sandbox.payscribe.ng/api/v1/customers/details
+
+Response
+The response for this request can be represented as a JSON schema:
+
+View More
+
+json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "boolean"
+    },
+    "description": {
+      "type": "string"
+    },
+    "message": {
+      "type": "object",
+      "properties": {
+        "details": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string"
+            },
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "dob": {
+              "type": "string"
+            },
+            "identification_number": {
+              "type": ["string", "null"]
+            },
+            "identity": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                }
+              }
+            },
+            "address": {
+              "type": "object",
+              "properties": {
+                "street": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "postal_code": {
+                  "type": "string"
+                }
+              }
+            },
+            "access": {
+              "type": "object",
+              "properties": {
+                "can_create_card": {
+                  "type": "boolean"
+                },
+                "can_create_account": {
+                  "type": "boolean"
+                },
+                "can_save": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "accounts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "bank": {
+                    "type": "string"
+                  },
+                  "account_type": {
+                    "type": "string"
+                  },
+                  "created_at": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "country": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            }
+          }
+        },
+        "status_code": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "username": "customer@payscribe.co"
+}
+
+Example Request
+Get customer using email/phone
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/customers/details' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data-raw '{
+    "username": "customer@payscribe.co"
+}'
+
+Example Response
+
+Body
+Headers (0)
+No response body
+This request doesn't return any response body
+
+POST
+Whitelist/Blackkist Customer
+
+https://sandbox.payscribe.ng/api/v1/customers/blacklist
+Add or Remove Customer from Blacklist
+This endpoint allows you to add or remove a customer from the blacklist.
+
+Request Body
+customer_id (String, required): The unique customer ID generated during customer creation.
+
+blacklist (Boolean, required): Set to 1 to whitelist the customer, or 0 to blacklist the customer.
+
+Response
+The response will contain the following fields:
+
+status (Boolean): Indicates the status of the operation.
+
+description (String): A description of the response.
+
+message (Object): Details of the operation, including the customer_id.
+
+status_code (Number): The status code of the response.
+
+Example
+Request Body:
+
+json
+{
+  "customer_id": "**********",
+  "blacklist": true
+}
+Response:
+
+json
+{
+  "status": true,
+  "description": "",
+  "message": {
+    "details": {
+      "customer_id": "**********"
+    }
+  },
+  "status_code": 0
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "customer_id": "53bfd2ec-779c-4a95-952e-f1882d0ce404",
+    "blacklist": 0
+}
+
+Example Request
+Whitelist/Blackkist Customer
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1//customers/blacklist' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "customer_id": "b85f45ce-3a33-477a-978a-5e01cce510ef",
+    "blacklist": true
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (11)
+
+json
+{
+  "status": true,
+  "description": "Customer details updated successfully.",
+  "message": {
+    "details": {
+      "customer_id": "b85f45ce-3a33-477a-978a-5e01cce510ef"
+    }
+  },
+  "status_code": 200
+}
+
+POST
+Get customer transactions
+
+https://sandbox.payscribe.ng/api/v1/customers/af634f9d-5e74-4ccb-81d2-d2243473117c/transactions?page=1&page_size=10
+Get Customer Transactions
+This endpoint allows you to fetch transactions for a specific customer.
+
+Request Body
+start_date (string, optional): The start date for filtering transactions.
+
+end_date (string, optional): The end date for filtering transactions.
+
+Example:
+
+json
+{
+  "start_date": "",
+  "end_date": ""
+}
+
+Response
+status (boolean): Indicates the status of the request.
+
+description (string): A description of the response.
+
+message (object): Details of the transactions.
+
+details (object): Details of the transactions.
+total_count (number): Total count of transactions.
+
+transactions (array): Array of transaction details.
+
+trans_id (string): The ID of the transaction.
+
+reference (string, null): The reference of the transaction.
+
+amount (string): The amount of the transaction.
+
+fee (string): The fee of the transaction.
+
+currency (string): The currency of the transaction.
+
+service (string): The service of the transaction.
+
+service_id (string): The ID of the service.
+
+created_at (string): The creation date of the transaction.
+
+status (string): The status of the transaction.
+
+Example Response:
+
+View More
+
+json
+{
+  "status": true,
+  "description": "",
+  "message": {
+    "details": {
+      "total_count": 0,
+      "transactions": [
+        {
+          "trans_id": "",
+          "reference": null,
+          "amount": "",
+          "fee": "",
+          "currency": "",
+          "service": "",
+          "service_id": "",
+          "created_at": "",
+          "status": ""
+        }
+      ]
+    }
+  },
+  "status_code": 0
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+PARAMS
+page
+1
+
+page_size
+10
+
+Body
+raw (json)
+
+json
+{
+    "start_date": "2024-07-01",
+    "end_date": "2024-07-30"
+}
+
+Example Request
+Get customer transactions
+
+View More
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1//customers/8a55af1f-de56-43b0-abb9-ac44c5215428/transactions?page=1&page_size=10' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "start_date": "2024-07-01",
+    "end_date": "2024-07-30"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (13)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Customer transactions fetched.",
+  "message": {
+    "details": {
+      "transactions": [
+        {
+          "trans_id": "be811e1c-a811-4d75-9768-b2eed9e0f195",
+          "ref": "c72d1799-b41a-44ad-9b40-c4d760a7d2af",
+          "amount": "2.00",
+          "fee": "1.00",
+          "currency": "USD",
+          "description": "VISA (404038 **** 4391) virtual card issue with 1 USD topup.",
+          "service": "CARDS",
+          "service_id": "be811e1c-a811-4d75-9768-b2eed9e0f195",
+          "created_at": "2024-07-04 18:35:44",
+          "status": "success"
+        },
+        {
+          "trans_id": "db1d6456-1237-4e5f-993a-7aa9c92ed7ee",
+          "ref": "eafdfedd-679d-4b5d-ba9d-56a1e8dc09ef",
+          "amount": "1.00",
+          "fee": "0.00",
+          "currency": "USD",
+          "description": "Card topup for VISA 404038 **** 4391 ",
+          "service": "CARDS",
+          "service_id": "db1d6456-1237-4e5f-993a-7aa9c92ed7ee",
+          "created_at": "2024-07-04 19:20:23",
+          "status": "success"
+        },
+        {
+          "trans_id": "57077889-2895-473e-8f0f-a8991fc9fe4b",
+          "ref": "13250d70-378a-4545-9cba-3bdce59dc33c",
+          "amount": "1.00",
+          "fee": "0.00",
+          "currency": "USD",
+          "description": "Card withdraw for VISA 404038 **** 4391 ",
+          "service": "CARDS",
+          "service_id": "57077889-2895-473e-8f0f-a8991fc9fe4b",
+          "created_at": "2024-07-04 19:22:09",
+          "status": "success"
+        },
+        {
+          "trans_id": "1a339689-3f9d-4e8e-9e51-995d191ec1e9",
+          "ref": "ced8fbd0-2427-4c4b-af78-56d2e84332f0",
+          "amount": "5.00",
+          "fee": "0.00",
+          "currency": "USD",
+          "description": "Card topup for VISA 404038 **** 4391 ",
+          "service": "CARDS",
+          "service_id": "1a339689-3f9d-4e8e-9e51-995d191ec1e9",
+          "created_at": "2024-07-04 19:25:34",
+          "status": "success"
+        }
+      ],
+      "total": 4,
+      "page": 1,
+      "page_size": 10
+    }
+  },
+  "status_code": 200
+}
+
+POST
+Wallet Payment
+
+https://sandbox.payscribe.ng/api/v1/collections/wallet/pay
+Wallet Payment via Payscribe Tag
+This endpoint allows you to initiate a wallet payment using the Payscribe tag of the customer.
+
+Request Body
+id (String, required): The creare order ID that was generated.
+
+otp (String, required): The one-time password for verification.
+
+Response
+Upon successful execution, the response will have a status code of 200 and a JSON object with the following structure:
+
+View More
+
+json
+{
+    "status": true,
+    "description": "",
+    "message": {
+        "details": {
+            "id": "",
+            "ref": "",
+            "amount": 0,
+            "fee": 0,
+            "customer": {
+                "id": "",
+                "name": ""
+            },
+            "currency": "",
+            "created_at": ""
+        }
+    },
+    "status_code": 0
+}
+
+Authentication
+The request requires appropriate authentication credentials to authorize the wallet payment transaction.
+
+Example
+
+json
+{
+    "payscribe": "sample_payscribe_tag",
+    "amount": 100,
+    "pin": 1234,
+    "product": "Sample Product",
+    "remark": "Sample Description"
+}
+
+AUTHORIZATION
+Bearer Token
+This request is using Bearer Token from collectionWelcome to Payscribe API
+
+HEADERS
+Authorization
+Bearer {{API Token}}
+
+Body
+raw (json)
+
+json
+{
+    "id" : "52a8864b-eda1-48fd-8e0a-6cad712c20bb",
+    "otp": "16399"
+}
+
+Example Request
+Wallet Payment
+
+curl
+curl --location 'https://sandbox.payscribe.ng/api/v1/collections/wallet/pay' \
+--header 'Authorization: Bearer {{API Token}}' \
+--data '{
+    "id" : "52a8864b-eda1-48fd-8e0a-6cad712c20bb",
+    "otp": "16399"
+}'
+
+200 OK
+
+Example Response
+
+Body
+Headers (21)
+
+View More
+
+json
+{
+  "status": true,
+  "description": "Payment successful.!",
+  "message": {
+    "details": {
+      "id": "52a8864b-eda1-48fd-8e0a-6cad712c20bb",
+      "ref": "92a9f610-135a-4a65-aa40-a8f3f160d619",
+      "amount": 350,
+      "fee": 3.5,
+      "customer": {
+        "id": "27e30fe0-9628-4e7b-a03c-cdcf424ff3e1",
+        "name": "SOKOYA"
+      },
+      "currency": "NGN",
+      "created_at": "2025-01-15 21:06:15"
+    }
+  },
+  "status_code": 200
+}
+
+NGN Virtual Accounts
+Virtual accounts is a unique account information consisting of account number and bank , which allows Payscribe busineses to receive payments from customers via bank transfer. Currently Payscribe ONLY support NGN virtual accounts.
+
+Please note: Virtual accounts does not store any monetary value like regular bank account number. It is only a means for your customers to pay you for a service and in return they must use the service(s) they pay you for on your platform. The payment gets settled in your account NGN Collection balance.
+Also, Payscribe does not store keep track of the money sent to the virtual account. The money is sent to your Payscribe collection balance once received. 
+
+There are basically two types of virtual account numner.
+
+1. Temporary Virtual Accounts: This is also known as the dynamic account, and it is used to receive one-off payments. A typical use-case is when a customer is at the check-out point, you can generate this account with an expiry time for the customer to complete the transaction.
+
+Please note that the virtual account becomes inactive (Not to be used once the time set as expired).
+
+2. Permanet Virtual Accounts: Also known as the static virtual account number. This does not have an expiry date/time and can be assigned to your customer for wallet funding on your app/website. Which also subsequent wallets funding for that customer.
+
+**Requirements
+
+**To create a permanent Virtual account, you need to create customer by calling the create customer endpoint, upgrade the customer to tier 1. You can also create customer on the fly, while creating the account.
+
+Supported Banks
+
+S/N	Bank Name	Value
+1	9PSB Microfinance Bank	9psb
+2	Palmpay	palmpay
+3	Cashconnect MFB	cashconnect
+
+AUTHORIZATION
+Bearer Token
+This folder is using Bearer Token from collectionWelcome to Payscribe API

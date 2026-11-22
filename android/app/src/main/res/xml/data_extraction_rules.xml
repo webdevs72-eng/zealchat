@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ (SDK 31+) Data Extraction Rules
+    CRITICAL: Exclude SharedPreferences to prevent stale auth sessions
+    from being restored via cloud backup or device transfer
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="false">
+        <!-- EXCLUDE SharedPreferences - prevents restoring stale Firebase Auth sessions -->
+        <exclude domain="sharedpref" />
+        
+        <!-- Include other data -->
+        <include domain="database" path="." />
+        <include domain="file" path="." />
+    </cloud-backup>
+    
+    <device-transfer>
+        <!-- EXCLUDE SharedPreferences - prevents transferring stale sessions -->
+        <exclude domain="sharedpref" />
+        
+        <!-- Include other data -->
+        <include domain="database" path="." />
+        <include domain="file" path="." />
+    </device-transfer>
+</data-extraction-rules>

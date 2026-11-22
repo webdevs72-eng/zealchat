@@ -1,0 +1,153 @@
+{
+  "rules": {
+    "presence": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $userId",
+        ".indexOn": ["online", "last_seen"]
+      }
+    },
+    "calls": {
+      "$callId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "call_events": {
+      "$callId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".indexOn": ["timestamp", "event"]
+      }
+    },
+    "user_presence": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $userId",
+        ".indexOn": ["online", "inCall", "lastSeen"]
+      }
+    },
+    "status_views": {
+      "$statusId": {
+        ".read": "auth != null",
+        "view_count": {
+          ".write": "auth != null && (!data.exists() || newData.val() == data.val() + 1)",
+          ".validate": "newData.isNumber()"
+        },
+        "viewers": {
+          "$userId": {
+            ".write": "auth != null && auth.uid == $userId",
+            ".validate": "newData.hasChildren(['user_id', 'name', 'viewed_at'])"
+          }
+        }
+      }
+    },
+    "bill_transaction_status": {
+      "$txnId": {
+        ".read": "auth != null",
+        ".write": "false",
+        ".indexOn": ["status", "updated_at"]
+      }
+    },
+    "wallet_balance_updates": {
+      "$userId": {
+        ".read": "auth != null && auth.uid == $userId",
+        ".write": "false"
+      }
+    },
+    "deposit_notifications": {
+      "$userId": {
+        ".read": "auth != null && auth.uid == $userId",
+        ".write": "false",
+        "$sessionId": {
+          ".read": "auth != null && auth.uid == $userId",
+          ".write": "false"
+        }
+      }
+    },
+    "bill_payment_processing": {
+      "$txnId": {
+        ".read": "auth != null",
+        ".write": "false",
+        "progress": {
+          ".read": "auth != null",
+          ".write": "false"
+        }
+      }
+    },
+    "admin_dashboard": {
+      "real_time_stats": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+        ".write": "false",
+        ".indexOn": ["timestamp"]
+      },
+      "live_transactions": {
+        "$txnId": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+          ".write": "false",
+          ".indexOn": ["timestamp", "status", "category"]
+        }
+      },
+      "system_health": {
+        "api_status": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+          ".write": "false"
+        },
+        "error_logs": {
+          "$errorId": {
+            ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+            ".write": "false",
+            ".indexOn": ["timestamp", "severity"]
+          }
+        }
+      },
+      "notifications": {
+        "$adminId": {
+          ".read": "auth != null && auth.uid == $adminId",
+          ".write": "false",
+          "$notificationId": {
+            ".read": "auth != null && auth.uid == $adminId",
+            ".write": "false"
+          }
+        }
+      }
+    },
+    "read_receipts": {
+      "$convId": {
+        ".read": "auth != null",
+        "members": {
+          "$userId": {
+            ".write": "auth != null && auth.uid == $userId",
+            "last_read_at": {
+              ".validate": "newData.isNumber()"
+            }
+          }
+        },
+        "messages": {
+          "$msgId": {
+            "delivered_to": {
+              "$userId": {
+                ".write": "auth != null && auth.uid == $userId",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "read_by": {
+              "$userId": {
+                ".write": "auth != null && auth.uid == $userId",
+                ".validate": "newData.isNumber()"
+              }
+            }
+          }
+        },
+        "unread_counts": {
+          "$userId": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      }
+    },
+    ".read": false,
+    ".write": false
+  }
+}

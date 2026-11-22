@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Successful - ZealChat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 48px 32px;
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 24px;
+            background: #10B981;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: scaleIn 0.5s ease-out;
+        }
+        
+        .icon svg {
+            width: 48px;
+            height: 48px;
+            stroke: white;
+            stroke-width: 3;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            animation: checkmark 0.6s ease-out 0.3s both;
+        }
+        
+        h1 {
+            font-size: 28px;
+            color: #1F2937;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        
+        p {
+            font-size: 16px;
+            color: #6B7280;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+        
+        .reference {
+            background: #F3F4F6;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #374151;
+            margin-bottom: 24px;
+            word-break: break-all;
+        }
+        
+        .button {
+            display: inline-block;
+            background: #3B82F6;
+            color: white;
+            padding: 14px 32px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .footer {
+            margin-top: 24px;
+            font-size: 14px;
+            color: #9CA3AF;
+        }
+        
+        @keyframes scaleIn {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes checkmark {
+            0% {
+                stroke-dasharray: 0, 100;
+                stroke-dashoffset: 0;
+            }
+            100% {
+                stroke-dasharray: 100, 100;
+                stroke-dashoffset: 0;
+            }
+        }
+        
+        .countdown {
+            margin-top: 16px;
+            font-size: 14px;
+            color: #6B7280;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">
+            <svg viewBox="0 0 52 52">
+                <path d="M14 27l8 8 16-16" />
+            </svg>
+        </div>
+        
+        <h1>Payment Successful! 🎉</h1>
+        
+        <p>
+            Your payment has been processed successfully. Your wallet will be credited within a few seconds.
+        </p>
+        
+        <div class="reference" id="reference">
+            Processing...
+        </div>
+        
+        <a href="#" class="button" id="returnButton">Return to App</a>
+        
+        <p class="countdown" id="countdown">
+            This window will close automatically in <span id="timer">5</span> seconds...
+        </p>
+        
+        <div class="footer">
+            ZealChat &copy; 2026 - Secure Payment
+        </div>
+    </div>
+    
+    <script>
+        // Get reference from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const reference = urlParams.get('reference');
+        
+        if (reference) {
+            document.getElementById('reference').textContent = `Reference: ${reference}`;
+        }
+        
+        // Auto-close countdown
+        let countdown = 5;
+        const timerElement = document.getElementById('timer');
+        const countdownElement = document.getElementById('countdown');
+        
+        const interval = setInterval(() => {
+            countdown--;
+            timerElement.textContent = countdown;
+            
+            if (countdown === 0) {
+                clearInterval(interval);
+                
+                // For mobile webview
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'close_webview',
+                        status: 'success'
+                    }));
+                }
+                
+                // Try to close
+                const closed = window.close();
+                
+                if (!closed) {
+                    // If can't close, hide countdown and update message
+                    countdownElement.style.display = 'none';
+                    document.querySelector('p').textContent = 'You can now close this window and return to the app.';
+                }
+            }
+        }, 1000);
+        
+        // Return button handler
+        document.getElementById('returnButton').addEventListener('click', (e) => {
+            e.preventDefault();
+            
+            // For mobile webview, try to close
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(JSON.stringify({
+                    type: 'close_webview',
+                    status: 'success'
+                }));
+            }
+            
+            // Try multiple methods to close the window
+            if (window.close()) {
+                return;
+            }
+            
+            // If window.close() doesn't work, try these alternatives
+            try {
+                if (window.opener) {
+                    window.opener.focus();
+                    window.close();
+                } else {
+                    // Last resort: try to go back in history
+                    if (window.history.length > 1) {
+                        window.history.back();
+                    } else {
+                        // If we can't close, show a message
+                        document.querySelector('.container').innerHTML = `
+                            <div class="icon">
+                                <svg viewBox="0 0 52 52">
+                                    <path d="M14 27l8 8 16-16" />
+                                </svg>
+                            </div>
+                            <h1>Payment Successful!</h1>
+                            <p>You can now close this window and return to the app.</p>
+                        `;
+                    }
+                }
+            } catch (err) {
+                console.error('Could not close window:', err);
+            }
+        });
+        
+        // Message to parent window (for webview)
+        if (window.ReactNativeWebView) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+                type: 'payment_success',
+                reference: reference
+            }));
+        }
+    </script>
+</body>
+</html>

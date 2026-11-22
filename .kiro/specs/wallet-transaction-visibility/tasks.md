@@ -1,0 +1,123 @@
+# Implementation Plan
+
+- [-] 1. Write bug condition exploration test
+  - **Property 1: Bug Condition** - Transaction Visibility Failure
+  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
+  - **DO NOT attempt to fix the test or the code when it fails**
+  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
+  - **GOAL**: Surface counterexamples that demonstrate the bug exists
+  - **Scoped PBT Approach**: For deterministic bugs, scope the property to the concrete failing case(s) to ensure reproducibility
+  - Test implementation: Create test users with known transaction data in Firestore, then verify `fetchTransactions()` returns non-empty lists
+  - Test cases: Regular user with wallet funding transactions, merchant user with order payment transactions
+  - The test assertions should match the Expected Behavior Properties from design: all users with transactions SHALL see their complete transaction history
+  - Run test on UNFIXED code using current `WalletService.fetchTransactions()`
+  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
+  - Document counterexamples found: empty transaction lists despite Firestore data existing
+  - Mark task complete when test is written, run, and failure is documented
+  - _Requirements: 1.1, 1.2, 1.3, 1.4_
+
+- [~] 2. Write preservation property tests (BEFORE implementing fix)
+  - **Property 2: Preservation** - Wallet Operations Integrity
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe behavior on UNFIXED code for non-transaction-fetching operations
+  - Write property-based tests capturing observed behavior patterns from Preservation Requirements
+  - Property-based testing generates many test cases for stronger guarantees
+  - Test cases: Balance update operations, transaction creation flows, merchant balance calculations, wallet funding
+  - Focus on operations that should be completely unaffected: wallet balance streaming, transaction creation via `createLedgerEntry()`, merchant escrow releases
+  - Run tests on UNFIXED code
+  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
+  - Mark task complete when tests are written, run, and passing on unfixed code
+  - _Requirements: 3.1, 3.2, 3.3, 3.4_
+
+- [ ] 3. Fix WalletService transaction fetching logic
+
+  - [~] 3.1 Implement Firestore query path validation and error handling
+    - Add logging and validation to `fetchTransactions()` and `listenToTransactions()` methods in `lib/features/wallet/services/wallet_service.dart`
+    - Validate `userId` parameter is not null/empty before building collection reference
+    - Add debug logging to verify exact Firestore path: `wallets/{userId}/ledger`
+    - Ensure consistent user ID format across wallet and ledger operations
+    - Catch and log specific Firestore permission errors vs general exceptions
+    - Add fallback queries or retry logic for transient Firestore issues
+    - Return empty lists gracefully while logging specific failure reasons
+    - _Bug_Condition: isBugCondition(input) where hasTransactionsInFirestore(input.userId) AND transactionListEmpty(input.userId, input.userRole)_
+    - _Expected_Behavior: All users with existing transactions SHALL see their complete transaction history_
+    - _Preservation: Wallet balance calculations and transaction creation logic must remain unchanged_
+    - _Requirements: 1.1, 1.2, 2.1, 2.2_
+
+  - [~] 3.2 Fix user ID consistency and role-agnostic querying
+    - Ensure userId parameter in `fetchTransactions()` aligns with actual Firestore document structure
+    - Cross-reference userId with actual wallet document IDs in Firestore
+    - Validate that ledger subcollection documents use consistent user references
+    - Remove any implicit merchant/user role filtering in base transaction queries
+    - Ensure all transaction types are included regardless of `isMerchant` status
+    - Validate that merchant-specific fields don't affect query results for regular users
+    - Verify orderBy('created_at') field exists and is indexed properly
+    - Check if limit/offset parameters are being applied correctly
+    - _Bug_Condition: User ID mismatch between authentication and Firestore document paths_
+    - _Expected_Behavior: Transaction fetching works consistently for both regular users and merchants_
+    - _Preservation: Existing merchant balance tracking and role-based access patterns for other operations_
+    - _Requirements: 1.3, 1.4, 2.3, 2.4_
+
+  - [~] 3.3 Enhance timestamp conversion and JSON parsing robustness
+    - Add null checks and error handling in `_convertTimestamps()` method in `lib/features/wallet/repositories/wallet_repository.dart`
+    - Ensure `WalletLedger.fromJson()` handles missing or malformed data gracefully
+    - Add detailed logging for each step of the data transformation pipeline
+    - Handle Firestore Timestamp to DateTime conversion failures without breaking queries
+    - Add fallback parsing for different timestamp formats
+    - _Bug_Condition: Silent failures in timestamp conversion causing empty transaction lists_
+    - _Expected_Behavior: Robust data parsing that handles malformed data gracefully_
+    - _Preservation: Existing timestamp handling for transaction creation and balance operations_
+    - _Requirements: 2.1, 2.2_
+
+  - [~] 3.4 Update wallet providers for better error handling and cache invalidation
+    - Fix `walletTransactionsAsyncProvider` and `walletTransactionsProvider` in `lib/features/wallet/providers/wallet_providers.dart`
+    - Ensure providers correctly wait for wallet data before fetching transactions
+    - Improve error state handling in stream providers to prevent empty states on errors
+    - Ensure transaction providers refresh when user authentication changes
+    - Add proper cache invalidation when user switches or authentication state changes
+    - Handle network connectivity issues gracefully without showing permanent empty states
+    - _Bug_Condition: Provider state management causing cached empty results_
+    - _Expected_Behavior: Providers correctly refresh and show transaction data when available_
+    - _Preservation: Existing real-time balance streaming and wallet update notifications_
+    - _Requirements: 2.1, 2.2, 3.2_
+
+  - [~] 3.5 Verify bug condition exploration test now passes
+    - **Property 1: Expected Behavior** - Transaction Visibility Success
+    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
+    - The test from task 1 encodes the expected behavior
+    - When this test passes, it confirms the expected behavior is satisfied
+    - Run bug condition exploration test from step 1
+    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
+    - Verify that users with existing transactions now see their complete transaction history
+    - Confirm both regular users and merchants can access their transaction data consistently
+    - _Requirements: 2.1, 2.2, 2.3, 2.4_
+
+  - [~] 3.6 Verify preservation tests still pass
+    - **Property 2: Preservation** - Wallet Operations Integrity
+    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
+    - Run preservation property tests from step 2
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Confirm all non-transaction-fetching operations still work correctly:
+      - Wallet balance updates and calculations
+      - Transaction creation during payments and order processing
+      - Merchant balance calculations and escrow releases
+      - Real-time wallet balance streaming and updates
+    - Confirm UI components continue to show proper loading states and empty state messages
+
+- [~] 4. End-to-end integration testing
+  - Test complete user flow: authentication → wallet screen access → transaction history display
+  - Verify transaction fetching works for both customer and merchant user types
+  - Test switching between different user accounts and verify transaction lists update correctly
+  - Test that newly created transactions appear in lists immediately after creation
+  - Verify real-time transaction streaming and UI updates work correctly
+  - Test error scenarios: network connectivity issues, Firestore permission problems
+  - Confirm empty state messages display appropriately for users with no transactions
+  - Test loading indicators appear during data retrieval
+  - _Requirements: All requirements 1.1-3.4_
+
+- [~] 5. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise
+  - Verify both bug condition tests and preservation tests are passing
+  - Confirm end-to-end integration tests demonstrate consistent transaction visibility
+  - Document any edge cases discovered during testing
+  - Prepare summary of fixes implemented and validation completed

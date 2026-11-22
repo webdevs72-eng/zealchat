@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "432926245490",
+    "firebase_url": "https://flutterpay-b3e07-default-rtdb.firebaseio.com",
+    "project_id": "flutterpay-b3e07",
+    "storage_bucket": "flutterpay-b3e07.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:432926245490:android:d7e2692059cd46bc28b8eb",
+        "android_client_info": {
+          "package_name": "com.zealchat.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbulFHNZVwnP12SeLtNUmKT82-FdZ1klQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZealChat Admin Panel</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Login Section -->
+    <div id="loginSection">
+      <h1>ZealChat Admin</h1>
+      <form id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button type="submit">Login</button>
+      </form>
+      <div id="loginError" class="error"></div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="mainSection" style="display: none;">
+      <header class="header">
+        <h1>ZealChat Admin</h1>
+        <button id="logoutBtn">Logout</button>
+      </header>
+      
+      <nav class="sidebar">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="merchants">Merchants</button>
+        <button class="nav-btn" data-tab="products">Products</button>
+        <button class="nav-btn" data-tab="orders">Orders</button>
+        <button class="nav-btn" data-tab="categories">Categories</button>
+        <button class="nav-btn" data-tab="coupons">Coupons</button>
+        <button class="nav-btn" data-tab="withdrawals">Withdrawals</button>
+        <button class="nav-btn" data-tab="announcements">Announcements</button>
+      </nav>
+
+      <main class="content">
+        <!-- Dashboard -->
+        <div id="dashboardTab" class="tab-content active">
+          <h2>Dashboard</h2>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h3>Total Users</h3>
+              <p id="totalUsersCount">Loading...</p>
+            </div>
+            <div class="stat-card">
+              <h3>Merchants</h3>
+              <p id="merchantsCount">Loading...</p>
+            </div>
+            <div class="stat-card">
+              <h3>Products</h3>
+              <p id="productsCount">Loading...</p>
+            </div>
+            <div class="stat-card">
+              <h3>Orders</h3>
+              <p id="ordersCount">Loading...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Merchants -->
+        <div id="merchantsTab" class="tab-content">
+          <h2>Merchants</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Business Name</th>
+                <th>Status</th>
+                <th>Rating</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="merchantsTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Products -->
+        <div id="productsTab" class="tab-content">
+          <h2>Products</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Merchant</th>
+                <th>Price</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Orders -->
+        <div id="ordersTab" class="tab-content">
+          <h2>Orders</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Categories -->
+        <div id="categoriesTab" class="tab-content">
+          <h2>Categories</h2>
+          <button id="addCategoryBtn" class="btn-primary">Add Category</button>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Slug</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="categoriesTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Coupons -->
+        <div id="couponsTab" class="tab-content">
+          <h2>Coupons</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Type</th>
+                <th>Discount</th>
+                <th>Used</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="couponsTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Withdrawals -->
+        <div id="withdrawalsTab" class="tab-content">
+          <h2>Withdrawal Requests</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Merchant</th>
+                <th>Amount</th>
+                <th>Bank</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="withdrawalsTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Announcements -->
+        <div id="announcementsTab" class="tab-content">
+          <h2>System Announcements</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="announcementsTableBody">
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

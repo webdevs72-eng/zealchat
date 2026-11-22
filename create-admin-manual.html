@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Admin Document</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #log {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+        .info {
+            color: blue;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Create Admin Document</h1>
+        <p>This tool will create an admin document for your user ID in Firestore.</p>
+        
+        <input type="text" id="userId" placeholder="Enter User ID (e.g., LQ87wIaFS1ggTPs8jRJmACiUZE32)" />
+        <input type="text" id="email" placeholder="Enter Email Address" />
+        
+        <button onclick="createAdmin()">Create Admin Document</button>
+        
+        <div id="log"></div>
+    </div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCm1U9lxtK4rWnqAw9BknfeSTfSF88ubEs",
+            authDomain: "flutterpay-b3e07.firebaseapp.com",
+            projectId: "flutterpay-b3e07",
+            storageBucket: "flutterpay-b3e07.firebasestorage.app",
+            messagingSenderId: "502651360866",
+            appId: "1:502651360866:web:a7b68e21de6ec88076ff0d",
+            measurementId: "G-P3LRRS7LQR"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div class="${type}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+
+        async function createAdmin() {
+            const userId = document.getElementById('userId').value.trim();
+            const email = document.getElementById('email').value.trim();
+            
+            if (!userId) {
+                alert('Please enter a User ID');
+                return;
+            }
+            
+            if (!email) {
+                alert('Please enter an Email Address');
+                return;
+            }
+
+            try {
+                log('🚀 Starting admin creation...', 'info');
+                log(`User ID: ${userId}`, 'info');
+                log(`Email: ${email}`, 'info');
+                
+                // Create admin document
+                const adminData = {
+                    uid: userId,
+                    email: email,
+                    role: 'super_admin',
+                    permissions: [
+                        'view_dashboard',
+                        'view_users',
+                        'manage_users',
+                        'view_transactions',
+                        'manage_transactions',
+                        'view_reports',
+                        'update_config',
+                        'update_profit_settings',
+                        'manage_admins',
+                        'view_system_health',
+                    ],
+                    is_active: true,
+                    created_at: firebase.firestore.FieldValue.serverTimestamp(),
+                    created_by: 'manual_tool',
+                };
+                
+                log('📝 Creating admin document in /admins collection...', 'info');
+                await db.collection('admins').doc(userId).set(adminData, { merge: true });
+                log('✅ Admin document created successfully!', 'success');
+                
+                // Verify
+                log('🔍 Verifying admin document...', 'info');
+                const adminDoc = await db.collection('admins').doc(userId).get();
+                if (adminDoc.exists) {
+                    log('✅ Admin document verified!', 'success');
+                    log(`Data: ${JSON.stringify(adminDoc.data(), null, 2)}`, 'info');
+                } else {
+                    log('❌ Admin document verification failed!', 'error');
+                }
+                
+                // Update users document
+                log('📝 Updating user document in /users collection...', 'info');
+                try {
+                    await db.collection('users').doc(userId).update({
+                        role: 'admin',
+                        is_admin: true,
+                        updated_at: firebase.firestore.FieldValue.serverTimestamp(),
+                    });
+                    log('✅ User document updated successfully!', 'success');
+                } catch (e) {
+                    log(`⚠️  Could not update user document: ${e.message}`, 'error');
+                    log('This is okay if the user document doesn\'t exist yet', 'info');
+                }
+                
+                log('', 'info');
+                log('🎉 SUCCESS! User is now a super_admin!', 'success');
+                log('📊 Admin document path: /admins/' + userId, 'success');
+                log('📊 Permissions: 10 granted', 'success');
+                log('', 'info');
+                log('✅ You can now refresh your app and access the admin dashboard!', 'success');
+                
+            } catch (error) {
+                log('❌ ERROR: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "admin_settings": {
+    "moniepoint_config": {
+      "api_key": "",
+      "secret_key": "",
+      "contract_code": "",
+      "webhook_secret": "",
+      "environment": "sandbox",
+      "last_updated": "2025-01-15T00:00:00Z",
+      "updated_by": "admin"
+    },
+    "bill_payment_settings": {
+      "bill_payment_enabled": true,
+      "maintenance_mode": false,
+      "minimum_wallet_balance": 100,
+      "maximum_transaction_amount": 100000,
+      "default_profit_percentage": 5,
+      "transactions_per_minute": 5,
+      "transactions_per_hour": 50,
+      "max_concurrent_transactions": 3,
+      "polling_interval_seconds": 5,
+      "polling_max_attempts": 40,
+      "polling_timeout_minutes": 5,
+      "last_updated": "2025-01-15T00:00:00Z",
+      "updated_by": "admin"
+    }
+  }
+}

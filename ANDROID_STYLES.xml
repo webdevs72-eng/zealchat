@@ -1,0 +1,23 @@
+<!-- File: android/app/src/main/res/values/styles.xml -->
+<!--
+INSTRUCTIONS:
+1. If this file doesn't exist, create it at: android/app/src/main/res/values/styles.xml
+2. If it exists, add the IncomingCallTheme to your existing file
+3. Don't replace your existing styles, just add the new one
+-->
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Your existing styles (LaunchTheme, NormalTheme, etc.) stay here -->
+    
+    <!-- Incoming Call Theme - Full screen over lock screen -->
+    <style name="IncomingCallTheme" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowShowWhenLocked">true</item>
+        <item name="android:windowTurnScreenOn">true</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

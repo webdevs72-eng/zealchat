@@ -1,0 +1,80 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076695854
+      },
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076706235
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076696082
+      }
+    ],
+    "3.1 Implement Firestore query path validation and error handling": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076696249
+      }
+    ],
+    "3.2 Fix user ID consistency and role-agnostic querying": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076696407
+      }
+    ],
+    "3.3 Enhance timestamp conversion and JSON parsing robustness": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076696636
+      }
+    ],
+    "3.4 Update wallet providers for better error handling and cache invalidation": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076696799
+      }
+    ],
+    "3.5 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076696956
+      }
+    ],
+    "3.6 Verify preservation tests still pass": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076697115
+      }
+    ],
+    "4. End-to-end integration testing": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076697262
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "a97ddf38-d20e-469b-88a8-c65e5359436f",
+        "chatSessionId": "sess_df7c4a5f-b844-4c90-b06d-216fb9d49baa",
+        "timestamp": 1787076697402
+      }
+    ]
+  }
+}

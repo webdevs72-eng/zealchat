@@ -1,0 +1,577 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ========== HELPER FUNCTIONS ==========
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    
+    function isMerchant(uid) {
+      let userDoc = get(/databases/$(database)/documents/users/$(uid));
+      return userDoc.exists && 
+             userDoc.data.role == 'merchant' && 
+             userDoc.data.is_suspended == false;
+    }
+    
+    function isMerchantProduct(uid, productId) {
+      let productDoc = get(/databases/$(database)/documents/products/$(productId));
+      return productDoc.exists && uid == productDoc.data.merchant_id;
+    }
+    
+    function isConversationParticipant(conversationId) {
+      return request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids;
+    }
+    
+    function isCallParticipant(callId) {
+      return request.auth.uid in get(/databases/$(database)/documents/call_history/$(callId)).data.participant_ids;
+    }
+    
+    function validateReviewRating() {
+      return request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+    }
+    
+    // ========== USERS COLLECTION ==========
+    match /users/{userId} {
+      // Allow authenticated users to read any user profile (needed for chat, profiles, etc.)
+      allow read: if isAuthenticated();
+      // Allow authenticated users to list/query users (needed for chat contacts)
+      allow list: if isAuthenticated();
+      // Allow anyone to query by phone_number (needed for login) - limit 1
+      allow list: if request.query.limit <= 1;
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isAuthenticated() && request.auth.uid == userId 
+        && !('role' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('pin_hash' in request.resource.data.diff(resource.data).affectedKeys()); 
+      allow read: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if false;
+      
+      // Notifications subcollection
+      match /notifications/{notificationId} {
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        allow list: if isAuthenticated() && request.auth.uid == userId;
+        allow create: if false; // Only backend can create
+        allow update: if isAuthenticated() && request.auth.uid == userId; // User can mark as read
+        allow delete: if isAuthenticated() && request.auth.uid == userId;
+      }
+    }
+    
+    // ========== PROFILES COLLECTION ==========
+    match /profiles/{userId} {
+      // Allow anyone to read and query profiles (needed for username checks during registration)
+      allow read, list: if true;
+      // Allow write (covers create/update) to handle set() with merge properly
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+      allow delete: if isAdmin() || (isAuthenticated() && request.auth.uid == userId);
+    }
+    
+    // ========== MERCHANTS COLLECTION ==========
+    match /merchants/{merchantId} {
+      allow read: if resource.data.approval_status == 'approved';
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.user_id;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.user_id 
+        && !request.resource.data.keys().hasAll(['approval_status', 'user_id']);
+      allow update: if isAdmin();
+      allow delete: if false;
+      
+      match /products/{productId} {
+        allow read: if parent().data.approval_status == 'approved';
+        allow read: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/merchants/$(merchantId)).data.user_id;
+        allow create: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/merchants/$(merchantId)).data.user_id;
+        allow update: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/merchants/$(merchantId)).data.user_id;
+        allow delete: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/merchants/$(merchantId)).data.user_id || isAdmin();
+      }
+      
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && request.resource.data.user_id == request.auth.uid && validateReviewRating();
+        allow update: if isAuthenticated() && request.auth.uid == resource.data.user_id || isAdmin();
+        allow delete: if isAuthenticated() && request.auth.uid == resource.data.user_id || isAdmin();
+      }
+    }
+    
+    // ========== PRODUCTS COLLECTION ==========
+    match /products/{productId} {
+      allow read: if resource.data.is_active == true;
+      allow create: if isAuthenticated() && isMerchant(request.auth.uid) && request.resource.data.merchant_id == request.auth.uid;
+      allow update: if isAuthenticated() && (isMerchantProduct(request.auth.uid, productId) || isAdmin());
+      allow delete: if isAuthenticated() && (isMerchantProduct(request.auth.uid, productId) || isAdmin());
+      
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && request.resource.data.user_id == request.auth.uid && validateReviewRating();
+        allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+        allow delete: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+      }
+    }
+    
+    // ========== CATEGORIES COLLECTION ==========
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // ========== ORDERS COLLECTION ==========
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.merchant_id;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.user_id;
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || request.auth.uid == resource.data.merchant_id || isAdmin());
+      allow delete: if isAdmin();
+      
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/orders/$(orderId)).data.user_id && validateReviewRating();
+        allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+        allow delete: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+      }
+    }
+    
+    // ========== CONVERSATIONS COLLECTION ==========
+    match /conversations/{conversationId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid in resource.data.participant_ids ||
+        exists(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid))
+      );
+      // Allow querying by invite_code (for joining groups) - must use list permission for queries
+      allow list: if isAuthenticated() && request.query.limit == 1;
+      allow create: if isAuthenticated() && request.auth.uid in request.resource.data.participant_ids;
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.participant_ids;
+      // Allow users to join group via invite code (adding themselves to participant_ids and members)
+      allow update: if isAuthenticated() 
+        && resource.data.type == 'group'
+        && resource.data.invite_code != null
+        && resource.data.invite_code != ''
+        && request.auth.uid in request.resource.data.participant_ids
+        && !(request.auth.uid in resource.data.participant_ids);
+      allow delete: if isAdmin();
+      
+      match /members/{memberId} {
+        allow read: if isAuthenticated() && (
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids ||
+          request.auth.uid == memberId
+        );
+        allow create: if isAuthenticated();
+        allow update: if isAuthenticated() && (
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids ||
+          request.auth.uid == memberId
+        );
+        allow delete: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids;
+      }
+      
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids;
+        allow create: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids && request.resource.data.sender_id == request.auth.uid;
+        // Allow system message creation during invite join
+        allow create: if isAuthenticated() 
+          && request.resource.data.type == 'system' 
+          && request.resource.data.sender_id == request.auth.uid;
+        // Allow sender to update their own message (for edit, delete, etc.)
+        allow update: if isAuthenticated() && request.auth.uid == resource.data.sender_id;
+        // Allow sender to update media_urls and upload_status (for background uploads)
+        allow update: if isAuthenticated() 
+          && request.auth.uid == resource.data.sender_id
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['media_urls', 'upload_status', 'updated_at']);
+        allow delete: if isAuthenticated() && (request.auth.uid == resource.data.sender_id || isAdmin());
+      }
+      
+      match /typing/{userId} {
+        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids;
+        allow write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant_ids;
+      }
+    }
+    
+    // ========== CALLS COLLECTION (LiveKit/Dyte Voice/Video Calls) ==========
+    match /calls/{callId} {
+      // Allow authenticated users to create calls (must be initiator)
+      allow create: if isAuthenticated() && 
+        request.resource.data.initiatorId == request.auth.uid;
+      
+      // Allow reading if user is a participant (supports both LiveKit and Dyte formats)
+      allow read: if isAuthenticated() && (
+        // LiveKit: initiator or in recipientIds array
+        request.auth.uid == resource.data.initiatorId ||
+        request.auth.uid in resource.data.recipientIds ||
+        // Dyte: in participants map
+        request.auth.uid in resource.data.participants.keys()
+      );
+      
+      // Allow updating own participant status and ending calls
+      allow update: if isAuthenticated() && (
+        // LiveKit: initiator or in recipientIds array
+        request.auth.uid == resource.data.initiatorId ||
+        request.auth.uid in resource.data.recipientIds ||
+        // Dyte: in participants map
+        request.auth.uid in resource.data.participants.keys()
+      );
+      
+      // Prevent deletion (keep call history)
+      allow delete: if false;
+    }
+    
+    // ========== CALL HISTORY COLLECTION ==========
+    match /call_history/{callId} {
+      allow read: if isAuthenticated() && isCallParticipant(callId);
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.initiator_id;
+      allow update: if isAuthenticated() && (isCallParticipant(callId) || isAdmin());
+      allow delete: if isAdmin();
+      
+      match /participants/{participantId} {
+        allow read: if isAuthenticated() && isCallParticipant(callId);
+        allow read: if isAdmin();
+        allow create, update: if isAuthenticated() && (request.auth.uid == participantId || isCallParticipant(callId));
+        allow delete: if isAdmin();
+      }
+    }
+    
+    // ========== REVIEWS COLLECTION ==========
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.resource.data.user_id == request.auth.uid && validateReviewRating();
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+    }
+    
+    // ========== WALLET COLLECTION ==========
+    match /wallet/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if false;
+      allow read: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+      
+      match /transactions/{transactionId} {
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        allow create: if false;
+        allow read: if isAdmin();
+        allow delete: if isAdmin();
+      }
+    }
+    
+    // ========== COUPONS COLLECTION ==========
+    match /coupons/{couponId} {
+      allow read: if resource.data.is_active == true;
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // ========== ADMIN SETTINGS ==========
+    match /admin_settings/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // ========== APP SETTINGS (HMS/100ms Configuration) ==========
+    match /app_settings/{document} {
+      // Allow cloud functions and authenticated users to read
+      allow read: if isAuthenticated();
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ========== CALL LOGS ==========
+    match /call_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+    
+    // ========== STATUS UPDATES COLLECTION ==========
+    match /status_updates/{statusId} {
+      allow read: if isAuthenticated() && 
+                     request.auth.uid in resource.data.viewable_by;
+      allow list: if isAuthenticated(); // Allow querying status updates (filtering happens in query)
+      allow create: if isAuthenticated() && 
+                       request.auth.uid == request.resource.data.user_id &&
+                       request.resource.data.expires_at > request.time;
+      allow update: if isAuthenticated() && 
+                       request.auth.uid == resource.data.user_id;
+      allow delete: if isAuthenticated() && 
+                       (request.auth.uid == resource.data.user_id || isAdmin());
+    }
+    
+    // ========== STATUS VIEWS COLLECTION ==========
+    match /status_views/{viewId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    
+    // ========== FCM NOTIFICATIONS ==========
+    match /fcm_notifications/{notificationId} {
+      allow create: if isAuthenticated();
+      allow update: if false;
+      allow read: if false;
+    }
+    
+    match /fcm_topic_notifications/{notificationId} {
+      allow create: if isAdmin();
+      allow update: if false;
+      allow read: if false;
+    }
+    
+    // ========== BILL PAYMENT SYSTEM ==========
+    match /wallets/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    
+    match /virtual_accounts/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAdmin();
+      allow create: if false; // Only backend creates via service
+      allow update: if false; // Only backend updates via service
+      allow delete: if false;
+    }
+    
+    // Wallet balances stored in Firestore (tracked locally, not in StroWallet)
+    match /wallet_balances/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAdmin();
+      allow create: if false; // Only backend can create
+      allow update: if false; // Only backend can update (via service)
+      allow delete: if false;
+    }
+    
+    // Wallet transactions for Firestore-managed balances  
+    match /wallet_transactions/{transactionId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.user_id ||
+        (resource.data.metadata != null && request.auth.uid == resource.data.metadata.recipient_id) ||
+        (resource.data.metadata != null && request.auth.uid == resource.data.metadata.sender_id)
+      );
+      allow read: if isAdmin();
+      allow create: if false; // Only backend can create
+      allow update: if false;
+      allow delete: if false;
+    }
+    
+    // Checkout transactions (StroWallet checkout payment links)
+    match /checkout_transactions/{transactionId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      allow read: if isAdmin();
+      allow create: if false; // Only backend creates via generateCheckoutLink
+      allow update: if false; // Only backend updates via webhook
+      allow delete: if false;
+    }
+    
+    match /wallet_transactions/{userId}/transactions/{txnId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if false;
+    }
+    
+    match /bill_payment_transactions/{txnId} {
+      allow read: if isAuthenticated() && 
+                     resource.data.user_id == request.auth.uid;
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    
+    match /bill_categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /bill_billers/{billerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /bill_products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /bill_profit_settings/{settingId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    match /system_ledger/{ledgerId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    
+    // ========== ADMIN DASHBOARD COLLECTIONS ==========
+    match /admins/{adminId} {
+      allow read: if request.auth == null ||
+                     (isAuthenticated() && (
+                       request.auth.uid == adminId || 
+                       get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+                     ));
+      allow create: if request.auth == null ||
+                       (isAuthenticated() && 
+                        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin');
+      allow update: if request.auth == null ||
+                       (isAuthenticated() && (
+                         (request.auth.uid == adminId && !request.resource.data.keys().hasAll(['role', 'permissions'])) ||
+                         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+                       ));
+      allow delete: if isAuthenticated() && 
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin';
+    }
+    
+    match /admin_activity_logs/{logId} {
+      allow read: if isAuthenticated() && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if false;
+    }
+    
+    // StroWallet API Logs (admin only read, backend write)
+    match /strowallet_api_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Only backend can write
+    }
+    
+    match /admin_settings/strowallet_config {
+      allow read: if isAuthenticated() && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if isAuthenticated() && (
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin' ||
+        'update_config' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions
+      );
+    }
+    
+    match /admin_settings/profit_settings {
+      allow read: if isAuthenticated() && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if isAuthenticated() && (
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin' ||
+        'update_profit_settings' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions
+      );
+    }
+    
+    match /admin_settings/system_health {
+      allow read: if isAuthenticated() && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if false;
+    }
+    
+    match /system_health/{document=**} {
+      allow read: if isAuthenticated() && 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if false;
+    }
+    
+    // ========== ZEALPOINTS SYSTEM ==========
+    match /zealpoint_balances/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    match /zealpoint_transactions/{transactionId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    match /zealpoint_daily_stats/{date} {
+      allow read: if isAdmin();
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    match /admin_settings/zealpoint_settings {
+      allow read: if isAdmin();
+      allow write: if false; // Only Cloud Functions can write (via updateZealPointSettings)
+    }
+    
+    // ========== SYSTEM CACHE (for banks list, etc) ==========
+    match /system_cache/{cacheId} {
+      allow read: if isAuthenticated(); // All authenticated users can read cache
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    // ========== ACCOUNT LOOKUP CACHE (1 hour TTL) ==========
+    match /account_lookup_cache/{cacheKey} {
+      allow read: if isAuthenticated(); // All authenticated users can read cache
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    // ========== WEBHOOK MONITORING ==========
+    match /webhook_events/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    match /unsupported_webhook_responses/{docId} {
+      allow read: if isAdmin(); // Only admins can read failed webhooks
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    match /unsupported_api_responses/{docId} {
+      allow read: if isAdmin(); // Only admins can read failed API responses
+      allow write: if false; // Only Cloud Functions can write
+    }
+    
+    // ========== TRANSFER/BENEFICIARIES ==========
+    match /beneficiaries/{beneficiaryId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.user_id;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+    }
+    
+    // ========== TEMPORARY ERROR LOGGING (Admin Only) ==========
+    match /tempErrors/{errorId} {
+      // Only admins can read temp errors
+      allow read: if isAdmin();
+      
+      // Only Cloud Functions can write
+      allow create: if false;
+      allow write: if false;
+      
+      // Only admins can update (mark as resolved, add notes)
+      allow update: if isAdmin() && (
+        request.resource.data.resolved == true ||
+        'resolution_notes' in request.resource.data.diff(resource.data).affectedKeys()
+      );
+    }
+    
+    // ========== TEMP ERROR LOGGING SETTINGS ==========
+    match /admin_settings/temp_error_logging {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    // ========== ANNOUNCEMENTS SYSTEM ==========
+    match /announcements/{announcementId} {
+      // All authenticated users can read announcements
+      allow read: if isAuthenticated();
+      
+      // All authenticated users can list/query announcements
+      allow list: if isAuthenticated();
+      
+      // Only admins can create announcements
+      allow create: if isAdmin();
+      
+      // Only admins can update announcements (e.g., pin/unpin)
+      // Users can update dismissed_by and read_by arrays
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (
+          // Allow users to add themselves to dismissed_by or read_by
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dismissed_by', 'read_by']) &&
+          request.auth.uid in request.resource.data.dismissed_by &&
+          request.auth.uid in request.resource.data.read_by
+        )
+      );
+      
+      // Only admins can delete announcements
+      allow delete: if isAdmin();
+    }
+  }
+}

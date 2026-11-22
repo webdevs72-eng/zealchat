@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Trigger VTU Balance Check</title>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-functions-compat.js"></script>
+</head>
+<body>
+  <h1>VTU Balance Check Trigger</h1>
+  <button id="checkBtn">Check VTU Balance</button>
+  <pre id="output"></pre>
+
+  <script>
+    // Initialize Firebase (get config from your firebase console)
+    const firebaseConfig = {
+      apiKey: "AIzaSyBXdH-xhYqH_QqxLxVJm3YcIvP5k8rk8YE",
+      authDomain: "flutterpay-b3e07.firebaseapp.com",
+      projectId: "flutterpay-b3e07",
+      storageBucket: "flutterpay-b3e07.firebasestorage.app",
+      messagingSenderId: "499486732092",
+      appId: "1:499486732092:web:0ab8d5e58f1f7b7e8fe0c8"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const functions = firebase.functions();
+
+    // You need to sign in first with an admin account
+    document.getElementById('checkBtn').addEventListener('click', async () => {
+      const output = document.getElementById('output');
+      output.textContent = 'Calling checkVTUNaijaBalance...';
+      
+      try {
+        const checkBalance = functions.httpsCallable('checkVTUNaijaBalance');
+        const result = await checkBalance();
+        output.textContent = JSON.stringify(result.data, null, 2);
+      } catch (error) {
+        output.textContent = 'Error: ' + error.message;
+      }
+    });
+  </script>
+</body>
+</html>

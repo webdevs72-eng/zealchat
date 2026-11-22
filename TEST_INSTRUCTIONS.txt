@@ -1,0 +1,86 @@
+================================================================================
+  FCM PERMISSION TEST INSTRUCTIONS
+================================================================================
+
+You mentioned you've updated the IAM role. Great! Now let's verify it's working.
+
+EASIEST TEST METHOD:
+====================
+
+1. Double-click this file:
+   test_fcm_simple.html
+
+2. Click the green button:
+   "Send Test FCM Notification"
+
+3. Wait 5-10 seconds
+
+4. You'll see one of these:
+
+   ✅ GREEN BOX = Success! Permission working!
+      → Check your device for the notification
+
+   ❌ RED BOX = Permission not working yet
+      → Wait 2-3 more minutes (IAM changes still propagating)
+      → Try again
+
+   ⏳ YELLOW BOX = Still processing
+      → Wait a bit longer
+
+
+WHAT SHOULD HAPPEN:
+===================
+
+If the IAM permission is correctly granted:
+
+1. Web page shows: "✅ SUCCESS! FCM Permission Working!"
+2. Status: "sent"
+3. Message ID: "projects/flutterpay-b3e07/messages/..."
+4. Your device receives a notification 🔔
+
+
+IF IT DOESN'T WORK:
+===================
+
+1. WAIT - IAM changes take 2-5 minutes to propagate
+2. Try again in 3 minutes
+3. Verify you granted the role to:
+   flutterpay-b3e07@appspot.gserviceaccount.com
+
+4. Verify the role name:
+   Firebase Cloud Messaging API Admin
+
+
+ALTERNATIVE TESTS:
+==================
+
+• From your Flutter app:
+  → Open FCM Test Screen
+  → Click "Send Test FCM Notification"
+
+• Check Cloud Functions logs:
+  → firebase functions:log --only sendFCMTopicNotification
+
+• Check Firestore:
+  → Open fcm_topic_notifications collection
+  → Look for status: "sent"
+
+
+MORE INFO:
+==========
+
+See these files for detailed instructions:
+• HOW_TO_TEST.md - Complete testing guide
+• FCM_QUICK_FIX.md - Quick fix reference
+• ACTION_REQUIRED.md - What you did (adding IAM role)
+
+
+================================================================================
+  READY TO TEST!
+================================================================================
+
+Just double-click: test_fcm_simple.html
+
+Then tell me what you see! 🧪
+
+================================================================================

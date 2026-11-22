@@ -1,0 +1,64 @@
+<!-- File: android/app/src/main/AndroidManifest.xml -->
+<!-- 
+INSTRUCTIONS:
+1. BACKUP your existing AndroidManifest.xml first!
+2. Add these permissions BEFORE <application> tag
+3. Add the activities INSIDE <application> tag
+4. Don't replace your entire manifest, just add these sections
+-->
+
+<!-- ============================================ -->
+<!-- ADD THESE PERMISSIONS BEFORE <application> -->
+<!-- ============================================ -->
+
+<!-- Call permissions -->
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+<!-- Bluetooth for audio routing -->
+<uses-permission android:name="android.permission.BLUETOOTH" />
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+<!-- Full-screen intent for incoming calls (Android 10+) -->
+<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+<!-- Wake device on incoming call -->
+<uses-permission android:name="android.permission.WAKE_LOCK" />
+<uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+
+<!-- Foreground service for active calls -->
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+
+<!-- Vibration -->
+<uses-permission android:name="android.permission.VIBRATE" />
+
+<!-- System alert window (for overlays) -->
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+
+<!-- ============================================ -->
+<!-- ADD THESE INSIDE <application> TAG -->
+<!-- ============================================ -->
+
+<application>
+    <!-- Your existing content stays here -->
+    
+    <!-- Incoming Call Activity -->
+    <activity
+        android:name=".IncomingCallActivity"
+        android:exported="true"
+        android:launchMode="singleTop"
+        android:showWhenLocked="true"
+        android:turnScreenOn="true"
+        android:excludeFromRecents="false"
+        android:theme="@style/IncomingCallTheme" />
+    
+    <!-- Call Foreground Service (optional - for ongoing call notification) -->
+    <service
+        android:name=".CallForegroundService"
+        android:exported="false"
+        android:foregroundServiceType="phoneCall" />
+        
+</application>
