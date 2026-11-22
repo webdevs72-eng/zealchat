@@ -57,7 +57,7 @@ class AdminRepository {
         pendingMerchants: pendingMerchants,
       );
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch admin stats: $e');
     }
   }
@@ -69,8 +69,7 @@ class AdminRepository {
       Query query = _firestore.collection('merchants');
 
       if (statusFilter != null && statusFilter.isNotEmpty) {
-        query =
-            query.where('approval_status', isEqualTo: statusFilter);
+        query = query.where('approval_status', isEqualTo: statusFilter);
       }
 
       query = query.orderBy('created_at', descending: true);
@@ -86,8 +85,10 @@ class AdminRepository {
           Map<String, dynamic>? profileData;
           if (userId != null) {
             try {
-              final profileDoc =
-                  await _firestore.collection('users').doc(userId).get();
+              final profileDoc = await _firestore
+                  .collection('users')
+                  .doc(userId)
+                  .get();
               profileData = profileDoc.data();
             } catch (e) {
               // Logging disabled
@@ -104,8 +105,44 @@ class AdminRepository {
 
       return merchants;
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch merchants: $e');
+    }
+  }
+
+  Future<AdminMerchant> getMerchantById(String merchantId) async {
+    try {
+      final doc = await _firestore
+          .collection('merchants')
+          .doc(merchantId)
+          .get();
+      if (!doc.exists) {
+        throw Exception('Merchant not found');
+      }
+      final data = doc.data() as Map<String, dynamic>;
+      final userId = data['user_id'] as String?;
+
+      // Fetch merchant profile
+      Map<String, dynamic>? profileData;
+      if (userId != null) {
+        try {
+          final profileDoc = await _firestore
+              .collection('users')
+              .doc(userId)
+              .get();
+          profileData = profileDoc.data();
+        } catch (e) {
+          // Logging disabled
+        }
+      }
+
+      return AdminMerchant.fromJson({
+        ...data,
+        'id': doc.id,
+        'profiles': profileData,
+      });
+    } catch (e) {
+      throw Exception('Failed to fetch merchant: $e');
     }
   }
 
@@ -118,7 +155,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to approve merchant: $e');
     }
   }
@@ -132,7 +169,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to reject merchant: $e');
     }
   }
@@ -157,7 +194,7 @@ class AdminRepository {
 
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to suspend merchant: $e');
     }
   }
@@ -182,7 +219,7 @@ class AdminRepository {
 
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to unsuspend merchant: $e');
     }
   }
@@ -201,7 +238,7 @@ class AdminRepository {
         return AdminUser.fromJson(data, doc.id);
       }).toList();
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch users: $e');
     }
   }
@@ -215,7 +252,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to suspend user: $e');
     }
   }
@@ -229,7 +266,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to unsuspend user: $e');
     }
   }
@@ -242,7 +279,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to verify user: $e');
     }
   }
@@ -272,7 +309,7 @@ class AdminRepository {
           if (buyerId != null) {
             try {
               final profileDoc = await _firestore
-                  .collection('users')  // Changed from 'profiles' to 'users'
+                  .collection('users') // Changed from 'profiles' to 'users'
                   .doc(buyerId)
                   .get();
               buyerProfileData = profileDoc.data();
@@ -306,7 +343,7 @@ class AdminRepository {
 
       return orders;
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch orders: $e');
     }
   }
@@ -319,12 +356,16 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to update order status: $e');
     }
   }
 
-  Future<void> processRefund(String orderId, double amount, String reason) async {
+  Future<void> processRefund(
+    String orderId,
+    double amount,
+    String reason,
+  ) async {
     try {
       final orderDoc = await _firestore.collection('orders').doc(orderId).get();
       final userId = orderDoc['user_id'] as String;
@@ -351,7 +392,7 @@ class AdminRepository {
 
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to process refund: $e');
     }
   }
@@ -380,8 +421,10 @@ class AdminRepository {
           Map<String, dynamic>? orderData;
           if (orderId != null) {
             try {
-              final orderDoc =
-                  await _firestore.collection('orders').doc(orderId).get();
+              final orderDoc = await _firestore
+                  .collection('orders')
+                  .doc(orderId)
+                  .get();
               orderData = orderDoc.data();
             } catch (e) {
               // Logging disabled
@@ -393,7 +436,7 @@ class AdminRepository {
           if (openedBy != null) {
             try {
               final profileDoc = await _firestore
-                  .collection('users')  // Changed from 'profiles' to 'users'
+                  .collection('users') // Changed from 'profiles' to 'users'
                   .doc(openedBy)
                   .get();
               profileData = profileDoc.data();
@@ -413,7 +456,7 @@ class AdminRepository {
 
       return disputes;
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch disputes: $e');
     }
   }
@@ -424,8 +467,10 @@ class AdminRepository {
     String resolutionNotes,
   ) async {
     try {
-      final disputeDoc =
-          await _firestore.collection('disputes').doc(disputeId).get();
+      final disputeDoc = await _firestore
+          .collection('disputes')
+          .doc(disputeId)
+          .get();
       final orderId = disputeDoc['order_id'] as String;
 
       await _firestore.collection('disputes').doc(disputeId).update({
@@ -437,15 +482,21 @@ class AdminRepository {
 
       // If refund is decided, process it
       if (resolution == 'refund' || resolution == 'buyer_favor') {
-        final orderDoc =
-            await _firestore.collection('orders').doc(orderId).get();
+        final orderDoc = await _firestore
+            .collection('orders')
+            .doc(orderId)
+            .get();
         final amount = orderDoc['total_amount'] as double;
-        await processRefund(orderId, amount, 'Dispute resolution: $resolutionNotes');
+        await processRefund(
+          orderId,
+          amount,
+          'Dispute resolution: $resolutionNotes',
+        );
       }
 
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to resolve dispute: $e');
     }
   }
@@ -480,7 +531,7 @@ class AdminRepository {
               final userId = merchantDoc['user_id'] as String?;
               if (userId != null) {
                 final profileDoc = await _firestore
-                    .collection('users')  // Changed from 'profiles' to 'users'
+                    .collection('users') // Changed from 'profiles' to 'users'
                     .doc(userId)
                     .get();
                 profileData = profileDoc.data();
@@ -500,12 +551,15 @@ class AdminRepository {
 
       return withdrawals;
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch withdrawals: $e');
     }
   }
 
-  Future<void> approveWithdrawal(String withdrawalId, String bankTransactionId) async {
+  Future<void> approveWithdrawal(
+    String withdrawalId,
+    String bankTransactionId,
+  ) async {
     try {
       await _firestore.collection('withdrawals').doc(withdrawalId).update({
         'status': 'approved',
@@ -514,7 +568,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to approve withdrawal: $e');
     }
   }
@@ -535,8 +589,9 @@ class AdminRepository {
       });
 
       // Return funds to merchant wallet
-      final walletRef =
-          _firestore.collection('merchant_wallets').doc(merchantId);
+      final walletRef = _firestore
+          .collection('merchant_wallets')
+          .doc(merchantId);
       await walletRef.update({
         'balance': FieldValue.increment(amount),
         'updated_at': FieldValue.serverTimestamp(),
@@ -544,7 +599,7 @@ class AdminRepository {
 
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to reject withdrawal: $e');
     }
   }
@@ -554,7 +609,7 @@ class AdminRepository {
   Future<List<Announcement>> getAnnouncements() async {
     try {
       final snapshot = await _firestore
-          .collection('system_announcements')  // Fixed: was 'announcements'
+          .collection('system_announcements') // Fixed: was 'announcements'
           .orderBy('created_at', descending: true)
           .get();
 
@@ -563,7 +618,7 @@ class AdminRepository {
         return Announcement.fromJson(data, doc.id);
       }).toList();
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch announcements: $e');
     }
   }
@@ -582,12 +637,15 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to create announcement: $e');
     }
   }
 
-  Future<void> updateAnnouncement(String announcementId, Announcement announcement) async {
+  Future<void> updateAnnouncement(
+    String announcementId,
+    Announcement announcement,
+  ) async {
     try {
       await _firestore.collection('announcements').doc(announcementId).update({
         'title': announcement.title,
@@ -601,7 +659,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to update announcement: $e');
     }
   }
@@ -611,7 +669,7 @@ class AdminRepository {
       await _firestore.collection('announcements').doc(announcementId).delete();
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to delete announcement: $e');
     }
   }
@@ -632,7 +690,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to flag product: $e');
     }
   }
@@ -646,7 +704,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to hide product: $e');
     }
   }
@@ -660,7 +718,7 @@ class AdminRepository {
       });
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to unhide product: $e');
     }
   }
@@ -684,7 +742,7 @@ class AdminRepository {
         'created_at': FieldValue.serverTimestamp(),
       });
     } catch (e) {
-// Logger call removed
+      // Logger call removed
     }
   }
 
@@ -692,14 +750,17 @@ class AdminRepository {
 
   Future<AdminSettings> getAdminSettings() async {
     try {
-      final doc = await _firestore.collection('admin_settings').doc('main').get();
+      final doc = await _firestore
+          .collection('admin_settings')
+          .doc('main')
+          .get();
       if (doc.exists) {
         return AdminSettings.fromJson(doc.data()!, doc.id);
       }
       // Return default settings if not found
       return AdminSettings(id: 'main');
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to fetch admin settings: $e');
     }
   }
@@ -707,11 +768,11 @@ class AdminRepository {
   Future<void> updateAdminSettings(AdminSettings settings) async {
     try {
       // Save to admin_settings/main
-      await _firestore.collection('admin_settings').doc('main').set(
-        settings.toJson(),
-        SetOptions(merge: true),
-      );
-      
+      await _firestore
+          .collection('admin_settings')
+          .doc('main')
+          .set(settings.toJson(), SetOptions(merge: true));
+
       // Also save HMS credentials to app_settings/hms (used by cloud functions and HMSConfigService)
       await _firestore.collection('app_settings').doc('hms').set({
         'app_access_key': settings.hmsAppAccessKey,
@@ -719,12 +780,11 @@ class AdminRepository {
         'default_room_id': settings.hmsDefaultRoomId,
         'updated_at': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-      
+
       // Logging disabled
     } catch (e) {
-// Logger call removed
+      // Logger call removed
       throw Exception('Failed to update admin settings: $e');
     }
   }
 }
-

@@ -172,7 +172,7 @@ async function verifySingleTransaction(
                           'User';
           
           await notifyAdmins(
-            'system_alerts_notifications_enabled',
+            'system_alerts',
             '⚠️ Transaction Needs Review',
             `${userName}'s ${transaction.category} payment (₦${transaction.amount}) has been pending for ${hoursPending.toFixed(0)} hours`,
             {

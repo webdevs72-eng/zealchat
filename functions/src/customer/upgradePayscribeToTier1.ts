@@ -270,7 +270,7 @@ export const upgradePayscribeToTier1 = functions.https.onCall(
         const userEmail = userDoc.data()!.email || 'Unknown';
 
         await notifyAdmins(
-          'tier_upgrade_notifications_enabled',
+          'tier_upgrade',
           '🎉 User Upgraded to Tier 1',
           `${userName || userEmail} has completed Tier 1 KYC verification`,
           {

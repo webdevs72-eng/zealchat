@@ -19,11 +19,24 @@ export interface AdminNotificationPreferences {
   merchant_application_notifications_enabled?: boolean; // Merchant application alerts
 }
 
+// Notification types that map to preferences by appending '_notifications_enabled'
+export type NotificationType = 
+  | 'tier_upgrade'
+  | 'deposit'
+  | 'wallet_deposit'
+  | 'wallet_transfer'
+  | 'failed_deposit'
+  | 'bill_payment'
+  | 'new_orders'
+  | 'withdrawals'
+  | 'system_alerts'
+  | 'merchant_application';
+
 /**
  * Send notification to all admins with specific preference enabled
  */
 export async function notifyAdmins(
-  notificationType: keyof AdminNotificationPreferences,
+  notificationType: NotificationType,
   title: string,
   body: string,
   data?: Record<string, string>

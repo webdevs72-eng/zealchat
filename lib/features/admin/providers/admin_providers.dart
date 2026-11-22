@@ -51,9 +51,12 @@ final currentAdminFutureProvider = FutureProvider<AdminUser?>((ref) async {
 });
 
 /// Check if current user has specific permission
-final hasPermissionProvider = Provider.family<bool, AdminPermission>((ref, permission) {
+final hasPermissionProvider = Provider.family<bool, AdminPermission>((
+  ref,
+  permission,
+) {
   print('🔍 [hasPermissionProvider] Checking permission: ${permission.value}');
-  
+
   final adminAsync = ref.watch(currentAdminProvider);
   final result = adminAsync.when(
     data: (admin) {
@@ -73,7 +76,7 @@ final hasPermissionProvider = Provider.family<bool, AdminPermission>((ref, permi
       return false;
     },
   );
-  
+
   print('   hasPermissionProvider result: $result');
   return result;
 });
@@ -89,7 +92,10 @@ final allAdminsProvider = FutureProvider<List<AdminUser>>((ref) async {
 });
 
 /// Get specific admin by ID
-final adminByIdProvider = FutureProvider.family<AdminUser?, String>((ref, adminId) async {
+final adminByIdProvider = FutureProvider.family<AdminUser?, String>((
+  ref,
+  adminId,
+) async {
   final admins = await ref.watch(allAdminsProvider.future);
   try {
     return admins.firstWhere((a) => a.id == adminId);
@@ -109,7 +115,9 @@ final stroWalletConfigProvider = StreamProvider<Map<String, dynamic>?>((ref) {
 });
 
 /// Get StroWallet configuration as FutureProvider
-final stroWalletConfigFutureProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final stroWalletConfigFutureProvider = FutureProvider<Map<String, dynamic>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   return repository.getStroWalletConfig();
 });
@@ -125,7 +133,9 @@ final profitSettingsProvider = StreamProvider<Map<String, dynamic>?>((ref) {
 });
 
 /// Get profit settings as FutureProvider
-final profitSettingsFutureProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final profitSettingsFutureProvider = FutureProvider<Map<String, dynamic>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   return repository.getProfitSettings();
 });
@@ -141,9 +151,11 @@ final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
 });
 
 /// Auto-refresh dashboard stats every 30 seconds
-final dashboardStatsAutoRefreshProvider = StreamProvider<DashboardStats>((ref) async* {
+final dashboardStatsAutoRefreshProvider = StreamProvider<DashboardStats>((
+  ref,
+) async* {
   final repository = ref.watch(adminRepositoryProvider);
-  
+
   while (true) {
     try {
       final stats = await repository.getDashboardStats();
@@ -167,7 +179,9 @@ final systemHealthProvider = StreamProvider<SystemHealthStatus?>((ref) {
 });
 
 /// Get system health as FutureProvider
-final systemHealthFutureProvider = FutureProvider<SystemHealthStatus>((ref) async {
+final systemHealthFutureProvider = FutureProvider<SystemHealthStatus>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   return repository.getSystemHealth();
 });
@@ -212,23 +226,22 @@ final reportParametersProvider = StateProvider<ReportParameters>((ref) {
   final now = DateTime.now();
   final todayStart = DateTime(now.year, now.month, now.day);
   final todayEnd = todayStart.add(const Duration(days: 1));
-  
-  return ReportParameters(
-    startDate: todayStart,
-    endDate: todayEnd,
-  );
+
+  return ReportParameters(startDate: todayStart, endDate: todayEnd);
 });
 
 /// Get transaction report based on parameters
-final transactionReportProvider = FutureProvider<TransactionReport>((ref) async {
+final transactionReportProvider = FutureProvider<TransactionReport>((
+  ref,
+) async {
   print('📊 [TransactionReport] Fetching transaction report...');
   final repository = ref.watch(adminRepositoryProvider);
   final params = ref.watch(reportParametersProvider);
-  
+
   print('   Start date: ${params.startDate}');
   print('   End date: ${params.endDate}');
   print('   Category: ${params.category ?? "all"}');
-  
+
   try {
     final report = await repository.getTransactionReport(
       startDate: params.startDate,
@@ -257,12 +270,11 @@ final activityLogsProvider = StreamProvider<List<AdminActivityLog>>((ref) {
 });
 
 /// Stream activity logs for specific admin
-final activityLogsByAdminProvider = StreamProvider.family<List<AdminActivityLog>, String>(
-  (ref, adminId) {
-    final repository = ref.watch(adminRepositoryProvider);
-    return repository.streamActivityLogs(limit: 50, adminId: adminId);
-  },
-);
+final activityLogsByAdminProvider =
+    StreamProvider.family<List<AdminActivityLog>, String>((ref, adminId) {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.streamActivityLogs(limit: 50, adminId: adminId);
+    });
 
 // ============================================================================
 // USER MANAGEMENT
@@ -275,12 +287,13 @@ final usersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
 });
 
 /// Get specific user by ID
-final userByIdProvider = FutureProvider.family<Map<String, dynamic>?, String>(
-  (ref, userId) async {
-    final repository = ref.watch(adminRepositoryProvider);
-    return repository.getUserById(userId);
-  },
-);
+final userByIdProvider = FutureProvider.family<Map<String, dynamic>?, String>((
+  ref,
+  userId,
+) async {
+  final repository = ref.watch(adminRepositoryProvider);
+  return repository.getUserById(userId);
+});
 
 /// Get user wallet
 final userWalletProvider = FutureProvider.family<Map<String, dynamic>?, String>(
@@ -291,12 +304,14 @@ final userWalletProvider = FutureProvider.family<Map<String, dynamic>?, String>(
 );
 
 /// Get user transactions
-final userTransactionsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>(
-  (ref, userId) async {
-    final repository = ref.watch(adminRepositoryProvider);
-    return repository.getUserTransactions(userId, limit: 20);
-  },
-);
+final userTransactionsProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((
+      ref,
+      userId,
+    ) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getUserTransactions(userId, limit: 20);
+    });
 
 // ============================================================================
 // TRANSACTION MONITORING
@@ -308,17 +323,9 @@ class TransactionFilter {
   final String? category;
   final int limit;
 
-  TransactionFilter({
-    this.status,
-    this.category,
-    this.limit = 100,
-  });
+  TransactionFilter({this.status, this.category, this.limit = 100});
 
-  TransactionFilter copyWith({
-    String? status,
-    String? category,
-    int? limit,
-  }) {
+  TransactionFilter copyWith({String? status, String? category, int? limit}) {
     return TransactionFilter(
       status: status ?? this.status,
       category: category ?? this.category,
@@ -333,38 +340,47 @@ final transactionFilterProvider = StateProvider<TransactionFilter>((ref) {
 });
 
 /// Stream all transactions with filters
-final allTransactionsProvider = StreamProvider<List<Map<String, dynamic>>>((ref) {
+final allTransactionsProvider = StreamProvider<List<Map<String, dynamic>>>((
+  ref,
+) {
   print('💳 [TransactionMonitoring] Setting up transactions stream...');
   final repository = ref.watch(adminRepositoryProvider);
   final filter = ref.watch(transactionFilterProvider);
-  
+
   print('   Filter - Status: ${filter.status ?? "all"}');
   print('   Filter - Category: ${filter.category ?? "all"}');
   print('   Filter - Limit: ${filter.limit}');
-  
-  return repository.streamAllTransactions(
-    limit: filter.limit,
-    status: filter.status,
-    category: filter.category,
-  ).map((transactions) {
-    print('📦 [TransactionMonitoring] Received ${transactions.length} transactions');
-    if (transactions.isNotEmpty) {
-      print('   Sample transaction: ${transactions.first}');
-    }
-    return transactions;
-  }).handleError((error, stackTrace) {
-    print('❌ [TransactionMonitoring] Stream error: $error');
-    print('   Stack trace: $stackTrace');
-  });
+
+  return repository
+      .streamAllTransactions(
+        limit: filter.limit,
+        status: filter.status,
+        category: filter.category,
+      )
+      .map((transactions) {
+        print(
+          '📦 [TransactionMonitoring] Received ${transactions.length} transactions',
+        );
+        if (transactions.isNotEmpty) {
+          print('   Sample transaction: ${transactions.first}');
+        }
+        return transactions;
+      })
+      .handleError((error, stackTrace) {
+        print('❌ [TransactionMonitoring] Stream error: $error');
+        print('   Stack trace: $stackTrace');
+      });
 });
 
 /// Get specific transaction by ID
-final transactionByIdProvider = FutureProvider.family<Map<String, dynamic>?, String>(
-  (ref, transactionId) async {
-    final repository = ref.watch(adminRepositoryProvider);
-    return repository.getTransactionById(transactionId);
-  },
-);
+final transactionByIdProvider =
+    FutureProvider.family<Map<String, dynamic>?, String>((
+      ref,
+      transactionId,
+    ) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getTransactionById(transactionId);
+    });
 
 // ============================================================================
 // UI STATE PROVIDERS
@@ -470,47 +486,59 @@ final todayStatsProvider = Provider<Map<String, dynamic>>((ref) {
 final dateRangeForPeriodProvider = Provider<ReportParameters>((ref) {
   final period = ref.watch(selectedReportPeriodProvider);
   final now = DateTime.now();
-  
+
   DateTime startDate;
   DateTime endDate;
-  
+
   switch (period) {
     case ReportPeriod.today:
       startDate = DateTime(now.year, now.month, now.day);
       endDate = startDate.add(const Duration(days: 1));
       break;
-      
+
     case ReportPeriod.yesterday:
-      startDate = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+      startDate = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(const Duration(days: 1));
       endDate = DateTime(now.year, now.month, now.day);
       break;
-      
+
     case ReportPeriod.last7Days:
-      endDate = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+      endDate = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 1));
       startDate = endDate.subtract(const Duration(days: 7));
       break;
-      
+
     case ReportPeriod.last30Days:
-      endDate = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+      endDate = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 1));
       startDate = endDate.subtract(const Duration(days: 30));
       break;
-      
+
     case ReportPeriod.thisMonth:
       startDate = DateTime(now.year, now.month, 1);
       endDate = DateTime(now.year, now.month + 1, 1);
       break;
-      
+
     case ReportPeriod.lastMonth:
       startDate = DateTime(now.year, now.month - 1, 1);
       endDate = DateTime(now.year, now.month, 1);
       break;
-      
+
     case ReportPeriod.custom:
       // Use current report parameters
       final params = ref.watch(reportParametersProvider);
       return params;
   }
-  
+
   return ReportParameters(startDate: startDate, endDate: endDate);
 });
 
@@ -519,9 +547,10 @@ final dateRangeForPeriodProvider = Provider<ReportParameters>((ref) {
 // ============================================================================
 
 /// Marketplace admin repository provider
-final marketplaceAdminRepositoryProvider = Provider<marketplace_admin.AdminRepository>((ref) {
-  return marketplace_admin.AdminRepository();
-});
+final marketplaceAdminRepositoryProvider =
+    Provider<marketplace_admin.AdminRepository>((ref) {
+      return marketplace_admin.AdminRepository();
+    });
 
 /// Admin Stats Provider
 final adminStatsProvider = FutureProvider<AdminStats>((ref) async {
@@ -530,31 +559,48 @@ final adminStatsProvider = FutureProvider<AdminStats>((ref) async {
 });
 
 /// Admin Merchants Provider
-final adminMerchantsProvider = FutureProvider.family<List<AdminMerchant>, String?>((ref, statusFilter) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  return repository.getMerchants(statusFilter: statusFilter);
-});
+final adminMerchantsProvider =
+    FutureProvider.family<List<AdminMerchant>, String?>((
+      ref,
+      statusFilter,
+    ) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      return repository.getMerchants(statusFilter: statusFilter);
+    });
 
 /// Admin Orders Provider
-final adminOrdersProvider = FutureProvider.family<List<AdminOrder>, String?>((ref, statusFilter) async {
+final adminOrdersProvider = FutureProvider.family<List<AdminOrder>, String?>((
+  ref,
+  statusFilter,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   return repository.getOrders(statusFilter: statusFilter);
 });
 
 /// Admin Disputes Provider
-final adminDisputesProvider = FutureProvider.family<List<AdminDispute>, String?>((ref, statusFilter) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  return repository.getDisputes(statusFilter: statusFilter);
-});
+final adminDisputesProvider =
+    FutureProvider.family<List<AdminDispute>, String?>((
+      ref,
+      statusFilter,
+    ) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      return repository.getDisputes(statusFilter: statusFilter);
+    });
 
 /// Admin Withdrawals Provider
-final adminWithdrawalsProvider = FutureProvider.family<List<AdminWithdrawal>, String?>((ref, statusFilter) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  return repository.getWithdrawals(statusFilter: statusFilter);
-});
+final adminWithdrawalsProvider =
+    FutureProvider.family<List<AdminWithdrawal>, String?>((
+      ref,
+      statusFilter,
+    ) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      return repository.getWithdrawals(statusFilter: statusFilter);
+    });
 
 /// Admin Announcements Provider
-final adminAnnouncementsProvider = FutureProvider<List<Announcement>>((ref) async {
+final adminAnnouncementsProvider = FutureProvider<List<Announcement>>((
+  ref,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   return repository.getAnnouncements();
 });
@@ -563,6 +609,15 @@ final adminAnnouncementsProvider = FutureProvider<List<Announcement>>((ref) asyn
 final adminSettingsProvider = FutureProvider<AdminSettings>((ref) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   return repository.getAdminSettings();
+});
+
+/// Admin Single Merchant Provider
+final adminMerchantProvider = FutureProvider.family<AdminMerchant, String>((
+  ref,
+  merchantId,
+) async {
+  final repository = ref.watch(marketplaceAdminRepositoryProvider);
+  return repository.getMerchantById(merchantId);
 });
 
 /// Admin Users Provider (marketplace version)
@@ -574,7 +629,10 @@ final adminUsersProvider = FutureProvider<List<AdminUser>>((ref) async {
 // Action Providers
 
 /// Approve Merchant Provider
-final approveMerchantProvider = FutureProvider.family<void, String>((ref, merchantId) async {
+final approveMerchantProvider = FutureProvider.family<void, String>((
+  ref,
+  merchantId,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   await repository.approveMerchant(merchantId);
   ref.invalidate(adminMerchantsProvider);
@@ -582,74 +640,97 @@ final approveMerchantProvider = FutureProvider.family<void, String>((ref, mercha
 });
 
 /// Reject Merchant Provider
-final rejectMerchantProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.rejectMerchant(params['merchantId']!, params['reason']!);
-  ref.invalidate(adminMerchantsProvider);
-  ref.invalidate(adminStatsProvider);
-});
+final rejectMerchantProvider = FutureProvider.family<void, Map<String, String>>(
+  (ref, params) async {
+    final repository = ref.watch(marketplaceAdminRepositoryProvider);
+    await repository.rejectMerchant(params['merchantId']!, params['reason']!);
+    ref.invalidate(adminMerchantsProvider);
+    ref.invalidate(adminStatsProvider);
+  },
+);
 
 /// Suspend Merchant Provider
-final suspendMerchantProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.suspendMerchant(params['merchantId']!, params['reason']!);
-  ref.invalidate(adminMerchantsProvider);
-});
+final suspendMerchantProvider =
+    FutureProvider.family<void, Map<String, String>>((ref, params) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      await repository.suspendMerchant(
+        params['merchantId']!,
+        params['reason']!,
+      );
+      ref.invalidate(adminMerchantsProvider);
+    });
 
 /// Unsuspend Merchant Provider
-final unsuspendMerchantProvider = FutureProvider.family<void, String>((ref, merchantId) async {
+final unsuspendMerchantProvider = FutureProvider.family<void, String>((
+  ref,
+  merchantId,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   await repository.unsuspendMerchant(merchantId);
   ref.invalidate(adminMerchantsProvider);
 });
 
 /// Update Order Status Provider
-final updateOrderStatusProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.updateOrderStatus(params['orderId']!, params['status']!);
-  ref.invalidate(adminOrdersProvider);
-  ref.invalidate(adminStatsProvider);
-});
+final updateOrderStatusProvider =
+    FutureProvider.family<void, Map<String, String>>((ref, params) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      await repository.updateOrderStatus(params['orderId']!, params['status']!);
+      ref.invalidate(adminOrdersProvider);
+      ref.invalidate(adminStatsProvider);
+    });
 
 /// Process Refund Provider
-final processRefundProvider = FutureProvider.family<void, Map<String, dynamic>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.processRefund(
-    params['orderId'] as String,
-    params['amount'] as double,
-    params['reason'] as String,
-  );
-  ref.invalidate(adminOrdersProvider);
-});
+final processRefundProvider = FutureProvider.family<void, Map<String, dynamic>>(
+  (ref, params) async {
+    final repository = ref.watch(marketplaceAdminRepositoryProvider);
+    await repository.processRefund(
+      params['orderId'] as String,
+      params['amount'] as double,
+      params['reason'] as String,
+    );
+    ref.invalidate(adminOrdersProvider);
+  },
+);
 
 /// Resolve Dispute Provider
-final resolveDisputeProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.resolveDispute(
-    params['disputeId']!,
-    params['resolution']!,
-    params['resolutionNotes'] ?? '',
-  );
-  ref.invalidate(adminDisputesProvider);
-  ref.invalidate(adminStatsProvider);
-});
+final resolveDisputeProvider = FutureProvider.family<void, Map<String, String>>(
+  (ref, params) async {
+    final repository = ref.watch(marketplaceAdminRepositoryProvider);
+    await repository.resolveDispute(
+      params['disputeId']!,
+      params['resolution']!,
+      params['resolutionNotes'] ?? '',
+    );
+    ref.invalidate(adminDisputesProvider);
+    ref.invalidate(adminStatsProvider);
+  },
+);
 
 /// Update Admin Settings Provider
-final updateAdminSettingsProvider = FutureProvider.family<void, AdminSettings>((ref, settings) async {
+final updateAdminSettingsProvider = FutureProvider.family<void, AdminSettings>((
+  ref,
+  settings,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   await repository.updateAdminSettings(settings);
   ref.invalidate(adminSettingsProvider);
 });
 
 /// Verify User Provider
-final verifyUserProvider = FutureProvider.family<void, String>((ref, userId) async {
+final verifyUserProvider = FutureProvider.family<void, String>((
+  ref,
+  userId,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   await repository.verifyUser(userId);
   ref.invalidate(adminUsersProvider);
 });
 
 /// Suspend User Provider
-final suspendUserProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
+final suspendUserProvider = FutureProvider.family<void, Map<String, String>>((
+  ref,
+  params,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   await repository.suspendUser(params['userId']!, params['reason'] ?? '');
   ref.invalidate(adminUsersProvider);
@@ -657,7 +738,10 @@ final suspendUserProvider = FutureProvider.family<void, Map<String, String>>((re
 });
 
 /// Unsuspend User Provider
-final unsuspendUserProvider = FutureProvider.family<void, String>((ref, userId) async {
+final unsuspendUserProvider = FutureProvider.family<void, String>((
+  ref,
+  userId,
+) async {
   final repository = ref.watch(marketplaceAdminRepositoryProvider);
   await repository.unsuspendUser(userId);
   ref.invalidate(adminUsersProvider);
@@ -665,53 +749,67 @@ final unsuspendUserProvider = FutureProvider.family<void, String>((ref, userId) 
 });
 
 /// Approve Withdrawal Provider
-final approveWithdrawalProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.approveWithdrawal(params['withdrawalId']!, params['bankTransactionId']!);
-  ref.invalidate(adminWithdrawalsProvider);
-  ref.invalidate(adminStatsProvider);
-});
+final approveWithdrawalProvider =
+    FutureProvider.family<void, Map<String, String>>((ref, params) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      await repository.approveWithdrawal(
+        params['withdrawalId']!,
+        params['bankTransactionId']!,
+      );
+      ref.invalidate(adminWithdrawalsProvider);
+      ref.invalidate(adminStatsProvider);
+    });
 
 /// Reject Withdrawal Provider
-final rejectWithdrawalProvider = FutureProvider.family<void, Map<String, String>>((ref, params) async {
-  final repository = ref.watch(marketplaceAdminRepositoryProvider);
-  await repository.rejectWithdrawal(params['withdrawalId']!, params['reason']!);
-  ref.invalidate(adminWithdrawalsProvider);
-  ref.invalidate(adminStatsProvider);
-});
+final rejectWithdrawalProvider =
+    FutureProvider.family<void, Map<String, String>>((ref, params) async {
+      final repository = ref.watch(marketplaceAdminRepositoryProvider);
+      await repository.rejectWithdrawal(
+        params['withdrawalId']!,
+        params['reason']!,
+      );
+      ref.invalidate(adminWithdrawalsProvider);
+      ref.invalidate(adminStatsProvider);
+    });
 
 // ============================================================================
 // ANNOUNCEMENTS
 // ============================================================================
 
 /// Stream announcements with optional filters
-final announcementsStreamProvider = StreamProvider.family<
-    List<Announcement>,
-    ({
-      AnnouncementRecipient? recipientFilter,
-      AnnouncementStatus? statusFilter,
-      bool? pinnedOnly,
-    })>((ref, filters) {
-  final repository = ref.watch(adminRepositoryProvider);
-  return repository.streamAnnouncements(
-    recipientFilter: filters.recipientFilter,
-    statusFilter: filters.statusFilter,
-    pinnedOnly: filters.pinnedOnly,
-  );
-});
+final announcementsStreamProvider =
+    StreamProvider.family<
+      List<Announcement>,
+      ({
+        AnnouncementRecipient? recipientFilter,
+        AnnouncementStatus? statusFilter,
+        bool? pinnedOnly,
+      })
+    >((ref, filters) {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.streamAnnouncements(
+        recipientFilter: filters.recipientFilter,
+        statusFilter: filters.statusFilter,
+        pinnedOnly: filters.pinnedOnly,
+      );
+    });
 
 /// Stream pinned announcements for shops tab
-final pinnedAnnouncementsProvider = StreamProvider.family<
-    List<Announcement>,
-    AnnouncementRecipient?>((ref, recipientFilter) {
-  final repository = ref.watch(adminRepositoryProvider);
-  return repository.streamPinnedAnnouncements(
-    recipientFilter: recipientFilter,
-  );
-});
+final pinnedAnnouncementsProvider =
+    StreamProvider.family<List<Announcement>, AnnouncementRecipient?>((
+      ref,
+      recipientFilter,
+    ) {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.streamPinnedAnnouncements(
+        recipientFilter: recipientFilter,
+      );
+    });
 
 /// Get announcement stats
-final announcementStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final announcementStatsProvider = FutureProvider<Map<String, dynamic>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   return repository.getAnnouncementStats();
 });
@@ -732,46 +830,53 @@ final adminAllCategoriesProvider = StreamProvider<List<Category>>((ref) {
 });
 
 /// Get all categories for admin as FutureProvider
-final adminAllCategoriesFutureProvider = FutureProvider<List<Category>>((ref) async {
+final adminAllCategoriesFutureProvider = FutureProvider<List<Category>>((
+  ref,
+) async {
   final repository = ref.watch(adminCategoryRepositoryProvider);
   return await repository.getAllCategoriesForAdmin();
 });
 
 /// Create category action provider
-final createCategoryProvider = FutureProvider.family<Category, Map<String, dynamic>>((ref, params) async {
-  final repository = ref.watch(adminCategoryRepositoryProvider);
-  final category = await repository.createCategory(
-    name: params['name'] as String,
-    slug: params['slug'] as String,
-    iconUrl: params['iconUrl'] as String?,
-    description: params['description'] as String?,
-    sortOrder: params['sortOrder'] as int? ?? 0,
-    isActive: params['isActive'] as bool? ?? true,
-  );
-  ref.invalidate(adminAllCategoriesProvider);
-  ref.invalidate(adminAllCategoriesFutureProvider);
-  return category;
-});
+final createCategoryProvider =
+    FutureProvider.family<Category, Map<String, dynamic>>((ref, params) async {
+      final repository = ref.watch(adminCategoryRepositoryProvider);
+      final category = await repository.createCategory(
+        name: params['name'] as String,
+        slug: params['slug'] as String,
+        iconUrl: params['iconUrl'] as String?,
+        description: params['description'] as String?,
+        sortOrder: params['sortOrder'] as int? ?? 0,
+        isActive: params['isActive'] as bool? ?? true,
+      );
+      ref.invalidate(adminAllCategoriesProvider);
+      ref.invalidate(adminAllCategoriesFutureProvider);
+      return category;
+    });
 
 /// Update category action provider
-final updateCategoryProvider = FutureProvider.family<Category, Map<String, dynamic>>((ref, params) async {
-  final repository = ref.watch(adminCategoryRepositoryProvider);
-  final category = await repository.updateCategory(
-    id: params['id'] as String,
-    name: params['name'] as String?,
-    slug: params['slug'] as String?,
-    iconUrl: params['iconUrl'] as String?,
-    description: params['description'] as String?,
-    sortOrder: params['sortOrder'] as int?,
-    isActive: params['isActive'] as bool?,
-  );
-  ref.invalidate(adminAllCategoriesProvider);
-  ref.invalidate(adminAllCategoriesFutureProvider);
-  return category;
-});
+final updateCategoryProvider =
+    FutureProvider.family<Category, Map<String, dynamic>>((ref, params) async {
+      final repository = ref.watch(adminCategoryRepositoryProvider);
+      final category = await repository.updateCategory(
+        id: params['id'] as String,
+        name: params['name'] as String?,
+        slug: params['slug'] as String?,
+        iconUrl: params['iconUrl'] as String?,
+        description: params['description'] as String?,
+        sortOrder: params['sortOrder'] as int?,
+        isActive: params['isActive'] as bool?,
+      );
+      ref.invalidate(adminAllCategoriesProvider);
+      ref.invalidate(adminAllCategoriesFutureProvider);
+      return category;
+    });
 
 /// Delete category action provider
-final deleteCategoryProvider = FutureProvider.family<void, String>((ref, categoryId) async {
+final deleteCategoryProvider = FutureProvider.family<void, String>((
+  ref,
+  categoryId,
+) async {
   final repository = ref.watch(adminCategoryRepositoryProvider);
   await repository.deleteCategory(categoryId);
   ref.invalidate(adminAllCategoriesProvider);
@@ -779,14 +884,18 @@ final deleteCategoryProvider = FutureProvider.family<void, String>((ref, categor
 });
 
 /// Reorder categories action provider
-final reorderCategoriesProvider = FutureProvider.family<void, List<Map<String, dynamic>>>((ref, categories) async {
-  final repository = ref.watch(adminCategoryRepositoryProvider);
-  for (final cat in categories) {
-    await repository.updateCategory(
-      id: cat['id'] as String,
-      sortOrder: cat['sortOrder'] as int,
-    );
-  }
-  ref.invalidate(adminAllCategoriesProvider);
-  ref.invalidate(adminAllCategoriesFutureProvider);
-});
+final reorderCategoriesProvider =
+    FutureProvider.family<void, List<Map<String, dynamic>>>((
+      ref,
+      categories,
+    ) async {
+      final repository = ref.watch(adminCategoryRepositoryProvider);
+      for (final cat in categories) {
+        await repository.updateCategory(
+          id: cat['id'] as String,
+          sortOrder: cat['sortOrder'] as int,
+        );
+      }
+      ref.invalidate(adminAllCategoriesProvider);
+      ref.invalidate(adminAllCategoriesFutureProvider);
+    });

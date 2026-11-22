@@ -29,6 +29,7 @@ import '../features/merchants/screens/merchant_store_screen.dart';
 import '../features/merchants/screens/merchant_products_management_screen.dart';
 import '../features/merchants/screens/merchant_application_status_screen.dart';
 import '../features/products/screens/product_details_screen.dart';
+import '../features/products/screens/product_form_screen.dart';
 import '../features/categories/screens/category_products_screen.dart';
 import '../features/orders/screens/order_history_screen.dart';
 import '../features/orders/screens/order_details_screen.dart';
@@ -77,6 +78,7 @@ import '../test_betting_api_screen.dart';
 // Marketplace Admin imports
 import '../features/admin/screens/admin_access_screen.dart';
 import '../features/admin/screens/admin_merchants_screen.dart';
+import '../features/admin/screens/admin_merchant_detail_screen.dart';
 import '../features/admin/screens/admin_user_management_screen.dart';
 import '../features/admin/screens/admin_order_management_screen.dart';
 import '../features/admin/screens/admin_dispute_resolution_screen.dart';
@@ -94,20 +96,32 @@ import '../features/onboarding/screens/onboarding_check_screen.dart';
 import '../features/pin/screens/set_pin_screen.dart';
 import '../core/services/share_handler_service.dart';
 
-const _publicRoutes = ['/', '/login', '/register', '/password-reset', '/passcode-login', '/onboarding', '/kyc-step1'];
+const _publicRoutes = [
+  '/',
+  '/login',
+  '/register',
+  '/password-reset',
+  '/passcode-login',
+  '/onboarding',
+  '/kyc-step1',
+];
 
 String? _guardRedirect(GoRouterState state) {
   final user = FirebaseAuth.instance.currentUser;
   final path = state.uri.path;
   final isPublic = _publicRoutes.contains(path);
-  
+
   // CRITICAL: If app was opened via CallKit Accept, bypass splash and go to /chats
   if (path == '/' && isOpenedViaCallKitAccept() && user != null) {
-    appLogger.i('[ROUTER] 🎯 App opened via CallKit Accept, bypassing splash → /chats');
-    print('[ROUTER] 🎯 App opened via CallKit Accept, bypassing splash → /chats');
+    appLogger.i(
+      '[ROUTER] 🎯 App opened via CallKit Accept, bypassing splash → /chats',
+    );
+    print(
+      '[ROUTER] 🎯 App opened via CallKit Accept, bypassing splash → /chats',
+    );
     return '/chats';
   }
-  
+
   // Splash screen always allowed
   if (path == '/') {
     return null;
@@ -125,7 +139,9 @@ String? _guardRedirect(GoRouterState state) {
   // Check for pending share - redirect to share screen if logged in
   final pendingShare = ShareHandlerService.getPendingShare();
   if (pendingShare != null && path != '/chats/share') {
-    appLogger.i('[ROUTER] Pending share detected, will redirect to /chats/share');
+    appLogger.i(
+      '[ROUTER] Pending share detected, will redirect to /chats/share',
+    );
     // Note: The actual navigation happens in the share screen route handler
   }
 
@@ -137,7 +153,7 @@ String? _guardRedirect(GoRouterState state) {
     appLogger.d('[ROUTER] User logged in, redirecting to /chats from $path');
     return '/chats';
   }
-  
+
   return null;
 }
 
@@ -157,12 +173,15 @@ int _indexForPath(String path) {
 }
 
 final router = GoRouter(
-  navigatorKey: navigatorKey, // Add global navigator key for background navigation
+  navigatorKey:
+      navigatorKey, // Add global navigator key for background navigation
   initialLocation: '/',
   redirect: (context, state) {
     final redirectPath = _guardRedirect(state);
     if (redirectPath != null) {
-      appLogger.d('[DEBUG ROUTER] Redirect from ${state.uri.path} to $redirectPath');
+      appLogger.d(
+        '[DEBUG ROUTER] Redirect from ${state.uri.path} to $redirectPath',
+      );
     }
     return redirectPath;
   },
@@ -171,9 +190,7 @@ final router = GoRouter(
     return MaterialPage(
       child: Scaffold(
         appBar: AppBar(title: const Text('Error')),
-        body: Center(
-          child: Text('Route error: ${state.error}'),
-        ),
+        body: Center(child: Text('Route error: ${state.error}')),
       ),
     );
   },
@@ -249,7 +266,9 @@ final router = GoRouter(
                 GoRoute(
                   path: 'new',
                   builder: (context, state) {
-                    final tabIndex = int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0;
+                    final tabIndex =
+                        int.tryParse(state.uri.queryParameters['tab'] ?? '0') ??
+                        0;
                     return NewChatScreen(initialTabIndex: tabIndex);
                   },
                 ),
@@ -268,7 +287,10 @@ final router = GoRouter(
                     }
                     final uris = List<String>.from(extra['uris'] as List);
                     final contentType = extra['contentType'] as String;
-                    return ShareToChatScreen(uris: uris, contentType: contentType);
+                    return ShareToChatScreen(
+                      uris: uris,
+                      contentType: contentType,
+                    );
                   },
                 ),
                 GoRoute(
@@ -281,8 +303,11 @@ final router = GoRouter(
                 GoRoute(
                   path: 'group/:conversationId',
                   builder: (context, state) {
-                    final conversationId = state.pathParameters['conversationId']!;
-                    print('🔍 [Router] Building GroupInfoScreen with conversationId: $conversationId');
+                    final conversationId =
+                        state.pathParameters['conversationId']!;
+                    print(
+                      '🔍 [Router] Building GroupInfoScreen with conversationId: $conversationId',
+                    );
                     return GroupInfoScreen(conversationId: conversationId);
                   },
                 ),
@@ -293,7 +318,8 @@ final router = GoRouter(
                 GoRoute(
                   path: ':conversationId',
                   builder: (context, state) {
-                    final conversationId = state.pathParameters['conversationId']!;
+                    final conversationId =
+                        state.pathParameters['conversationId']!;
                     return ChatDetailScreen(conversationId: conversationId);
                   },
                 ),
@@ -363,8 +389,11 @@ final router = GoRouter(
                 GoRoute(
                   path: 'receipt/:transactionId',
                   builder: (context, state) {
-                    final transactionId = state.pathParameters['transactionId']!;
-                    return TransactionReceiptScreen(transactionId: transactionId);
+                    final transactionId =
+                        state.pathParameters['transactionId']!;
+                    return TransactionReceiptScreen(
+                      transactionId: transactionId,
+                    );
                   },
                 ),
                 GoRoute(
@@ -381,7 +410,9 @@ final router = GoRouter(
                         final extra = state.extra as Map<String, dynamic>?;
                         if (extra == null) {
                           return const Scaffold(
-                            body: Center(child: Text('Invalid betting payment data')),
+                            body: Center(
+                              child: Text('Invalid betting payment data'),
+                            ),
                           );
                         }
                         return BettingPaymentSummaryScreen(
@@ -442,7 +473,8 @@ final router = GoRouter(
                 // Merchant routes
                 GoRoute(
                   path: 'merchant/apply',
-                  builder: (context, state) => const MerchantApplicationScreen(),
+                  builder: (context, state) =>
+                      const MerchantApplicationScreen(),
                 ),
                 GoRoute(
                   path: 'merchant/dashboard',
@@ -450,7 +482,8 @@ final router = GoRouter(
                 ),
                 GoRoute(
                   path: 'merchant/store',
-                  builder: (context, state) => const MerchantStoreManagementScreen(),
+                  builder: (context, state) =>
+                      const MerchantStoreManagementScreen(),
                 ),
                 GoRoute(
                   path: 'merchant/orders',
@@ -469,11 +502,13 @@ final router = GoRouter(
                 ),
                 GoRoute(
                   path: 'merchant/products',
-                  builder: (context, state) => const MerchantProductsManagementScreen(),
+                  builder: (context, state) =>
+                      const MerchantProductsManagementScreen(),
                 ),
                 GoRoute(
                   path: 'merchant/application-status',
-                  builder: (context, state) => const MerchantApplicationStatusScreen(),
+                  builder: (context, state) =>
+                      const MerchantApplicationStatusScreen(),
                 ),
               ],
             ),
@@ -481,10 +516,7 @@ final router = GoRouter(
         ),
       ],
     ),
-    GoRoute(
-      path: '/wallet',
-      builder: (context, state) => const WalletScreen(),
-    ),
+    GoRoute(path: '/wallet', builder: (context, state) => const WalletScreen()),
     GoRoute(
       path: '/wallet/transactions',
       builder: (context, state) => const WalletTransactionHistoryScreen(),
@@ -511,7 +543,7 @@ final router = GoRouter(
         return PaymentSuccessScreen(transactionId: transactionId);
       },
     ),
-    
+
     // Transfer Routes
     GoRoute(
       path: '/transfer',
@@ -649,14 +681,8 @@ final router = GoRouter(
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
     ),
-    GoRoute(
-      path: '/help',
-      builder: (context, state) => const _HelpScreen(),
-    ),
-    GoRoute(
-      path: '/about',
-      builder: (context, state) => const _AboutScreen(),
-    ),
+    GoRoute(path: '/help', builder: (context, state) => const _HelpScreen()),
+    GoRoute(path: '/about', builder: (context, state) => const _AboutScreen()),
     // Marketplace Admin Routes
     GoRoute(
       path: '/admin/access',
@@ -666,6 +692,13 @@ final router = GoRouter(
     GoRoute(
       path: '/admin/merchants',
       builder: (context, state) => const AdminMerchantsScreen(),
+    ),
+    GoRoute(
+      path: '/admin/merchants/:merchantId',
+      builder: (context, state) {
+        final merchantId = state.pathParameters['merchantId']!;
+        return AdminMerchantDetailScreen(merchantId: merchantId);
+      },
     ),
     GoRoute(
       path: '/admin/users',
@@ -695,7 +728,7 @@ final router = GoRouter(
       path: '/admin/settings',
       builder: (context, state) => const AdminSettingsScreen(),
     ),
-    
+
     // NEW Bill Payment Admin Routes (Phase 4)
     GoRoute(
       path: '/admin/bill-dashboard',
@@ -817,13 +850,19 @@ class _SuspendedScreen extends StatelessWidget {
                   await FirebaseAuth.instance.signOut();
                 },
                 icon: const Icon(Icons.logout, color: Colors.white70),
-                label: const Text('Sign Out',
-                    style: TextStyle(color: Colors.white70)),
+                label: const Text(
+                  'Sign Out',
+                  style: TextStyle(color: Colors.white70),
+                ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Colors.white30),
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 14,
+                  ),
                   shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(12))),
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
                 ),
               ),
             ],
@@ -841,7 +880,9 @@ class _HelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF111827) : const Color(0xFFF9FAFB),
+      backgroundColor: isDark
+          ? const Color(0xFF111827)
+          : const Color(0xFFF9FAFB),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF1F2937) : Colors.white,
         title: const Text('Help & Support'),
@@ -951,7 +992,9 @@ class _AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF111827) : const Color(0xFFF9FAFB),
+      backgroundColor: isDark
+          ? const Color(0xFF111827)
+          : const Color(0xFFF9FAFB),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF1F2937) : Colors.white,
         title: const Text('About'),
@@ -992,16 +1035,15 @@ class _AboutScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 const Text(
                   'ZealChat',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Version 1.0.0',
                   style: TextStyle(
-                    color: isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280),
+                    color: isDark
+                        ? const Color(0xFF9CA3AF)
+                        : const Color(0xFF6B7280),
                   ),
                 ),
               ],
@@ -1014,7 +1056,9 @@ class _AboutScreen extends StatelessWidget {
               color: isDark ? const Color(0xFF1F2937) : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                color: isDark
+                    ? const Color(0xFF374151)
+                    : const Color(0xFFE5E7EB),
               ),
             ),
             child: const Text(
@@ -1038,7 +1082,9 @@ class _AboutScreen extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(
-                color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                color: isDark
+                    ? const Color(0xFF374151)
+                    : const Color(0xFFE5E7EB),
               ),
             ),
             child: Column(
@@ -1068,7 +1114,9 @@ class _AboutScreen extends StatelessWidget {
             child: Text(
               'Made with ❤️ in Nigeria',
               style: TextStyle(
-                color: isDark ? const Color(0xFF6B7280) : const Color(0xFF9CA3AF),
+                color: isDark
+                    ? const Color(0xFF6B7280)
+                    : const Color(0xFF9CA3AF),
               ),
             ),
           ),

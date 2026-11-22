@@ -376,7 +376,7 @@ export const initiateTransfer = functions.https.onCall(
         }
 
         await notifyAdmins(
-          'wallet_transfer_notifications_enabled',
+          'wallet_transfer',
           '💸 Wallet Withdrawal',
           `${userName} withdrew ₦${amount.toLocaleString()} to ${bankName}`,
           {

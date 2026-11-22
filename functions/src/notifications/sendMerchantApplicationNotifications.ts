@@ -202,7 +202,7 @@ export const onMerchantApplicationReviewed = functions.firestore
               click_action: 'MERCHANT_APPLICATION_STATUS',
             },
             android: {
-              priority: 'high',
+              priority: 'high' as const,
               notification: {
                 sound: 'default',
                 channelId: 'merchant_notifications',

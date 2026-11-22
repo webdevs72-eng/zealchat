@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../models/admin_models.dart';
@@ -80,11 +81,13 @@ class _MerchantList extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.storefront_outlined,
-                    size: 64, color: Colors.grey[300]),
+                Icon(
+                  Icons.storefront_outlined,
+                  size: 64,
+                  color: Colors.grey[300],
+                ),
                 const SizedBox(height: 16),
-                Text('No merchants',
-                    style: TextStyle(color: Colors.grey[600])),
+                Text('No merchants', style: TextStyle(color: Colors.grey[600])),
               ],
             ),
           );
@@ -182,7 +185,9 @@ class _MerchantCardState extends ConsumerState<_MerchantCard> {
                     _buildInfoRow('Address', m.businessAddress!),
                   if (m.website != null) _buildInfoRow('Website', m.website!),
                   _buildInfoRow(
-                      'Rating', '⭐ ${(m.rating ?? 0.0).toStringAsFixed(1)}/5.0'),
+                    'Rating',
+                    '⭐ ${(m.rating ?? 0.0).toStringAsFixed(1)}/5.0',
+                  ),
                   _buildInfoRow('Products', (m.totalProducts ?? 0).toString()),
                   _buildInfoRow('Orders', (m.totalOrders ?? 0).toString()),
                   _buildInfoRow('Response Rate', '${m.responseRate}%'),
@@ -200,27 +205,20 @@ class _MerchantCardState extends ConsumerState<_MerchantCard> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      m.description!,
-                      style: const TextStyle(fontSize: 13),
-                    ),
+                    Text(m.description!, style: const TextStyle(fontSize: 13)),
                   ],
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () {
-                      // Navigate to merchant detail for actions
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Merchant: ${m.businessName}'),
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
+                      context.push('/admin/merchants/${m.id}');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.indigo[700],
                     ),
-                    child: const Text('View Details & Actions',
-                        style: TextStyle(color: Colors.white)),
+                    child: const Text(
+                      'View Details & Actions',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                 ],
               ),
@@ -250,10 +248,7 @@ class _MerchantCardState extends ConsumerState<_MerchantCard> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-          ),
+          Text(label, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
           Flexible(
             child: Text(
               value,

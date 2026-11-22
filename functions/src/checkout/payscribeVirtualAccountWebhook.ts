@@ -862,7 +862,7 @@ export const payscribeVirtualAccountWebhook = functions.https.onRequest(
           const { notifyAdmins } = await import('../helpers/adminNotificationHelper');
           
           await notifyAdmins(
-            'wallet_deposit_notifications_enabled',
+            'wallet_deposit',
             '💰 Wallet Deposit Received',
             `${userName} deposited ₦${netAmount.toLocaleString()} to their wallet`,
             {
