@@ -57,7 +57,11 @@ enum AdminRole {
 }
 
 /// Helper to log permission checks in admin screens
-void logPermissionCheck(String screenName, AdminPermission permission, bool hasAccess) {
+void logPermissionCheck(
+  String screenName,
+  AdminPermission permission,
+  bool hasAccess,
+) {
   print('🔐 [$screenName] Permission check:');
   print('   Permission: ${permission.displayName} (${permission.value})');
   print('   Has Access: ${hasAccess ? '✅ Yes' : '❌ No'}');
@@ -70,9 +74,9 @@ enum AdminPermission {
 
   // Configuration permissions
   manageStroWalletConfig,
-  updateConfig,  // Alias for manageStroWalletConfig
+  updateConfig, // Alias for manageStroWalletConfig
   manageProfitSettings,
-  updateProfitSettings,  // Alias for manageProfitSettings
+  updateProfitSettings, // Alias for manageProfitSettings
   manageSystemSettings,
   checkBalance,
 
@@ -245,7 +249,7 @@ class AdminUser {
   final DateTime? lastLoginAt;
   final String? phoneNumber;
   final String? photoUrl;
-  
+
   // Additional properties for marketplace admin compatibility
   final String? username;
   final String? fullName;
@@ -286,36 +290,42 @@ class AdminUser {
     print('   Email: $email');
     print('   Role: ${role.value}');
     print('   Permissions: ${permissions.map((p) => p.value).toList()}');
-    
+
     // Super admins have all permissions
     if (role == AdminRole.superAdmin) {
       print('   ✅ Super Admin - Access granted automatically');
       return true;
     }
-    
+
     // Check for exact match
     final hasExactMatch = permissions.contains(permission);
     print('   Exact match for ${permission.value}: $hasExactMatch');
-    
+
     // Check for alias permissions
     bool hasAccess = hasExactMatch;
-    
+
     // Handle updateConfig alias for manageStroWalletConfig
     if (permission == AdminPermission.updateConfig ||
         permission == AdminPermission.manageStroWalletConfig) {
-      hasAccess = permissions.contains(AdminPermission.updateConfig) ||
+      hasAccess =
+          permissions.contains(AdminPermission.updateConfig) ||
           permissions.contains(AdminPermission.manageStroWalletConfig);
-      print('   Checking updateConfig/manageStroWalletConfig alias: $hasAccess');
+      print(
+        '   Checking updateConfig/manageStroWalletConfig alias: $hasAccess',
+      );
     }
-    
+
     // Handle updateProfitSettings alias for manageProfitSettings
     if (permission == AdminPermission.updateProfitSettings ||
         permission == AdminPermission.manageProfitSettings) {
-      hasAccess = permissions.contains(AdminPermission.updateProfitSettings) ||
+      hasAccess =
+          permissions.contains(AdminPermission.updateProfitSettings) ||
           permissions.contains(AdminPermission.manageProfitSettings);
-      print('   Checking updateProfitSettings/manageProfitSettings alias: $hasAccess');
+      print(
+        '   Checking updateProfitSettings/manageProfitSettings alias: $hasAccess',
+      );
     }
-    
+
     print('   Final result: ${hasAccess ? "✅ GRANTED" : "❌ DENIED"}');
     return hasAccess;
   }
@@ -330,37 +340,41 @@ class AdminUser {
     print('🔄 [AdminUser.fromJson] Parsing admin user');
     print('   ID: $id');
     print('   Raw JSON: $json');
-    
+
     final permissionsRaw = json['permissions'] as List<dynamic>?;
     print('   Raw permissions: $permissionsRaw');
-    
-    final parsedPermissions = permissionsRaw
-            ?.map((p) {
-              print('     Parsing permission: $p (type: ${p.runtimeType})');
-              try {
-                final permission = AdminPermission.values
-                    .firstWhere((e) => e.value == p, orElse: () {
-                  print('       ⚠️ No matching enum for: $p');
-                  return AdminPermission.viewTransactions;
-                });
-                print('       ✅ Matched to: ${permission.value}');
-                return permission;
-              } catch (e) {
-                print('       ❌ Error parsing: $e');
+
+    final parsedPermissions =
+        permissionsRaw?.map((p) {
+          print('     Parsing permission: $p (type: ${p.runtimeType})');
+          try {
+            final permission = AdminPermission.values.firstWhere(
+              (e) => e.value == p,
+              orElse: () {
+                print('       ⚠️ No matching enum for: $p');
                 return AdminPermission.viewTransactions;
-              }
-            })
-            .toList() ??
+              },
+            );
+            print('       ✅ Matched to: ${permission.value}');
+            return permission;
+          } catch (e) {
+            print('       ❌ Error parsing: $e');
+            return AdminPermission.viewTransactions;
+          }
+        }).toList() ??
         [];
-    
-    print('   Final parsed permissions: ${parsedPermissions.map((p) => p.value).toList()}');
-    
+
+    print(
+      '   Final parsed permissions: ${parsedPermissions.map((p) => p.value).toList()}',
+    );
+
     // Handle missing display_name field
-    final displayName = json['display_name'] as String? ?? 
-                       json['email'] as String? ?? 
-                       json['username'] as String? ?? 
-                       'Admin User';
-    
+    final displayName =
+        json['display_name'] as String? ??
+        json['email'] as String? ??
+        json['username'] as String? ??
+        'Admin User';
+
     return AdminUser(
       id: id,
       email: json['email'] as String,
@@ -396,8 +410,9 @@ class AdminUser {
       'permissions': permissions.map((p) => p.value).toList(),
       'is_active': isActive,
       'created_at': Timestamp.fromDate(createdAt),
-      'last_login_at':
-          lastLoginAt != null ? Timestamp.fromDate(lastLoginAt!) : null,
+      'last_login_at': lastLoginAt != null
+          ? Timestamp.fromDate(lastLoginAt!)
+          : null,
       'phone_number': phoneNumber,
       'photo_url': photoUrl,
       'username': username,
@@ -531,8 +546,9 @@ class TransactionReport {
     required this.categoryBreakdown,
   });
 
-  double get successRate =>
-      totalTransactions > 0 ? (successfulTransactions / totalTransactions) * 100 : 0;
+  double get successRate => totalTransactions > 0
+      ? (successfulTransactions / totalTransactions) * 100
+      : 0;
 
   double get averageTransactionAmount =>
       totalTransactions > 0 ? totalAmount / totalTransactions : 0;
@@ -551,7 +567,7 @@ class TransactionReport {
       }
       return {};
     }
-    
+
     return TransactionReport(
       startDate: DateTime.parse(json['start_date'] as String),
       endDate: DateTime.parse(json['end_date'] as String),
@@ -561,11 +577,9 @@ class TransactionReport {
       successfulTransactions: json['successful_transactions'] as int,
       failedTransactions: json['failed_transactions'] as int,
       pendingTransactions: json['pending_transactions'] as int,
-      categoryBreakdown: _castMap(json['category_breakdown'])
-          .map((key, value) => MapEntry(
-                key,
-                CategoryStats.fromJson(_castMap(value)),
-              )),
+      categoryBreakdown: _castMap(json['category_breakdown']).map(
+        (key, value) => MapEntry(key, CategoryStats.fromJson(_castMap(value))),
+      ),
     );
   }
 }
@@ -622,7 +636,8 @@ class SystemHealthStatus {
   factory SystemHealthStatus.fromJson(Map<String, dynamic> json) {
     return SystemHealthStatus(
       isHealthy: json['is_healthy'] as bool? ?? true,
-      stroWalletBalance: (json['strowallet_balance'] as num?)?.toDouble() ?? 0.0,
+      stroWalletBalance:
+          (json['strowallet_balance'] as num?)?.toDouble() ?? 0.0,
       stroWalletApiHealthy: json['strowallet_api_healthy'] as bool? ?? true,
       firestoreHealthy: json['firestore_healthy'] as bool? ?? true,
       rtdbHealthy: json['rtdb_healthy'] as bool? ?? true,
@@ -633,7 +648,8 @@ class SystemHealthStatus {
           ? DateTime.parse(json['last_checked'] as String)
           : DateTime.now(),
       services: Map<String, dynamic>.from(json['services'] as Map? ?? {}),
-      recentErrors: (json['recent_errors'] as List<dynamic>?)
+      recentErrors:
+          (json['recent_errors'] as List<dynamic>?)
               ?.map((e) => Map<String, dynamic>.from(e as Map))
               .toList() ??
           [],
@@ -700,39 +716,49 @@ class DashboardStats {
       if (value is Map) return Map<String, dynamic>.from(value);
       return {};
     }
-    
+
     Map<String, int> _castMapStringInt(dynamic value) {
       if (value is Map<String, int>) return value;
       if (value is Map) {
-        return value.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0));
+        return value.map(
+          (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0),
+        );
       }
       return {};
     }
-    
+
     return DashboardStats(
       todayTransactions: json['today_transactions'] as int? ?? 0,
       todayRevenue: (json['today_revenue'] as num?)?.toDouble() ?? 0.0,
       todayProfit: (json['today_profit'] as num?)?.toDouble() ?? 0.0,
       todayFailedTransactions: json['today_failed_transactions'] as int? ?? 0,
       todayDeposits: json['today_deposits'] as int? ?? 0,
-      todayDepositAmount: (json['today_deposit_amount'] as num?)?.toDouble() ?? 0.0,
+      todayDepositAmount:
+          (json['today_deposit_amount'] as num?)?.toDouble() ?? 0.0,
       activeUsers: json['active_users'] as int? ?? 0,
       totalUsers: json['total_users'] as int? ?? 0,
       totalTransactions: json['total_transactions'] as int? ?? 0,
       totalRevenue: (json['total_revenue'] as num?)?.toDouble() ?? 0.0,
       totalProfit: (json['total_profit'] as num?)?.toDouble() ?? 0.0,
       totalDeposits: json['total_deposits'] as int? ?? 0,
-      totalDepositAmount: (json['total_deposit_amount'] as num?)?.toDouble() ?? 0.0,
+      totalDepositAmount:
+          (json['total_deposit_amount'] as num?)?.toDouble() ?? 0.0,
       totalWithdrawals: json['total_withdrawals'] as int? ?? 0,
-      totalWithdrawalAmount: (json['total_withdrawal_amount'] as num?)?.toDouble() ?? 0.0,
-      totalWalletBalance: (json['total_wallet_balance'] as num?)?.toDouble() ?? 0.0,
-      stroWalletBalance: (json['strowallet_balance'] as num?)?.toDouble() ?? 0.0,
+      totalWithdrawalAmount:
+          (json['total_withdrawal_amount'] as num?)?.toDouble() ?? 0.0,
+      totalWalletBalance:
+          (json['total_wallet_balance'] as num?)?.toDouble() ?? 0.0,
+      stroWalletBalance:
+          (json['strowallet_balance'] as num?)?.toDouble() ?? 0.0,
       vtuNaijaBalance: (json['vtu_naija_balance'] as num?)?.toDouble(),
       vtuNaijaStatus: json['vtu_naija_status'] as String?,
       vtuNaijaLastChecked: json['vtu_naija_last_checked'] as String?,
       categoryBreakdown: _castMapStringDynamic(json['category_breakdown']),
-      transactionsByCategory: _castMapStringInt(json['transactions_by_category']),
-      recentTransactions: (json['recent_transactions'] as List<dynamic>?)
+      transactionsByCategory: _castMapStringInt(
+        json['transactions_by_category'],
+      ),
+      recentTransactions:
+          (json['recent_transactions'] as List<dynamic>?)
               ?.map((t) => RecentTransaction.fromJson(_castMapStringDynamic(t)))
               .toList() ??
           [],
@@ -804,10 +830,7 @@ class RolePermissions {
         ];
 
       case AdminRole.viewer:
-        return [
-          AdminPermission.viewTransactions,
-          AdminPermission.viewReports,
-        ];
+        return [AdminPermission.viewTransactions, AdminPermission.viewReports];
     }
   }
 }
@@ -891,19 +914,32 @@ class AdminMerchant {
 
   factory AdminMerchant.fromJson(Map<String, dynamic> json) {
     final profileData = json['profiles'] as Map<String, dynamic>?;
+    // Support both merchant document field names (store_name, business_email, etc.)
+    // and legacy field names (business_name, contact_email, etc.)
     return AdminMerchant(
       id: json['id'] as String,
       userId: json['user_id'] as String,
-      businessName: json['business_name'] as String? ?? 'Unknown Business',
-      contactEmail: json['contact_email'] as String? ?? json['email'] as String? ?? '',
-      contactPhone: json['contact_phone'] as String?,
+      businessName:
+          json['store_name'] as String? ??
+          json['business_name'] as String? ??
+          'Unknown Business',
+      contactEmail:
+          json['business_email'] as String? ??
+          json['contact_email'] as String? ??
+          json['email'] as String? ??
+          '',
+      contactPhone:
+          json['business_phone'] as String? ?? json['contact_phone'] as String?,
       approvalStatus: json['approval_status'] as String? ?? 'pending',
       createdAt: json['created_at'] != null
           ? (json['created_at'] as Timestamp).toDate()
-          : DateTime.now(),
+          : (json['submitted_at'] != null
+                ? (json['submitted_at'] as Timestamp).toDate()
+                : DateTime.now()),
       fullName: profileData?['full_name'] as String?,
       avatarUrl: profileData?['avatar_url'] as String?,
-      logo_url: json['logo_url'] as String?,
+      logo_url:
+          json['store_logo_url'] as String? ?? json['logo_url'] as String?,
       merchantProfileName: json['merchant_profile_name'] as String?,
       email: json['email'] as String?,
       phone: json['phone'] as String?,
@@ -913,7 +949,9 @@ class AdminMerchant {
       totalProducts: json['total_products'] as int?,
       totalOrders: json['total_orders'] as int?,
       responseRate: (json['response_rate'] as num?)?.toDouble(),
-      description: json['description'] as String?,
+      description:
+          json['store_description'] as String? ??
+          json['description'] as String?,
       businessRegistration: json['business_registration'] as String?,
       taxId: json['tax_id'] as String?,
       verified: json['verified'] as bool? ?? false,
@@ -1185,35 +1223,44 @@ class Announcement {
       title: json['title'] as String,
       message: json['message'] as String,
       imageUrl: json['image_url'] as String?,
-      recipients: AnnouncementRecipient.fromString(json['recipients'] as String? ?? 'all_users'),
+      recipients: AnnouncementRecipient.fromString(
+        json['recipients'] as String? ?? 'all_users',
+      ),
       isPinned: json['is_pinned'] as bool? ?? false,
-      status: AnnouncementStatus.fromString(json['status'] as String? ?? 'sent'),
-      scheduleTime: json['schedule_time'] != null 
-          ? (json['schedule_time'] as Timestamp).toDate() 
+      status: AnnouncementStatus.fromString(
+        json['status'] as String? ?? 'sent',
+      ),
+      scheduleTime: json['schedule_time'] != null
+          ? (json['schedule_time'] as Timestamp).toDate()
           : null,
       repeatInterval: AnnouncementRepeatInterval.fromString(
-          json['repeat_interval'] as String? ?? 'once'),
-      sentAt: json['sent_at'] != null 
-          ? (json['sent_at'] as Timestamp).toDate() 
+        json['repeat_interval'] as String? ?? 'once',
+      ),
+      sentAt: json['sent_at'] != null
+          ? (json['sent_at'] as Timestamp).toDate()
           : null,
-      lastSentAt: json['last_sent_at'] != null 
-          ? (json['last_sent_at'] as Timestamp).toDate() 
+      lastSentAt: json['last_sent_at'] != null
+          ? (json['last_sent_at'] as Timestamp).toDate()
           : null,
       createdBy: json['created_by'] as String,
       createdByEmail: json['created_by_email'] as String,
       createdAt: (json['created_at'] as Timestamp).toDate(),
       fcmMessageId: json['fcm_message_id'] as String?,
       errorMessage: json['error_message'] as String?,
-      failedAt: json['failed_at'] != null 
-          ? (json['failed_at'] as Timestamp).toDate() 
+      failedAt: json['failed_at'] != null
+          ? (json['failed_at'] as Timestamp).toDate()
           : null,
       sendCount: json['send_count'] as int? ?? 0,
-      readBy: (json['read_by'] as List<dynamic>?)
+      readBy:
+          (json['read_by'] as List<dynamic>?)
               ?.map((e) => e.toString())
-              .toList() ?? [],
-      dismissedBy: (json['dismissed_by'] as List<dynamic>?)
+              .toList() ??
+          [],
+      dismissedBy:
+          (json['dismissed_by'] as List<dynamic>?)
               ?.map((e) => e.toString())
-              .toList() ?? [],
+              .toList() ??
+          [],
     );
   }
 
@@ -1225,12 +1272,14 @@ class Announcement {
       'recipients': recipients.value,
       'is_pinned': isPinned,
       'status': status.value,
-      'schedule_time': scheduleTime != null 
-          ? Timestamp.fromDate(scheduleTime!) 
+      'schedule_time': scheduleTime != null
+          ? Timestamp.fromDate(scheduleTime!)
           : null,
       'repeat_interval': repeatInterval.value,
       'sent_at': sentAt != null ? Timestamp.fromDate(sentAt!) : null,
-      'last_sent_at': lastSentAt != null ? Timestamp.fromDate(lastSentAt!) : null,
+      'last_sent_at': lastSentAt != null
+          ? Timestamp.fromDate(lastSentAt!)
+          : null,
       'created_by': createdBy,
       'created_by_email': createdByEmail,
       'created_at': Timestamp.fromDate(createdAt),
@@ -1326,7 +1375,8 @@ class AdminSettings {
     return AdminSettings(
       id: id,
       commissionRate: (json['commission_rate'] as num?)?.toDouble() ?? 0.15,
-      minWithdrawalAmount: (json['min_withdrawal_amount'] as num?)?.toDouble() ?? 10.0,
+      minWithdrawalAmount:
+          (json['min_withdrawal_amount'] as num?)?.toDouble() ?? 10.0,
       maintenanceMode: json['maintenance_mode'] as bool? ?? false,
       maintenanceMessage: json['maintenance_message'] as String?,
       strowalletPublicKey: json['strowallet_public_key'] as String?,
@@ -1361,7 +1411,9 @@ class AdminSettings {
       'hms_app_access_key': hmsAppAccessKey,
       'hms_app_secret': hmsAppSecret,
       'hms_default_room_id': hmsDefaultRoomId,
-      'updated_at': updatedAt != null ? Timestamp.fromDate(updatedAt!) : FieldValue.serverTimestamp(),
+      'updated_at': updatedAt != null
+          ? Timestamp.fromDate(updatedAt!)
+          : FieldValue.serverTimestamp(),
       'sendchamp_api_key': sendchampApiKey,
       'sendchamp_sender_id': sendchampSenderId,
     };
