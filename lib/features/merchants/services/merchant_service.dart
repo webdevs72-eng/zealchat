@@ -146,6 +146,8 @@ class MerchantService {
     String? businessAddress,
     String? businessEmail,
     String? businessPhone,
+    String? businessRegistration,
+    String? taxId,
     String? categoryId,
     Map<String, dynamic>? operatingHours,
     List<dynamic>? deliveryLocations,
@@ -172,6 +174,8 @@ class MerchantService {
       'business_address': businessAddress,
       'business_email': businessEmail,
       'business_phone': businessPhone,
+      'business_registration': businessRegistration,
+      'tax_id': taxId,
       'category_id': categoryId,
       'operating_hours': operatingHours,
       'delivery_locations': deliveryLocations,
@@ -211,12 +215,15 @@ class MerchantService {
 
   // Upload Media
   Future<String> uploadBusinessLogo(String merchantId, File file) async {
-    appLogger.i('Uploading business logo for merchant: $merchantId');
+    appLogger.i(
+      '📤 [MERCHANT] Uploading business logo for merchant: $merchantId',
+    );
     final fileExt = file.path.split('.').last;
     final filePath = FirebaseStorageConfig.getMerchantLogoPath(
       merchantId,
       fileExt,
     );
+    appLogger.d('📤 [MERCHANT] Logo storage path: $filePath');
 
     final url = await FirebaseStorageService.uploadFile(
       filePath: file.path,
@@ -228,7 +235,7 @@ class MerchantService {
         .doc(merchantId)
         .update({'store_logo_url': url});
 
-    appLogger.i('Uploaded logo: $url');
+    appLogger.i('✅ [MERCHANT] Uploaded logo: $url');
     return url;
   }
 
@@ -237,11 +244,16 @@ class MerchantService {
     Uint8List bytes,
     String fileName,
   ) async {
-    appLogger.i('Uploading business logo (bytes) for merchant: $merchantId');
+    appLogger.i(
+      '📤 [MERCHANT] Uploading business logo (bytes) for merchant: $merchantId',
+    );
     final fileExt = fileName.split('.').last;
     final filePath = FirebaseStorageConfig.getMerchantLogoPath(
       merchantId,
       fileExt,
+    );
+    appLogger.d(
+      '📤 [MERCHANT] Logo storage path: $filePath, bytes: ${bytes.length}',
     );
 
     final url = await FirebaseStorageService.uploadBytes(
@@ -255,17 +267,20 @@ class MerchantService {
         .doc(merchantId)
         .update({'store_logo_url': url});
 
-    appLogger.i('Uploaded logo: $url');
+    appLogger.i('✅ [MERCHANT] Uploaded logo: $url');
     return url;
   }
 
   Future<String> uploadBusinessBanner(String merchantId, File file) async {
-    appLogger.i('Uploading business banner for merchant: $merchantId');
+    appLogger.i(
+      '📤 [MERCHANT] Uploading business banner for merchant: $merchantId',
+    );
     final fileExt = file.path.split('.').last;
     final filePath = FirebaseStorageConfig.getMerchantBannerPath(
       merchantId,
       fileExt,
     );
+    appLogger.d('📤 [MERCHANT] Banner storage path: $filePath');
 
     final url = await FirebaseStorageService.uploadFile(
       filePath: file.path,
@@ -286,11 +301,16 @@ class MerchantService {
     Uint8List bytes,
     String fileName,
   ) async {
-    appLogger.i('Uploading business banner (bytes) for merchant: $merchantId');
+    appLogger.i(
+      '📤 [MERCHANT] Uploading business banner (bytes) for merchant: $merchantId',
+    );
     final fileExt = fileName.split('.').last;
     final filePath = FirebaseStorageConfig.getMerchantBannerPath(
       merchantId,
       fileExt,
+    );
+    appLogger.d(
+      '📤 [MERCHANT] Banner storage path: $filePath, bytes: ${bytes.length}',
     );
 
     final url = await FirebaseStorageService.uploadBytes(
@@ -304,7 +324,7 @@ class MerchantService {
         .doc(merchantId)
         .update({'business_banner_url': url});
 
-    appLogger.i('Uploaded banner: $url');
+    appLogger.i('✅ [MERCHANT] Uploaded banner: $url');
     return url;
   }
 

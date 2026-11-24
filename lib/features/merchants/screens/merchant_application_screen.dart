@@ -26,6 +26,8 @@ class _MerchantApplicationScreenState
   final _businessAddressController = TextEditingController();
   final _businessEmailController = TextEditingController();
   final _businessPhoneController = TextEditingController();
+  final _businessRegistrationController = TextEditingController();
+  final _taxIdController = TextEditingController();
 
   String? _selectedCategoryId;
   XFile? _logoFile;
@@ -40,6 +42,8 @@ class _MerchantApplicationScreenState
     _businessAddressController.dispose();
     _businessEmailController.dispose();
     _businessPhoneController.dispose();
+    _businessRegistrationController.dispose();
+    _taxIdController.dispose();
     super.dispose();
   }
 
@@ -105,8 +109,9 @@ class _MerchantApplicationScreenState
 
     // Validate form
     if (!_formKey.currentState!.validate()) {
-      setState(() =>
-          _errorMessage = 'Please fill in all required fields correctly');
+      setState(
+        () => _errorMessage = 'Please fill in all required fields correctly',
+      );
       return;
     }
 
@@ -145,6 +150,8 @@ class _MerchantApplicationScreenState
         businessAddress: _businessAddressController.text.trim(),
         businessEmail: _businessEmailController.text.trim(),
         businessPhone: _businessPhoneController.text.trim(),
+        businessRegistration: _businessRegistrationController.text.trim(),
+        taxId: _taxIdController.text.trim(),
         categoryId: _selectedCategoryId,
         submitForReview: true,
       );
@@ -269,8 +276,7 @@ class _MerchantApplicationScreenState
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
-                  onPressed: () =>
-                      ref.invalidate(categoriesAsyncProvider),
+                  onPressed: () => ref.invalidate(categoriesAsyncProvider),
                   icon: const Icon(Icons.refresh),
                   label: const Text('Retry'),
                 ),
@@ -316,16 +322,13 @@ class _MerchantApplicationScreenState
                 Text(
                   'Tell us about your business',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Fill out all required fields (*) to submit your application',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 13),
                 ),
                 const SizedBox(height: 24),
 
@@ -333,8 +336,8 @@ class _MerchantApplicationScreenState
                 Text(
                   'Business Logo',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 GestureDetector(
@@ -348,10 +351,7 @@ class _MerchantApplicationScreenState
                     decoration: BoxDecoration(
                       color: Colors.grey[200],
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.grey[300]!,
-                        width: 2,
-                      ),
+                      border: Border.all(color: Colors.grey[300]!, width: 2),
                     ),
                     child: _logoFile != null
                         ? ClipOval(
@@ -370,8 +370,11 @@ class _MerchantApplicationScreenState
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.storefront,
-                                  size: 50, color: Colors.grey[400]),
+                              Icon(
+                                Icons.storefront,
+                                size: 50,
+                                color: Colors.grey[400],
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 'Tap to add',
@@ -390,8 +393,8 @@ class _MerchantApplicationScreenState
                 Text(
                   'Business Banner',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 GestureDetector(
@@ -404,10 +407,7 @@ class _MerchantApplicationScreenState
                     decoration: BoxDecoration(
                       color: Colors.grey[200],
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.grey[300]!,
-                        width: 2,
-                      ),
+                      border: Border.all(color: Colors.grey[300]!, width: 2),
                     ),
                     child: _bannerFile != null
                         ? ClipRRect(
@@ -427,8 +427,11 @@ class _MerchantApplicationScreenState
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.image,
-                                  size: 50, color: Colors.grey[400]),
+                              Icon(
+                                Icons.image,
+                                size: 50,
+                                color: Colors.grey[400],
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 'Tap to add banner',
@@ -534,8 +537,7 @@ class _MerchantApplicationScreenState
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value != null && value.isNotEmpty) {
-                      final emailRegex =
-                          RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+                      final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
                       if (!emailRegex.hasMatch(value)) {
                         return 'Please enter a valid email address';
                       }
@@ -560,11 +562,58 @@ class _MerchantApplicationScreenState
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value != null && value.isNotEmpty) {
-                      final digits =
-                          value.replaceAll(RegExp(r'[^\d+]'), '');
+                      final digits = value.replaceAll(RegExp(r'[^\d+]'), '');
                       if (digits.length < 7) {
                         return 'Please enter a valid phone number';
                       }
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Business Registration Number (CAC)
+                TextFormField(
+                  controller: _businessRegistrationController,
+                  decoration: InputDecoration(
+                    labelText: 'Business Registration Number (CAC) *',
+                    hintText: 'e.g., RC1234567',
+                    border: const OutlineInputBorder(),
+                    filled: true,
+                    fillColor: isDark ? Colors.grey[900] : Colors.grey[50],
+                    prefixIcon: const Icon(Icons.badge_outlined),
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Business registration number is required';
+                    }
+                    if (value.trim().length < 3) {
+                      return 'Please enter a valid registration number';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Tax ID (NIN/TIN)
+                TextFormField(
+                  controller: _taxIdController,
+                  decoration: InputDecoration(
+                    labelText: 'Tax ID (NIN/TIN) *',
+                    hintText: 'e.g., 12345678901',
+                    border: const OutlineInputBorder(),
+                    filled: true,
+                    fillColor: isDark ? Colors.grey[900] : Colors.grey[50],
+                    prefixIcon: const Icon(Icons.receipt_long_outlined),
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Tax ID is required';
+                    }
+                    if (value.trim().length < 8) {
+                      return 'Please enter a valid Tax ID';
                     }
                     return null;
                   },
@@ -582,10 +631,12 @@ class _MerchantApplicationScreenState
                   ),
                   initialValue: _selectedCategoryId,
                   items: categories
-                      .map((cat) => DropdownMenuItem<String>(
-                            value: cat.id,
-                            child: Text(cat.name),
-                          ))
+                      .map(
+                        (cat) => DropdownMenuItem<String>(
+                          value: cat.id,
+                          child: Text(cat.name),
+                        ),
+                      )
                       .toList(),
                   onChanged: (value) {
                     setState(() {
@@ -619,8 +670,9 @@ class _MerchantApplicationScreenState
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Text(
@@ -635,7 +687,9 @@ class _MerchantApplicationScreenState
 
                 // Cancel Button
                 OutlinedButton(
-                  onPressed: _isSubmitting ? null : () => NavigationHelper.goBack(context),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => NavigationHelper.goBack(context),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(

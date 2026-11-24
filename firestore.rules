@@ -76,14 +76,38 @@ service cloud.firestore {
     
     // ========== MERCHANTS COLLECTION ==========
     match /merchants/{merchantId} {
+      // Public read for approved merchants only
       allow read: if resource.data.approval_status == 'approved';
+      // Owner can read their own merchant
       allow read: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      // Admin can read all
       allow read: if isAdmin();
-      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.user_id;
-      allow update: if isAuthenticated() && request.auth.uid == resource.data.user_id 
-        && !request.resource.data.keys().hasAll(['approval_status', 'user_id']);
-      allow update: if isAdmin();
-      allow delete: if false;
+      
+      // CREATE: User can create their own merchant document
+      // Using set(merge: true) on new doc = CREATE operation
+      allow create: if isAuthenticated() 
+        && request.auth.uid == merchantId
+        && request.resource.data.user_id == request.auth.uid;
+      
+      // UPDATE: Admin full access (must come before owner update)
+      allow update, delete: if isAdmin();
+      
+      // UPDATE: Owner can update their merchant
+      // But cannot change user_id, and can only set approval_status to 'pending'
+      allow update: if isAuthenticated() 
+        && request.auth.uid == merchantId
+        && request.auth.uid == resource.data.user_id
+        && request.resource.data.user_id == request.auth.uid
+        && (
+          // Normal update: don't change approval_status
+          (!'approval_status' in request.resource.data.diff(resource.data).affectedKeys())
+          ||
+          // Allow resubmission: only change approval_status to 'pending'
+          (request.resource.data.approval_status == 'pending'
+            && resource.data.approval_status != 'approved')
+        );
+      
+      allow delete: if false; // Users can't delete
       
       match /products/{productId} {
         allow read: if parent().data.approval_status == 'approved';

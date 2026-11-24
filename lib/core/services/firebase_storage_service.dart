@@ -4,7 +4,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../utils/logger.dart';
 
 /// Firebase Storage Service for managing file uploads and downloads
-/// 
+///
 /// Replaces R2StorageService with native Firebase Storage integration.
 /// Much simpler API - no AWS Signature V4 required!
 class FirebaseStorageService {
@@ -28,55 +28,81 @@ class FirebaseStorageService {
     int maxRetries = 2,
   }) async {
     Exception? lastError;
-    
+
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        appLogger.i('Uploading bytes: $remoteFilePath (${bytes.length} bytes) - Attempt $attempt/$maxRetries');
+        appLogger.i(
+          '📤 [STORAGE] Uploading bytes: $remoteFilePath (${bytes.length} bytes) - Attempt $attempt/$maxRetries',
+        );
+        appLogger.d('📤 [STORAGE] Bucket: ${_storage.bucket}');
+        appLogger.d(
+          '📤 [STORAGE] Content-Type: ${contentType ?? _getContentType(remoteFilePath)}',
+        );
 
         // Get reference to file location
         final ref = _storage.ref().child(remoteFilePath);
+        appLogger.d('📤 [STORAGE] Ref created: ${ref.fullPath}');
 
         // Set metadata
         final metadata = SettableMetadata(
           contentType: contentType ?? _getContentType(remoteFilePath),
           cacheControl: 'max-age=31536000', // Cache for 1 year
-          customMetadata: {
-            'uploadedAt': DateTime.now().toIso8601String(),
-          },
+          customMetadata: {'uploadedAt': DateTime.now().toIso8601String()},
         );
 
         // Upload the file
         final uploadTask = ref.putData(bytes, metadata);
+        appLogger.d('📤 [STORAGE] Upload task started');
 
         // Monitor upload progress
         uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
-          final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          appLogger.d('Upload progress: ${progress.toStringAsFixed(1)}%');
+          final progress =
+              (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          appLogger.d(
+            '📤 [STORAGE] Upload progress: ${progress.toStringAsFixed(1)}% (${snapshot.bytesTransferred}/${snapshot.totalBytes} bytes)',
+          );
+          appLogger.d('📤 [STORAGE] Task state: ${snapshot.state}');
         });
 
         // Wait for completion
-        await uploadTask;
+        appLogger.d('📤 [STORAGE] Waiting for upload completion...');
+        final taskSnapshot = await uploadTask;
+        appLogger.i(
+          '📤 [STORAGE] Upload completed: ${taskSnapshot.ref.fullPath}, bytes: ${taskSnapshot.totalBytes}',
+        );
 
         // Get download URL
+        appLogger.d('📤 [STORAGE] Getting download URL...');
         final downloadUrl = await ref.getDownloadURL();
-        
-        appLogger.i('Bytes uploaded successfully: $downloadUrl');
+
+        appLogger.i('✅ [STORAGE] Bytes uploaded successfully: $downloadUrl');
         return downloadUrl;
-      } catch (e) {
+      } catch (e, stackTrace) {
         lastError = e is Exception ? e : Exception(e.toString());
-        appLogger.e('Upload attempt $attempt failed: $remoteFilePath', error: e);
-        
+        appLogger.e(
+          '❌ [STORAGE] Upload attempt $attempt failed: $remoteFilePath',
+          error: e,
+          stackTrace: stackTrace,
+        );
+        appLogger.e('❌ [STORAGE] Error type: ${e.runtimeType}');
+        appLogger.e('❌ [STORAGE] Error message: ${e.toString()}');
+
+        if (e is FirebaseException) {
+          appLogger.e('❌ [STORAGE] FirebaseException code: ${e.code}');
+          appLogger.e('❌ [STORAGE] FirebaseException message: ${e.message}');
+        }
+
         if (attempt < maxRetries) {
           // Wait before retrying (exponential backoff)
           final delayMs = 500 * attempt;
-          appLogger.i('Retrying in ${delayMs}ms...');
+          appLogger.i('🔄 [STORAGE] Retrying in ${delayMs}ms...');
           await Future.delayed(Duration(milliseconds: delayMs));
         }
       }
     }
-    
+
     // All retries failed
-    appLogger.e('All upload attempts failed for: $remoteFilePath');
+    appLogger.e('💥 [STORAGE] All upload attempts failed for: $remoteFilePath');
     throw lastError ?? Exception('Upload failed after $maxRetries attempts');
   }
 
@@ -94,32 +120,53 @@ class FirebaseStorageService {
         throw FileSystemException('File not found', filePath);
       }
 
-      appLogger.i('Uploading file: $filePath → $remoteFilePath');
+      final fileSize = await file.length();
+      appLogger.i(
+        '📤 [STORAGE] Uploading file: $filePath → $remoteFilePath (${fileSize} bytes)',
+      );
+      appLogger.d('📤 [STORAGE] Bucket: ${_storage.bucket}');
+      appLogger.d(
+        '📤 [STORAGE] Content-Type: ${contentType ?? _getContentType(filePath)}',
+      );
 
       // If progress callback provided, use putFile with task monitoring
       if (onProgress != null) {
         final ref = _storage.ref().child(remoteFilePath);
+        appLogger.d('📤 [STORAGE] Ref created: ${ref.fullPath}');
+
         final metadata = SettableMetadata(
           contentType: contentType ?? _getContentType(filePath),
         );
 
         final uploadTask = ref.putFile(file, metadata);
+        appLogger.d('📤 [STORAGE] Upload task started (with progress)');
 
         // Listen to progress
         uploadTask.snapshotEvents.listen((taskSnapshot) {
-          final progress = taskSnapshot.bytesTransferred / taskSnapshot.totalBytes;
+          final progress =
+              taskSnapshot.bytesTransferred / taskSnapshot.totalBytes;
           onProgress(progress);
+          appLogger.d(
+            '📤 [STORAGE] Upload progress: ${(progress * 100).toStringAsFixed(1)}%',
+          );
         });
 
         final snapshot = await uploadTask;
+        appLogger.i(
+          '📤 [STORAGE] Upload completed: ${snapshot.ref.fullPath}, bytes: ${snapshot.totalBytes}',
+        );
+
         final url = await snapshot.ref.getDownloadURL();
-        
-        appLogger.i('File uploaded successfully with progress tracking: $url');
+
+        appLogger.i(
+          '✅ [STORAGE] File uploaded successfully with progress tracking: $url',
+        );
         return url;
       } else {
         // Use original method without progress tracking
         final bytes = await file.readAsBytes();
-        
+        appLogger.d('📤 [STORAGE] Read file bytes: ${bytes.length} bytes');
+
         return await uploadBytes(
           bytes: bytes,
           remoteFilePath: remoteFilePath,
@@ -127,8 +174,18 @@ class FirebaseStorageService {
           maxRetries: maxRetries,
         );
       }
-    } catch (e) {
-      appLogger.e('Failed to upload file: $remoteFilePath', error: e);
+    } catch (e, stackTrace) {
+      appLogger.e(
+        '❌ [STORAGE] Failed to upload file: $remoteFilePath',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      appLogger.e('❌ [STORAGE] Error type: ${e.runtimeType}');
+      if (e is FirebaseException) {
+        appLogger.e(
+          '❌ [STORAGE] FirebaseException code: ${e.code}, message: ${e.message}',
+        );
+      }
       rethrow;
     }
   }
@@ -156,9 +213,7 @@ class FirebaseStorageService {
   }
 
   /// Delete a file from Firebase Storage
-  static Future<void> deleteFile({
-    required String remoteFilePath,
-  }) async {
+  static Future<void> deleteFile({required String remoteFilePath}) async {
     try {
       appLogger.i('Deleting file: $remoteFilePath');
 
@@ -244,11 +299,14 @@ class FirebaseStorageService {
       'wav': 'audio/wav',
       'ogg': 'audio/ogg',
       'doc': 'application/msword',
-      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'docx':
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'xls': 'application/vnd.ms-excel',
-      'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'xlsx':
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'ppt': 'application/vnd.ms-powerpoint',
-      'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'pptx':
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'zip': 'application/zip',
       'rar': 'application/x-rar-compressed',
     };

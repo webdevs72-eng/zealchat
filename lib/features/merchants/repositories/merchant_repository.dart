@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'dart:typed_data';
 import '../models/merchant.dart';
@@ -49,6 +48,8 @@ class MerchantRepository {
     String? businessAddress,
     String? businessEmail,
     String? businessPhone,
+    String? businessRegistration,
+    String? taxId,
     String? categoryId,
     Map<String, dynamic>? operatingHours,
     List<dynamic>? deliveryLocations,
@@ -62,6 +63,8 @@ class MerchantRepository {
       businessAddress: businessAddress,
       businessEmail: businessEmail,
       businessPhone: businessPhone,
+      businessRegistration: businessRegistration,
+      taxId: taxId,
       categoryId: categoryId,
       operatingHours: operatingHours,
       deliveryLocations: deliveryLocations,
@@ -76,16 +79,32 @@ class MerchantRepository {
     return await _merchantService.uploadBusinessLogo(merchantId, file);
   }
 
-  Future<String> uploadBusinessLogoBytes(String merchantId, Uint8List bytes, String fileName) async {
-    return await _merchantService.uploadBusinessLogoBytes(merchantId, bytes, fileName);
+  Future<String> uploadBusinessLogoBytes(
+    String merchantId,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    return await _merchantService.uploadBusinessLogoBytes(
+      merchantId,
+      bytes,
+      fileName,
+    );
   }
 
   Future<String> uploadBusinessBanner(String merchantId, File file) async {
     return await _merchantService.uploadBusinessBanner(merchantId, file);
   }
 
-  Future<String> uploadBusinessBannerBytes(String merchantId, Uint8List bytes, String fileName) async {
-    return await _merchantService.uploadBusinessBannerBytes(merchantId, bytes, fileName);
+  Future<String> uploadBusinessBannerBytes(
+    String merchantId,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    return await _merchantService.uploadBusinessBannerBytes(
+      merchantId,
+      bytes,
+      fileName,
+    );
   }
 
   Future<Merchant> updateMerchantMedia({

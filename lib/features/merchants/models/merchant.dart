@@ -1,4 +1,3 @@
-
 import 'package:json_annotation/json_annotation.dart';
 import '../../../core/utils/firestore_timestamp_converter.dart';
 
@@ -111,6 +110,10 @@ class Merchant {
   final String? reviewedBy;
   @JsonKey(name: 'rejection_reason')
   final String? rejectionReason;
+  @JsonKey(name: 'business_registration')
+  final String? businessRegistration;
+  @JsonKey(name: 'tax_id')
+  final String? taxId;
 
   Merchant({
     required this.id,
@@ -138,6 +141,8 @@ class Merchant {
     this.reviewedAt,
     this.reviewedBy,
     this.rejectionReason,
+    this.businessRegistration,
+    this.taxId,
   });
 
   factory Merchant.fromJson(Map<String, dynamic> json) {
@@ -147,15 +152,27 @@ class Merchant {
       // Handle null/missing required fields with defaults
       return Merchant(
         id: json['id'] as String? ?? '',
-        businessName: json['business_name'] as String? ?? json['store_name'] as String? ?? 'Unknown',
-        businessDescription: json['business_description'] as String? ?? json['store_description'] as String?,
-        businessLogoUrl: json['business_logo_url'] as String? ?? json['store_logo_url'] as String?,
+        businessName:
+            json['business_name'] as String? ??
+            json['store_name'] as String? ??
+            'Unknown',
+        businessDescription:
+            json['business_description'] as String? ??
+            json['store_description'] as String?,
+        businessLogoUrl:
+            json['business_logo_url'] as String? ??
+            json['store_logo_url'] as String?,
         businessBannerUrl: json['business_banner_url'] as String?,
         businessAddress: json['business_address'] as String?,
         businessEmail: json['business_email'] as String?,
         businessPhone: json['business_phone'] as String?,
-        status: _statusFromJson(json['approval_status'] as String? ?? json['status'] as String? ?? 'draft'),
-        verificationDocuments: (json['verification_documents'] as List<dynamic>?)?.cast<String>(),
+        status: _statusFromJson(
+          json['approval_status'] as String? ??
+              json['status'] as String? ??
+              'draft',
+        ),
+        verificationDocuments:
+            (json['verification_documents'] as List<dynamic>?)?.cast<String>(),
         isSponsored: json['is_sponsored'] as bool? ?? false,
         isFeatured: json['is_featured'] as bool? ?? false,
         categoryId: json['category_id'] as String?,
@@ -165,12 +182,20 @@ class Merchant {
         deliveryLocations: json['delivery_locations'] as List<dynamic>?,
         rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
         totalReviews: json['total_reviews'] as int? ?? 0,
-        createdAt: FirestoreTimestampConverter.toDateTimeOrNow(json['created_at']),
-        updatedAt: FirestoreTimestampConverter.toDateTimeOrNow(json['updated_at']),
-        submittedAt: FirestoreTimestampConverter.toDateTime(json['submitted_at']),
+        createdAt: FirestoreTimestampConverter.toDateTimeOrNow(
+          json['created_at'],
+        ),
+        updatedAt: FirestoreTimestampConverter.toDateTimeOrNow(
+          json['updated_at'],
+        ),
+        submittedAt: FirestoreTimestampConverter.toDateTime(
+          json['submitted_at'],
+        ),
         reviewedAt: FirestoreTimestampConverter.toDateTime(json['reviewed_at']),
         reviewedBy: json['reviewed_by'] as String?,
         rejectionReason: json['rejection_reason'] as String?,
+        businessRegistration: json['business_registration'] as String?,
+        taxId: json['tax_id'] as String?,
       );
     }
   }
