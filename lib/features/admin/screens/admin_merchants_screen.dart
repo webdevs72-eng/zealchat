@@ -150,7 +150,7 @@ class _MerchantCardState extends ConsumerState<_MerchantCard> {
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: Text(
-              m.email ?? 'No email',
+              m.contactEmail.isNotEmpty ? m.contactEmail : 'No email',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -179,18 +179,20 @@ class _MerchantCardState extends ConsumerState<_MerchantCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildInfoRow('Business Name', m.businessName),
-                  _buildInfoRow('Email', m.email ?? 'No email'),
-                  if (m.phone != null) _buildInfoRow('Phone', m.phone!),
+                  _buildInfoRow(
+                    'Email',
+                    m.contactEmail.isNotEmpty ? m.contactEmail : 'No email',
+                  ),
+                  if (m.contactPhone != null)
+                    _buildInfoRow('Phone', m.contactPhone!),
                   if (m.businessAddress != null)
                     _buildInfoRow('Address', m.businessAddress!),
-                  if (m.website != null) _buildInfoRow('Website', m.website!),
                   _buildInfoRow(
                     'Rating',
                     '⭐ ${(m.rating ?? 0.0).toStringAsFixed(1)}/5.0',
                   ),
                   _buildInfoRow('Products', (m.totalProducts ?? 0).toString()),
                   _buildInfoRow('Orders', (m.totalOrders ?? 0).toString()),
-                  _buildInfoRow('Response Rate', '${m.responseRate}%'),
                   _buildInfoRow('Verified', m.verified ? 'Yes' : 'No'),
                   _buildInfoRow('Suspended', m.isSuspended ? 'Yes' : 'No'),
                   _buildInfoRow('Created', dateFormat.format(m.createdAt)),
@@ -207,6 +209,11 @@ class _MerchantCardState extends ConsumerState<_MerchantCard> {
                     const SizedBox(height: 4),
                     Text(m.description!, style: const TextStyle(fontSize: 13)),
                   ],
+                  if (m.businessRegistration != null &&
+                      m.businessRegistration!.isNotEmpty)
+                    _buildInfoRow('CAC Reg. No.', m.businessRegistration!),
+                  if (m.taxId != null && m.taxId!.isNotEmpty)
+                    _buildInfoRow('Tax ID (NIN/TIN)', m.taxId!),
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () {
