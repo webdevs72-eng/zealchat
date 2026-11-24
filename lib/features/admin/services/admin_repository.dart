@@ -110,6 +110,47 @@ class AdminRepository {
     }
   }
 
+  Stream<List<AdminMerchant>> streamMerchants({String? statusFilter}) {
+    Query query = _firestore.collection('merchants');
+
+    if (statusFilter != null && statusFilter.isNotEmpty) {
+      query = query.where('approval_status', isEqualTo: statusFilter);
+    }
+
+    query = query.orderBy('created_at', descending: true);
+
+    return query.snapshots().asyncMap((snapshot) async {
+      final merchants = await Future.wait(
+        snapshot.docs.map((doc) async {
+          final data = doc.data() as Map<String, dynamic>;
+          final userId = data['user_id'] as String?;
+
+          // Fetch merchant profile
+          Map<String, dynamic>? profileData;
+          if (userId != null) {
+            try {
+              final profileDoc = await _firestore
+                  .collection('users')
+                  .doc(userId)
+                  .get();
+              profileData = profileDoc.data();
+            } catch (e) {
+              // Logging disabled
+            }
+          }
+
+          return AdminMerchant.fromJson({
+            ...data,
+            'id': doc.id,
+            'profiles': profileData,
+          });
+        }),
+      );
+
+      return merchants;
+    });
+  }
+
   Future<AdminMerchant> getMerchantById(String merchantId) async {
     try {
       final doc = await _firestore

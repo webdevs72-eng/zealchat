@@ -558,14 +558,11 @@ final adminStatsProvider = FutureProvider<AdminStats>((ref) async {
   return repository.getAdminStats();
 });
 
-/// Admin Merchants Provider
+/// Admin Merchants Provider (real-time stream)
 final adminMerchantsProvider =
-    FutureProvider.family<List<AdminMerchant>, String?>((
-      ref,
-      statusFilter,
-    ) async {
+    StreamProvider.family<List<AdminMerchant>, String?>((ref, statusFilter) {
       final repository = ref.watch(marketplaceAdminRepositoryProvider);
-      return repository.getMerchants(statusFilter: statusFilter);
+      return repository.streamMerchants(statusFilter: statusFilter);
     });
 
 /// Admin Orders Provider
