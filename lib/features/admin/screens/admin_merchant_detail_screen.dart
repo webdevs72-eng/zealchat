@@ -278,9 +278,13 @@ class _AdminMerchantDetailScreenState
                     const SizedBox(height: 16),
                     const Divider(),
                     const SizedBox(height: 12),
-                    _buildInfoRow('Email', merchant.email ?? 'N/A'),
-                    _buildInfoRow('Phone', merchant.phone ?? 'N/A'),
-                    _buildInfoRow('Website', merchant.website ?? 'N/A'),
+                    _buildInfoRow(
+                      'Email',
+                      merchant.contactEmail.isNotEmpty
+                          ? merchant.contactEmail
+                          : 'N/A',
+                    ),
+                    _buildInfoRow('Phone', merchant.contactPhone ?? 'N/A'),
                     _buildInfoRow('Address', merchant.businessAddress ?? 'N/A'),
                     _buildInfoRow(
                       'Rating',
@@ -291,7 +295,14 @@ class _AdminMerchantDetailScreenState
                       'Total Orders',
                       '${merchant.totalOrders ?? 0}',
                     ),
-                    _buildInfoRow('Response Rate', '${merchant.responseRate}%'),
+                    if (merchant.businessRegistration != null &&
+                        merchant.businessRegistration!.isNotEmpty)
+                      _buildInfoRow(
+                        'CAC Reg. No.',
+                        merchant.businessRegistration!,
+                      ),
+                    if (merchant.taxId != null && merchant.taxId!.isNotEmpty)
+                      _buildInfoRow('Tax ID (NIN/TIN)', merchant.taxId!),
                   ],
                 ),
               ),
@@ -333,14 +344,17 @@ class _AdminMerchantDetailScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildVerificationItem(
-                      'Business Registration',
-                      merchant.businessRegistration != null
-                          ? 'Provided'
+                      'Business Registration (CAC)',
+                      merchant.businessRegistration != null &&
+                              merchant.businessRegistration!.isNotEmpty
+                          ? merchant.businessRegistration!
                           : 'Not provided',
                     ),
                     _buildVerificationItem(
-                      'Tax ID',
-                      merchant.taxId != null ? 'Provided' : 'Not provided',
+                      'Tax ID (NIN/TIN)',
+                      merchant.taxId != null && merchant.taxId!.isNotEmpty
+                          ? merchant.taxId!
+                          : 'Not provided',
                     ),
                     _buildVerificationItem(
                       'Verification Status',
