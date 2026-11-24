@@ -27,6 +27,7 @@ import '../features/merchants/screens/merchant_dashboard_screen.dart';
 import '../features/merchants/screens/merchant_store_management_screen.dart';
 import '../features/merchants/screens/merchant_store_screen.dart';
 import '../features/merchants/screens/merchant_products_management_screen.dart';
+import '../features/merchants/screens/merchant_wallet_screen.dart';
 import '../features/merchants/screens/merchant_application_status_screen.dart';
 import '../features/products/screens/product_details_screen.dart';
 import '../features/products/screens/product_form_screen.dart';
@@ -504,6 +505,10 @@ final router = GoRouter(
                   path: 'merchant/products',
                   builder: (context, state) =>
                       const MerchantProductsManagementScreen(),
+                ),
+                GoRoute(
+                  path: 'merchant/wallet',
+                  builder: (context, state) => const MerchantWalletScreen(),
                 ),
                 GoRoute(
                   path: 'merchant/application-status',

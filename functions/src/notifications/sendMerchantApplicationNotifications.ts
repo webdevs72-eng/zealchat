@@ -18,28 +18,36 @@ if (!admin.apps.length) {
 /**
  * Trigger when a merchant document is created/updated with approval_status: pending
  * Sends notifications to admins with merchant_application_notifications enabled
+ * Covers both new applications and re-applications (rejected -> pending)
  */
 export const onMerchantApplicationSubmitted = functions.firestore
   .document('merchants/{merchantId}')
-  .onCreate(async (snapshot, context) => {
+  .onWrite(async (change, context) => {
     try {
       const merchantId = context.params.merchantId;
-      const merchantData = snapshot.data();
+      const beforeData = change.before.data();
+      const afterData = change.after.data();
 
-      // Only trigger if status is pending (submitted for review)
-      if (merchantData?.approval_status !== 'pending') {
-        console.log(`ℹ️ Merchant ${merchantId} status is ${merchantData?.approval_status}, skipping notification`);
+      // Only trigger if status is now pending
+      if (afterData?.approval_status !== 'pending') {
+        console.log(`ℹ️ Merchant ${merchantId} status is ${afterData?.approval_status}, skipping notification`);
+        return null;
+      }
+
+      // Skip if it was already pending before (no status change to pending)
+      if (beforeData?.approval_status === 'pending') {
+        console.log(`ℹ️ Merchant ${merchantId} was already pending, skipping notification`);
         return null;
       }
 
       console.log(`🏪 [MERCHANT-APP] New merchant application submitted: ${merchantId}`);
 
-      const businessName = merchantData.business_name || merchantData.store_name || 'Unknown Business';
-      const userId = merchantData.user_id;
-      const userEmail = merchantData.business_email || merchantData.email || 'No email';
-      const userPhone = merchantData.business_phone || merchantData.phone || 'No phone';
-      const categoryId = merchantData.category_id;
-      const submittedAt = merchantData.submitted_at || merchantData.created_at || admin.firestore.Timestamp.now();
+      const businessName = afterData.business_name || afterData.store_name || 'Unknown Business';
+      const userId = afterData.user_id;
+      const userEmail = afterData.business_email || afterData.email || 'No email';
+      const userPhone = afterData.business_phone || afterData.phone || 'No phone';
+      const categoryId = afterData.category_id;
+      const submittedAt = afterData.submitted_at || afterData.created_at || admin.firestore.Timestamp.now();
 
       // Notify admins with merchant application notifications enabled
       await notifyAdmins(

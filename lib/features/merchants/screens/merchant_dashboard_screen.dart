@@ -64,7 +64,11 @@ class MerchantDashboardScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.store_outlined, size: 64, color: Colors.grey),
+                  const Icon(
+                    Icons.store_outlined,
+                    size: 64,
+                    color: Colors.grey,
+                  ),
                   const SizedBox(height: 16),
                   const Text('No merchant found'),
                   const SizedBox(height: 16),
@@ -80,14 +84,20 @@ class MerchantDashboardScreen extends ConsumerWidget {
 
         // If merchant not approved, show status
         if (merchant.status != MerchantStatus.approved) {
-          print('[MERCHANT DASHBOARD] Access denied - status: ${merchant.status}');
+          print(
+            '[MERCHANT DASHBOARD] Access denied - status: ${merchant.status}',
+          );
           return Scaffold(
             appBar: AppBar(title: const Text('Merchant Dashboard')),
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.hourglass_empty_outlined, size: 64, color: Colors.orange),
+                  const Icon(
+                    Icons.hourglass_empty_outlined,
+                    size: 64,
+                    color: Colors.orange,
+                  ),
                   const SizedBox(height: 16),
                   Text('Status: ${merchant.status.toJson()}'),
                   const SizedBox(height: 8),
@@ -118,7 +128,8 @@ class _MerchantDashboardContent extends ConsumerStatefulWidget {
       _MerchantDashboardContentState();
 }
 
-class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardContent> {
+class _MerchantDashboardContentState
+    extends ConsumerState<_MerchantDashboardContent> {
   @override
   Widget build(BuildContext context) {
     final merchantAsync = ref.watch(currentMerchantProvider);
@@ -175,7 +186,9 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
                         if (merchant.businessLogoUrl != null)
                           CircleAvatar(
                             radius: 50,
-                            backgroundImage: CachedNetworkImageProvider(merchant.businessLogoUrl!),
+                            backgroundImage: CachedNetworkImageProvider(
+                              merchant.businessLogoUrl!,
+                            ),
                           ),
                         const SizedBox(height: 8),
                         Text(
@@ -232,10 +245,12 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
                   final ordersAsync = ref.watch(merchantOrdersStreamProvider);
                   final orders = ordersAsync.valueOrNull ?? [];
                   final pending = orders
-                      .where((o) =>
-                          o.status == OrderStatus.paid ||
-                          o.status == OrderStatus.accepted ||
-                          o.status == OrderStatus.preparing)
+                      .where(
+                        (o) =>
+                            o.status == OrderStatus.paid ||
+                            o.status == OrderStatus.accepted ||
+                            o.status == OrderStatus.preparing,
+                      )
                       .length;
                   return Row(
                     children: [
@@ -296,7 +311,7 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
                   _ActionButton(
                     icon: Icons.account_balance_outlined,
                     label: 'Withdraw',
-                    onTap: () => context.push('/profile/merchant/withdraw'),
+                    onTap: () => context.push('/profile/merchant/wallet'),
                   ),
                 ],
               ),
@@ -334,7 +349,9 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
-                          onTap: () => context.push('/profile/merchant/product/${product.id}'),
+                          onTap: () => context.push(
+                            '/profile/merchant/product/${product.id}',
+                          ),
                           leading: product.images.isNotEmpty
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
@@ -347,7 +364,9 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
                                 )
                               : const Icon(Icons.image, size: 50),
                           title: Text(product.name),
-                          subtitle: Text('₦${product.price.toStringAsFixed(2)}'),
+                          subtitle: Text(
+                            '₦${product.price.toStringAsFixed(2)}',
+                          ),
                           trailing: Text('Stock: ${product.stockQuantity}'),
                         ),
                       );
@@ -362,7 +381,11 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
     );
   }
 
-  void _showStoreRatingDialog(BuildContext context, WidgetRef ref, AsyncValue<Merchant?> merchantAsync) {
+  void _showStoreRatingDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<Merchant?> merchantAsync,
+  ) {
     merchantAsync.whenData((merchant) {
       if (merchant == null) return;
 
@@ -394,7 +417,9 @@ class _MerchantDashboardContentState extends ConsumerState<_MerchantDashboardCon
                           children: List.generate(
                             5,
                             (i) => Icon(
-                              i < merchant.rating.toInt() ? Icons.star : Icons.star_border,
+                              i < merchant.rating.toInt()
+                                  ? Icons.star
+                                  : Icons.star_border,
                               color: Colors.amber,
                               size: 20,
                             ),
@@ -470,10 +495,7 @@ class _StatCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ],
         ),

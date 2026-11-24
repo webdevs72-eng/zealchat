@@ -83,31 +83,17 @@ service cloud.firestore {
       // Admin can read all
       allow read: if isAdmin();
       
-      // CREATE: User can create their own merchant document
-      // Using set(merge: true) on new doc = CREATE operation
-      allow create: if isAuthenticated() 
+      // WRITE: User can create/update their own merchant (doc ID = user UID)
+      // Using set(merge: true) handles both create and update
+      allow write: if isAuthenticated() 
         && request.auth.uid == merchantId
         && request.resource.data.user_id == request.auth.uid;
       
-      // UPDATE: Admin full access (must come before owner update)
-      allow update, delete: if isAdmin();
+      // Admin full access
+      allow write: if isAdmin();
       
-      // UPDATE: Owner can update their merchant
-      // But cannot change user_id, and can only set approval_status to 'pending'
-      allow update: if isAuthenticated() 
-        && request.auth.uid == merchantId
-        && request.auth.uid == resource.data.user_id
-        && request.resource.data.user_id == request.auth.uid
-        && (
-          // Normal update: don't change approval_status
-          (!'approval_status' in request.resource.data.diff(resource.data).affectedKeys())
-          ||
-          // Allow resubmission: only change approval_status to 'pending'
-          (request.resource.data.approval_status == 'pending'
-            && resource.data.approval_status != 'approved')
-        );
-      
-      allow delete: if false; // Users can't delete
+      // Users can't delete
+      allow delete: if false;
       
       match /products/{productId} {
         allow read: if parent().data.approval_status == 'approved';
@@ -127,10 +113,19 @@ service cloud.firestore {
     
     // ========== PRODUCTS COLLECTION ==========
     match /products/{productId} {
+      // Public read for active products
       allow read: if resource.data.is_active == true;
-      allow create: if isAuthenticated() && isMerchant(request.auth.uid) && request.resource.data.merchant_id == request.auth.uid;
-      allow update: if isAuthenticated() && (isMerchantProduct(request.auth.uid, productId) || isAdmin());
-      allow delete: if isAuthenticated() && (isMerchantProduct(request.auth.uid, productId) || isAdmin());
+      // Merchant can read their own products (including inactive)
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.merchant_id;
+      // Admin can read all
+      allow read: if isAdmin();
+      
+      // Create: merchant can create their own products
+      allow create: if isAuthenticated() && request.resource.data.merchant_id == request.auth.uid;
+      // Update: merchant can update their own products
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.merchant_id || isAdmin());
+      // Delete: merchant can delete their own products
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.merchant_id || isAdmin());
       
       match /reviews/{reviewId} {
         allow read: if true;
@@ -146,18 +141,23 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
     
-    // ========== ORDERS COLLECTION ==========
+// ========== ORDERS COLLECTION ==========
     match /orders/{orderId} {
+      // User can read their own orders
       allow read: if isAuthenticated() && request.auth.uid == resource.data.user_id;
+      // Merchant can read their own orders
       allow read: if isAuthenticated() && request.auth.uid == resource.data.merchant_id;
+      // Admin can read all
       allow read: if isAdmin();
+      // Create: user creates order
       allow create: if isAuthenticated() && request.auth.uid == request.resource.data.user_id;
+      // Update: user, merchant, or admin can update
       allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || request.auth.uid == resource.data.merchant_id || isAdmin());
       allow delete: if isAdmin();
       
       match /reviews/{reviewId} {
         allow read: if true;
-        allow create: if isAuthenticated() && request.auth.uid == get(/databases/$(database)/documents/orders/$(orderId)).data.user_id && validateReviewRating();
+        allow create: if isAuthenticated() && request.resource.data.user_id == request.auth.uid && validateReviewRating();
         allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
         allow delete: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
       }
