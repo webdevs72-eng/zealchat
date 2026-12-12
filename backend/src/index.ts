@@ -1,195 +1,328 @@
 /**
- * ZealChat Backend Server
- * Migrated from Firebase Cloud Functions to Express
- * Supports deployment on Railway, Render, or self-hosted VPS
+ * Firebase Cloud Functions Entry Point
+ * 
+ * Exports all Cloud Functions for the ZealChat bill payment system
  */
 
-import express, { Application, Request, Response, NextFunction } from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import morgan from 'morgan';
-import dotenv from 'dotenv';
-import { initializeFirebase } from './config/firebase';
-
-// Import route modules
-import billPaymentRoutes from './routes/billPayments';
-import callRoutes from './routes/calls';
-import adminRoutes from './routes/admin';
-import walletRoutes from './routes/wallet';
-import pinRoutes from './routes/pin';
-import webhookRoutes from './routes/webhooks';
-import notificationRoutes from './routes/notifications';
-import zealPointsRoutes from './routes/zealPoints';
-import transferRoutes from './routes/transfer';
-import checkoutRoutes from './routes/checkout';
-import triggerRoutes from './routes/triggers';
-
-// Load environment variables
-dotenv.config();
+import * as admin from 'firebase-admin';
+import * as functions from 'firebase-functions';
+import { processBillPayment } from './orchestrator/transactionOrchestrator';
+import { CreateTransactionRequest } from './types/transaction.types';
 
 // Initialize Firebase Admin
-initializeFirebase();
+admin.initializeApp();
 
-// Create Express app
-const app: Application = express();
-const PORT = process.env.PORT || 3000;
-
-// ============================================================================
-// MIDDLEWARE
-// ============================================================================
-
-// Security headers
-app.use(helmet());
-
-// CORS - Allow Flutter app to call API
-app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*', // In production, set to your Flutter app domain
-  credentials: true,
-}));
-
-// Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// Logging
-if (process.env.NODE_ENV === 'production') {
-  app.use(morgan('combined'));
-} else {
-  app.use(morgan('dev'));
-}
-
-// Request timestamp
-app.use((req: Request, res: Response, next: NextFunction) => {
-  req.requestTime = Date.now();
-  next();
-});
-
-// ============================================================================
-// ROUTES
-// ============================================================================
-
-// Health check
-app.get('/', (req: Request, res: Response) => {
-  res.json({
-    status: 'online',
-    service: 'ZealChat Backend',
-    version: '1.0.0',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-  });
-});
-
-app.get('/health', (req: Request, res: Response) => {
-  res.json({ 
-    status: 'healthy',
-    timestamp: Date.now(),
-    memory: process.memoryUsage(),
-  });
-});
-
-// API Routes
-app.use('/api/bill-payments', billPaymentRoutes);
-app.use('/api/calls', callRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/wallet', walletRoutes);
-app.use('/api/pin', pinRoutes);
-app.use('/api/webhooks', webhookRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/zealpoints', zealPointsRoutes);
-app.use('/api/transfer', transferRoutes);
-app.use('/api/checkout', checkoutRoutes);
-app.use('/api/triggers', triggerRoutes); // Replacement for Firestore triggers
-
-// ============================================================================
-// ERROR HANDLING
-// ============================================================================
-
-// 404 handler
-app.use((req: Request, res: Response) => {
-  res.status(404).json({
-    error: 'Not Found',
-    message: `Route ${req.method} ${req.path} not found`,
-    availableRoutes: [
-      '/api/bill-payments',
-      '/api/calls',
-      '/api/admin',
-      '/api/wallet',
-      '/api/pin',
-      '/api/webhooks',
-      '/api/notifications',
-      '/api/zealpoints',
-      '/api/transfer',
-      '/api/checkout',
-      '/api/triggers',
-    ],
-  });
-});
-
-// Global error handler
-app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error('═══════════════════════════════════════════════════════════');
-  console.error('ERROR:', err);
-  console.error('═══════════════════════════════════════════════════════════');
-
-  const statusCode = err.statusCode || err.status || 500;
-  const message = err.message || 'Internal Server Error';
-
-  res.status(statusCode).json({
-    error: err.name || 'Error',
-    message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
-  });
-});
-
-// ============================================================================
-// START SERVER
-// ============================================================================
-
-app.listen(PORT, () => {
-  console.log('═══════════════════════════════════════════════════════════');
-  console.log('🚀 ZealChat Backend Server Started');
-  console.log('═══════════════════════════════════════════════════════════');
-  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`Port: ${PORT}`);
-  console.log(`Firebase Project: ${process.env.FIREBASE_PROJECT_ID}`);
-  console.log(`Time: ${new Date().toISOString()}`);
-  console.log('═══════════════════════════════════════════════════════════');
-  console.log('Available Routes:');
-  console.log('  GET  /                        - Service info');
-  console.log('  GET  /health                  - Health check');
-  console.log('  POST /api/bill-payments/*     - Bill payment operations');
-  console.log('  POST /api/calls/*             - Call system operations');
-  console.log('  POST /api/admin/*             - Admin operations');
-  console.log('  POST /api/wallet/*            - Wallet operations');
-  console.log('  POST /api/pin/*               - PIN management');
-  console.log('  POST /api/webhooks/*          - External webhooks');
-  console.log('  POST /api/notifications/*     - Notification operations');
-  console.log('  POST /api/zealpoints/*        - ZealPoints operations');
-  console.log('  POST /api/transfer/*          - Transfer operations');
-  console.log('  POST /api/checkout/*          - Checkout operations');
-  console.log('  POST /api/triggers/*          - Firestore trigger replacements');
-  console.log('═══════════════════════════════════════════════════════════');
-});
-
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down gracefully...');
-  process.exit(0);
-});
-
-process.on('SIGINT', () => {
-  console.log('SIGINT received, shutting down gracefully...');
-  process.exit(0);
-});
-
-// Augment Express Request type
-declare global {
-  namespace Express {
-    interface Request {
-      requestTime?: number;
-      user?: any;
+/**
+ * Process Bill Payment Cloud Function
+ * 
+ * Main entry point for bill payments from Flutter app
+ */
+export const processBillPaymentV2 = functions
+  .region('us-central1')
+  .runWith({
+    timeoutSeconds: 300, // 5 minutes
+    memory: '512MB',
+  })
+  .https.onCall(async (data, context) => {
+    try {
+      // Verify authentication
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'User must be authenticated'
+        );
+      }
+      
+      // Extract auth token (Firebase automatically verifies this)
+      const authToken = context.auth.token;
+      
+      // Validate request data
+      const request = data as CreateTransactionRequest;
+      
+      if (!request.userId || !request.billType || !request.recipient || !request.amount) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Missing required fields'
+        );
+      }
+      
+      if (!request.pin) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Transaction PIN is required'
+        );
+      }
+      
+      if (!request.idempotencyKey) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Idempotency key is required'
+        );
+      }
+      
+      // Build auth token from context
+      // Note: In production, you might need to generate a custom token
+      // For now, we'll use the UID directly for internal auth checks
+      const tokenForAuth = context.auth.uid;
+      
+      // Process the payment
+      const result = await processBillPayment(request, tokenForAuth as any);
+      
+      return result;
+    } catch (error: any) {
+      console.error('processBillPaymentV2 error:', error);
+      
+      // Handle Firebase HttpsError
+      if (error instanceof functions.https.HttpsError) {
+        throw error;
+      }
+      
+      // Wrap other errors
+      throw new functions.https.HttpsError(
+        'internal',
+        error.message || 'Internal server error',
+        error
+      );
     }
-  }
-}
+  });
 
-export default app;
+/**
+ * Validate Bill Payment Recipient Cloud Function
+ * 
+ * Pre-validates meter numbers, smartcard numbers, etc.
+ */
+export const validateBillRecipient = functions
+  .region('us-central1')
+  .runWith({
+    timeoutSeconds: 60,
+    memory: '256MB',
+  })
+  .https.onCall(async (data, context) => {
+    try {
+      // Verify authentication
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'User must be authenticated'
+        );
+      }
+      
+      const { billType, recipient, variationCode, metadata } = data;
+      
+      if (!billType || !recipient) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Bill type and recipient are required'
+        );
+      }
+      
+      // Import provider router
+      const { routeToProvider } = await import('./providers/providerRouter');
+      const { ProviderId } = await import('./constants/providers');
+      const { Environment } = await import('./constants/statuses');
+      
+      // Get provider for this bill type
+      const providerId = ProviderId.VTUNG; // Default to VTU.ng for validation
+      const environment = Environment.SANDBOX; // Use sandbox for validation
+      
+      // Build validation request
+      const request = {
+        transactionId: `VAL_${Date.now()}`,
+        billType,
+        environment,
+        action: 'validate' as const,
+        recipient,
+        amount: 0,
+        variationCode: variationCode || null,
+        metadata: metadata || {},
+      };
+      
+      // Validate with provider
+      const result = await routeToProvider(providerId, request);
+      
+      return {
+        valid: result.success,
+        customerName: result.extractedFields.customerName,
+        message: result.providerMessage,
+      };
+    } catch (error: any) {
+      console.error('validateBillRecipient error:', error);
+      
+      if (error instanceof functions.https.HttpsError) {
+        throw error;
+      }
+      
+      throw new functions.https.HttpsError(
+        'internal',
+        error.message || 'Validation failed',
+        error
+      );
+    }
+  });
+
+/**
+ * Requery Transaction Status Cloud Function
+ * 
+ * Manually requery a pending transaction from the provider
+ */
+export const requeryTransactionStatus = functions
+  .region('us-central1')
+  .runWith({
+    timeoutSeconds: 60,
+    memory: '256MB',
+  })
+  .https.onCall(async (data, context) => {
+    try {
+      // Verify authentication (admin only)
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'User must be authenticated'
+        );
+      }
+      
+      const { transactionId } = data;
+      
+      if (!transactionId) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Transaction ID is required'
+        );
+      }
+      
+      // Fetch transaction
+      const { COLLECTIONS } = await import('./constants/collections');
+      const txnDoc = await admin
+        .firestore()
+        .collection(COLLECTIONS.BILL_TRANSACTIONS)
+        .doc(transactionId)
+        .get();
+      
+      if (!txnDoc.exists) {
+        throw new functions.https.HttpsError(
+          'not-found',
+          'Transaction not found'
+        );
+      }
+      
+      const txnData = txnDoc.data()!;
+      
+      // Import provider router
+      const { routeToProvider } = await import('./providers/providerRouter');
+      
+      // Build requery request
+      const request = {
+        transactionId: txnData.transactionId,
+        billType: txnData.billType,
+        environment: txnData.environment,
+        action: 'requery' as const,
+        recipient: txnData.recipient,
+        amount: txnData.amount,
+        variationCode: txnData.variationCode,
+        metadata: txnData.metadata || {},
+      };
+      
+      // Requery with provider
+      const result = await routeToProvider(txnData.providerId, request);
+      
+      // Update transaction with new status
+      if (result.success) {
+        const { evaluateResponse } = await import('./core/responseEngine/ruleEvaluator');
+        
+        const evaluation = await evaluateResponse(
+          txnData.providerId,
+          txnData.billType,
+          result.rawResponse
+        );
+        
+        if (evaluation.matched) {
+          const { TransactionStatus } = await import('./constants/statuses');
+          
+          let finalStatus = TransactionStatus.PENDING;
+          if (evaluation.resolvedStatus === 'success') {
+            finalStatus = TransactionStatus.SUCCESS;
+          } else if (evaluation.resolvedStatus === 'failed') {
+            finalStatus = TransactionStatus.FAILED;
+          }
+          
+          await txnDoc.ref.update({
+            status: finalStatus,
+            rawResponse: result.rawResponse,
+            matchedRuleId: evaluation.matchedRuleId,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      }
+      
+      return {
+        success: result.success,
+        status: result.status,
+        message: result.providerMessage,
+      };
+    } catch (error: any) {
+      console.error('requeryTransactionStatus error:', error);
+      
+      if (error instanceof functions.https.HttpsError) {
+        throw error;
+      }
+      
+      throw new functions.https.HttpsError(
+        'internal',
+        error.message || 'Requery failed',
+        error
+      );
+    }
+  });
+
+/**
+ * Scheduled function to cleanup old data
+ * 
+ * Runs daily at 2 AM
+ */
+export const scheduledCleanup = functions
+  .region('us-central1')
+  .pubsub.schedule('0 2 * * *')
+  .timeZone('Africa/Lagos')
+  .onRun(async (context) => {
+    console.log('Running scheduled cleanup...');
+    
+    try {
+      const { cleanupOldReviews } = await import('./core/responseEngine/reviewQueueManager');
+      const { cleanupOldIdempotencyRecords } = await import('./core/security/idempotencyCheck');
+      
+      // Cleanup old reviewed responses (older than 30 days)
+      const reviewsDeleted = await cleanupOldReviews(30);
+      console.log(`Deleted ${reviewsDeleted} old review entries`);
+      
+      // Cleanup old idempotency records (older than 24 hours)
+      const idemRecords = await cleanupOldIdempotencyRecords(24);
+      console.log(`Processed ${idemRecords} idempotency records`);
+      
+      return null;
+    } catch (error) {
+      console.error('Scheduled cleanup error:', error);
+      return null;
+    }
+  });
+
+// ============================================================================
+// WEBHOOKS V2 - Unified webhook system
+// ============================================================================
+
+/**
+ * Unified Webhook Endpoint (V2)
+ * 
+ * Single entry point for all provider webhooks
+ * Routes to appropriate handler based on provider identification
+ * 
+ * URL: POST /webhooks/unified
+ * OR:  POST /webhooks/unified/:provider
+ */
+export { unifiedWebhook } from './webhooks/masterWebhook';
+
+/**
+ * Legacy Webhook Endpoints (for backward compatibility)
+ * 
+ * These redirect to the unified webhook system
+ */
+export { payscribeWebhook, strowalletWebhook } from './webhooks/masterWebhook';

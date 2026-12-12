@@ -24,8 +24,8 @@ router.post('/process', async (req: AuthRequest, res: Response) => {
       amount: req.body.amount,
     });
 
-    // Import the actual function logic
-    const { processBillPayment } = await import('../../../functions/src/orchestrator/transactionOrchestrator');
+    // TODO: Import the actual function logic when ready
+    // const { processBillPayment } = await import('../../../functions/src/orchestrator/transactionOrchestrator');
     
     // Validate request
     const { userId, billType, recipient, amount, pin, idempotencyKey } = req.body;
