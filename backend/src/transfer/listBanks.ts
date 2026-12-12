@@ -4,10 +4,10 @@
  * Returns a list of all Nigerian banks supported for transfers
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import axios from 'axios';
 import { getPayscribeConfig } from '../config/payscribe.config';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 interface Bank {
   id: string;
@@ -50,18 +50,111 @@ const NIGERIAN_BANKS: Bank[] = [
  * Uses Payscribe API to fetch all available banks for transfers
  * Falls back to hardcoded list if API doesn't support bank listing
  */
-export const listBanks = functions.https.onCall(
-  async (data, context) => {
-    try {
-      // Check authentication
-      if (!context.auth) {
-        throw new functions.https.HttpsError(
-          'unauthenticated',
-          'User must be authenticated'
-        );
-      }
+export const listBanks = async (
+  data: any,
+  context: CallableContext
+) => {
+  try {
+    // Check authentication
+    if (!context.auth) {
+      throw new HttpsError(
+        'unauthenticated',
+        'User must be authenticated'
+      );
+    }
 
-      console.log('📋 [LIST_BANKS] Fetching Nigerian banks...');
+    console.log('📋 [LIST_BANKS] Fetching Nigerian banks...');
+
+    let banks: Bank[] = [];
+    let fromAPI = false;
+
+    // Try to fetch banks from Payscribe API
+    try {
+      const config = await getPayscribeConfig();
+
+      // Use the correct endpoint: /payouts/bank/list
+      const response = await axios.get(
+        `${config.baseUrl}/payouts/bank/list`,
+        {
+          headers: {
+            'Authorization': `Bearer ${config.publicKey}`,
+            'Content-Type': 'application/json',
+          },
+          params: {
+            country: 'NGN', // Optional, defaults to NGN
+          },
+          timeout: 10000,
+        }
+      );
+
+      if (response.data && response.data.status) {
+        const bankList = response.data.message?.details || [];
+        // Convert Payscribe format to our Bank interface
+        banks = bankList.map((bank: any, index: number) => ({
+          id: (index + 1).toString(),
+          name: bank.name,
+          code: bank.code,
+        }));
+        fromAPI = true;
+        console.log(`✅ [LIST_BANKS] Retrieved ${banks.length} banks from Payscribe API`);
+      }
+    } catch (apiError: any) {
+      console.log('⚠️ [LIST_BANKS] API fetch failed, using fallback list:', apiError.message);
+    }
+
+    // Use hardcoded list if API didn't return banks
+    if (banks.length === 0) {
+      banks = NIGERIAN_BANKS;
+      console.log(`📋 [LIST_BANKS] Using hardcoded list of ${banks.length} banks`);
+    }
+
+    // Cache banks in Firestore for faster subsequent loads
+    const db = admin.firestore();
+    await db.collection('system_cache').doc('nigerian_banks').set({
+      banks: banks,
+      updated_at: admin.firestore.FieldValue.serverTimestamp(),
+      cached_at: new Date().toISOString(),
+      source: fromAPI ? 'api' : 'hardcoded',
+    });
+
+    return {
+      success: true,
+      banks: banks,
+      count: banks.length,
+      source: fromAPI ? 'api' : 'hardcoded',
+    };
+  } catch (error: any) {
+    console.error('❌ [LIST_BANKS] Error:', error);
+
+    // Try to return cached banks if everything fails
+    try {
+      const db = admin.firestore();
+      const cached = await db.collection('system_cache').doc('nigerian_banks').get();
+      
+      if (cached.exists) {
+        const data = cached.data();
+        console.log('⚠️ [LIST_BANKS] Returning cached banks');
+        
+        return {
+          success: true,
+          banks: data?.banks || NIGERIAN_BANKS,
+          count: data?.banks?.length || NIGERIAN_BANKS.length,
+          cached: true,
+        };
+      }
+    } catch (cacheError) {
+      console.error('❌ [LIST_BANKS] Cache retrieval failed:', cacheError);
+    }
+
+    // Last resort: return hardcoded list
+    return {
+      success: true,
+      banks: NIGERIAN_BANKS,
+      count: NIGERIAN_BANKS.length,
+      source: 'fallback',
+    };
+  }
+};
 
       let banks: Bank[] = [];
       let fromAPI = false;
