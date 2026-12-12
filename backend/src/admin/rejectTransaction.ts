@@ -4,8 +4,8 @@
  * Manually reject a pending transaction and refund user
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   TransactionStatus,
 } from '../types/stroWallet.types';
@@ -32,35 +32,37 @@ interface RejectTransactionResponse {
 /**
  * Reject a pending transaction and refund user
  */
-export const rejectTransaction = functions.https.onCall(
-  async (data: RejectTransactionRequest, context): Promise<RejectTransactionResponse> => {
-    // Verify admin authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated'
-      );
-    }
+export const rejectTransaction = async (
+  data: RejectTransactionRequest,
+  context: CallableContext
+): Promise<RejectTransactionResponse> => {
+  // Verify admin authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
 
-    const adminId = context.auth.uid;
+  const adminId = context.auth.uid;
 
-    // Verify admin role
-    const adminDoc = await db.collection('users').doc(adminId).get();
-    if (!adminDoc.exists || adminDoc.data()!.role !== 'admin') {
-      throw new functions.https.HttpsError(
-        'permission-denied',
-        'Only admins can reject transactions'
-      );
-    }
+  // Verify admin role
+  const adminDoc = await db.collection('users').doc(adminId).get();
+  if (!adminDoc.exists || adminDoc.data()!.role !== 'admin') {
+    throw new HttpsError(
+      'permission-denied',
+      'Only admins can reject transactions'
+    );
+  }
 
-    const { transaction_id, resolution_note } = data;
+  const { transaction_id, resolution_note } = data;
 
-    if (!transaction_id) {
-      throw new functions.https.HttpsError(
-        'invalid-argument',
-        'Transaction ID is required'
-      );
-    }
+  if (!transaction_id) {
+    throw new HttpsError(
+      'invalid-argument',
+      'Transaction ID is required'
+    );
+  }
 
     console.log(`Admin ${adminId} rejecting transaction: ${transaction_id}`);
 
@@ -70,7 +72,7 @@ export const rejectTransaction = functions.https.onCall(
       const txnDoc = await txnRef.get();
 
       if (!txnDoc.exists) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'not-found',
           'Transaction not found'
         );
@@ -80,7 +82,7 @@ export const rejectTransaction = functions.https.onCall(
 
       // Verify transaction is pending
       if (txn.status !== TransactionStatus.PENDING && txn.status !== 'pending') {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           `Transaction is ${txn.status}, not pending`
         );
@@ -173,15 +175,14 @@ export const rejectTransaction = functions.https.onCall(
     } catch (error: any) {
       console.error('Error rejecting transaction:', error);
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Failed to reject transaction',
         error.message
       );
     }
-  }
-);
+  };

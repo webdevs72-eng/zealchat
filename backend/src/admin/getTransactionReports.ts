@@ -1,8 +1,8 @@
 // Admin Cloud Function: Get Transaction Reports
 // Generate reports with analytics for specified date range
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 interface ReportRequest {
   startDate: string; // ISO date string
@@ -16,64 +16,66 @@ interface CategoryStats {
   profit: number;
 }
 
-export const getTransactionReports = functions.https.onCall(
-  async (data: ReportRequest, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated to view reports.'
+export const getTransactionReports = async (
+  data: ReportRequest,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated to view reports.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
       );
     }
 
-    const userId = context.auth.uid;
+    const adminData = adminDoc.data();
+    const permissions = adminData?.permissions || [];
 
-    try {
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
+    // Check view reports permission
+    if (
+      !permissions.includes('viewReports') &&
+      adminData?.role !== 'super_admin'
+    ) {
+      throw new HttpsError(
+        'permission-denied',
+        'Insufficient permissions to view reports.'
+      );
+    }
 
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
+    // Validate dates
+    const startDate = new Date(data.startDate);
+    const endDate = new Date(data.endDate);
 
-      const adminData = adminDoc.data();
-      const permissions = adminData?.permissions || [];
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Invalid date format. Use ISO date strings.'
+      );
+    }
 
-      // Check view reports permission
-      if (
-        !permissions.includes('viewReports') &&
-        adminData?.role !== 'super_admin'
-      ) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Insufficient permissions to view reports.'
-        );
-      }
-
-      // Validate dates
-      const startDate = new Date(data.startDate);
-      const endDate = new Date(data.endDate);
-
-      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'Invalid date format. Use ISO date strings.'
-        );
-      }
-
-      if (startDate > endDate) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'Start date must be before end date.'
-        );
-      }
+    if (startDate > endDate) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Start date must be before end date.'
+      );
+    }
 
       // Build query
       let query = admin
@@ -163,21 +165,20 @@ export const getTransactionReports = functions.https.onCall(
           successful_transactions: successfulTransactions,
           failed_transactions: failedTransactions,
           pending_transactions: pendingTransactions,
-          category_breakdown: categoryBreakdown,
-        },
-      };
-    } catch (error: any) {
-      console.error('Error generating transaction report:', error);
+      category_breakdown: categoryBreakdown,
+    },
+  };
+} catch (error: any) {
+  console.error('Error generating transaction report:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to generate report',
-        error.message
-      );
-    }
+  if (error instanceof HttpsError) {
+    throw error;
   }
-);
+
+  throw new HttpsError(
+    'internal',
+    'Failed to generate report',
+    error.message
+  );
+}
+};

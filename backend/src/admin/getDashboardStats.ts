@@ -1,45 +1,47 @@
 // Admin Cloud Function: Get Dashboard Statistics
 // Get overview statistics for admin dashboard
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
-export const getDashboardStats = functions.https.onCall(
-  async (data, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated to view dashboard.'
-      );
+export const getDashboardStats = async (
+  data: any,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated to view dashboard.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Debug logging
+    console.log('🔍 Checking admin status for user:', userId);
+    
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    console.log('📊 Admin document exists:', adminDoc.exists);
+    if (adminDoc.exists) {
+      console.log('✅ Admin data:', adminDoc.data());
+    } else {
+      console.log('❌ No admin document found in /admins/' + userId);
     }
 
-    const userId = context.auth.uid;
-
-    try {
-      // Debug logging
-      console.log('🔍 Checking admin status for user:', userId);
-      
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
-
-      console.log('📊 Admin document exists:', adminDoc.exists);
-      if (adminDoc.exists) {
-        console.log('✅ Admin data:', adminDoc.data());
-      } else {
-        console.log('❌ No admin document found in /admins/' + userId);
-      }
-
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
+      );
+    }
 
       // Get today's date range
       const now = new Date();
@@ -476,21 +478,20 @@ export const getDashboardStats = functions.https.onCall(
           vtu_naija_last_checked: vtuLastChecked?.toDate().toISOString() || null,
           category_breakdown: categoryBreakdown,
           transactions_by_category: transactionsByCategory,
-          recent_transactions: top3Recent,
-        },
-      };
-    } catch (error: any) {
-      console.error('Error fetching dashboard stats:', error);
+      recent_transactions: top3Recent,
+    },
+  };
+} catch (error: any) {
+  console.error('Error fetching dashboard stats:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to fetch dashboard statistics',
-        error.message
-      );
-    }
+  if (error instanceof HttpsError) {
+    throw error;
   }
-);
+
+  throw new HttpsError(
+    'internal',
+    'Failed to fetch dashboard statistics',
+    error.message
+  );
+}
+};

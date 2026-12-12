@@ -4,8 +4,8 @@
  * Manually approve a pending transaction after verification
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   TransactionStatus,
   BillCategory,
@@ -36,22 +36,24 @@ interface ApproveTransactionResponse {
 /**
  * Approve a pending transaction
  */
-export const approveTransaction = functions.https.onCall(
-  async (data: ApproveTransactionRequest, context): Promise<ApproveTransactionResponse> => {
-    // Verify admin authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated'
-      );
-    }
+export const approveTransaction = async (
+  data: ApproveTransactionRequest,
+  context: CallableContext
+): Promise<ApproveTransactionResponse> => {
+  // Verify admin authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
 
     const adminId = context.auth.uid;
 
     // Verify admin role
     const adminDoc = await db.collection('users').doc(adminId).get();
     if (!adminDoc.exists || adminDoc.data()!.role !== 'admin') {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'permission-denied',
         'Only admins can approve transactions'
       );
@@ -60,7 +62,7 @@ export const approveTransaction = functions.https.onCall(
     const { transaction_id, resolution_note } = data;
 
     if (!transaction_id) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Transaction ID is required'
       );
@@ -74,7 +76,7 @@ export const approveTransaction = functions.https.onCall(
       const txnDoc = await txnRef.get();
 
       if (!txnDoc.exists) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'not-found',
           'Transaction not found'
         );
@@ -84,7 +86,7 @@ export const approveTransaction = functions.https.onCall(
 
       // Verify transaction is pending
       if (txn.status !== TransactionStatus.PENDING && txn.status !== 'pending') {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           `Transaction is ${txn.status}, not pending`
         );
@@ -200,15 +202,14 @@ export const approveTransaction = functions.https.onCall(
     } catch (error: any) {
       console.error('Error approving transaction:', error);
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Failed to approve transaction',
         error.message
       );
     }
-  }
-);
+  };
