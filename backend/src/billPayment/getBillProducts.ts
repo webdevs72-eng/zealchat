@@ -4,8 +4,8 @@
  * Callable function to retrieve cached bill products by category
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import type { firestore } from 'firebase-admin';
 import {
   GetBillProductsCallableRequest,
@@ -23,11 +23,13 @@ const db = admin.firestore();
 /**
  * Get bill products by category and optional provider
  */
-export const getBillProducts = functions.https.onCall(
-  async (data: GetBillProductsCallableRequest, context): Promise<GetBillProductsCallableResponse> => {
+export const getBillProducts = async (
+  data: GetBillProductsCallableRequest,
+  context: CallableContext
+): Promise<GetBillProductsCallableResponse> => {
     // Verify authentication
     if (!context.auth) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'User must be authenticated to get bill products'
       );
@@ -37,7 +39,7 @@ export const getBillProducts = functions.https.onCall(
 
     // Validate input
     if (!category) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Category is required'
       );
@@ -46,7 +48,7 @@ export const getBillProducts = functions.https.onCall(
     // Validate category
     const validCategories = Object.values(BillCategory);
     if (!validCategories.includes(category)) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         `Invalid category. Must be one of: ${validCategories.join(', ')}`
       );
@@ -89,7 +91,7 @@ export const getBillProducts = functions.https.onCall(
       };
     } catch (error: any) {
       console.error('Error fetching bill products:', error);
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Failed to fetch bill products',
         error.message
@@ -133,10 +135,10 @@ async function getLastSyncTime(): Promise<number> {
 /**
  * Get bill categories
  */
-export const getBillCategories = functions.https.onCall(async (data, context) => {
+export const getBillCategories = async (data: any, context: CallableContext) => {
   // Verify authentication
   if (!context.auth) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'unauthenticated',
       'User must be authenticated'
     );
@@ -160,7 +162,7 @@ export const getBillCategories = functions.https.onCall(async (data, context) =>
     };
   } catch (error: any) {
     console.error('Error fetching bill categories:', error);
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'internal',
       'Failed to fetch bill categories',
       error.message
@@ -171,10 +173,10 @@ export const getBillCategories = functions.https.onCall(async (data, context) =>
 /**
  * Get specific bill product by ID
  */
-export const getBillProductById = functions.https.onCall(async (data, context) => {
+export const getBillProductById = async (data: any, context: CallableContext) => {
   // Verify authentication
   if (!context.auth) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'unauthenticated',
       'User must be authenticated'
     );
@@ -183,7 +185,7 @@ export const getBillProductById = functions.https.onCall(async (data, context) =
   const { product_id } = data;
 
   if (!product_id) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'invalid-argument',
       'Product ID is required'
     );
@@ -193,7 +195,7 @@ export const getBillProductById = functions.https.onCall(async (data, context) =
     const productDoc = await db.collection('bill_products').doc(product_id).get();
 
     if (!productDoc.exists) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'not-found',
         'Product not found'
       );
@@ -210,7 +212,7 @@ export const getBillProductById = functions.https.onCall(async (data, context) =
       throw error;
     }
 
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'internal',
       'Failed to fetch bill product',
       error.message
@@ -227,3 +229,4 @@ export default {
   getBillCategories,
   getBillProductById,
 };
+
