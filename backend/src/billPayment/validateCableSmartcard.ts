@@ -4,7 +4,7 @@
  * Callable function to validate cable TV smartcard/IUC number and get customer details
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { validateCableSmartcard as validateCableSmartcardPayscribe } from '../helpers/payscribeClient';
 import { logTempError } from '../helpers/tempErrorLogger';
 
@@ -15,11 +15,13 @@ import { logTempError } from '../helpers/tempErrorLogger';
 /**
  * Validate cable TV smartcard/IUC number
  */
-export const validateCableSmartcard = functions.https.onCall(
-  async (data, context) => {
+export const validateCableSmartcard = async (
+  data: any,
+  context: CallableContext
+) => {
     // Verify authentication
     if (!context.auth) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'User must be authenticated to validate smartcard'
       );
@@ -29,7 +31,7 @@ export const validateCableSmartcard = functions.https.onCall(
 
     // Validate input
     if (!account || !service || !plan_id) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'account, service, and plan_id are required'
       );
@@ -38,7 +40,7 @@ export const validateCableSmartcard = functions.https.onCall(
     // Validate service type - REMOVED dstvshomax
     const validServices = ['dstv', 'gotv', 'startimes'];
     if (!validServices.includes(service.toLowerCase())) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         `Invalid service. Must be one of: ${validServices.join(', ')}`
       );
@@ -82,10 +84,9 @@ export const validateCableSmartcard = functions.https.onCall(
         }
       );
       
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         error.message || 'Failed to validate smartcard'
       );
     }
-  }
-);
+  };

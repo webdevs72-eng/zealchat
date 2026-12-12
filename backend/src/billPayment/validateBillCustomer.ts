@@ -5,7 +5,7 @@
  * (smartcard numbers, meter numbers, phone numbers)
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   ValidateBillCustomerCallableRequest,
   ValidateBillCustomerCallableResponse,
@@ -28,11 +28,13 @@ import {
 /**
  * Validate customer ID for bill payment
  */
-export const validateBillCustomer = functions.https.onCall(
-  async (data: ValidateBillCustomerCallableRequest, context): Promise<ValidateBillCustomerCallableResponse> => {
+export const validateBillCustomer = async (
+  data: ValidateBillCustomerCallableRequest,
+  context: CallableContext
+): Promise<ValidateBillCustomerCallableResponse> => {
     // Verify authentication
     if (!context.auth) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'User must be authenticated to validate customer'
       );
@@ -42,7 +44,7 @@ export const validateBillCustomer = functions.https.onCall(
 
     // Validate input
     if (!category || !provider || !customer_id) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Category, provider, and customer_id are required'
       );
@@ -61,7 +63,7 @@ export const validateBillCustomer = functions.https.onCall(
 
         case BillCategory.ELECTRICITY:
           if (!meter_type) {
-            throw new functions.https.HttpsError(
+            throw new HttpsError(
               'invalid-argument',
               'Meter type is required for electricity validation'
             );
@@ -73,7 +75,7 @@ export const validateBillCustomer = functions.https.onCall(
           return await validateBettingCustomer(provider, customer_id);
 
         default:
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'invalid-argument',
             `Unsupported category: ${category}`
           );
@@ -81,11 +83,11 @@ export const validateBillCustomer = functions.https.onCall(
     } catch (error: any) {
       console.error('Error validating customer:', error);
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Failed to validate customer',
         error.message
@@ -296,3 +298,4 @@ async function validateBettingCustomer(
     };
   }
 }
+

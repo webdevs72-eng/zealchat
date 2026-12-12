@@ -4,7 +4,7 @@
  * Callable function to validate electricity meter and get customer details
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { validateElectricityMeter as validateElectricityMeterPayscribe } from '../helpers/payscribeClient';
 
 // ============================================================================
@@ -14,11 +14,13 @@ import { validateElectricityMeter as validateElectricityMeterPayscribe } from '.
 /**
  * Validate electricity meter
  */
-export const validateElectricityMeter = functions.https.onCall(
-  async (data, context) => {
+export const validateElectricityMeter = async (
+  data: any,
+  context: CallableContext
+) => {
     // Verify authentication
     if (!context.auth) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'User must be authenticated to validate meter'
       );
@@ -28,7 +30,7 @@ export const validateElectricityMeter = functions.https.onCall(
 
     // Validate input
     if (!meter_number || !meter_type || !service || !amount) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'meter_number, meter_type, service, and amount are required'
       );
@@ -54,10 +56,9 @@ export const validateElectricityMeter = functions.https.onCall(
     } catch (error: any) {
       console.error('❌ Meter validation error:', error);
       
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         error.message || 'Failed to validate meter'
       );
     }
-  }
-);
+  };
