@@ -1,8 +1,8 @@
 // Admin Cloud Function: Update StroWallet Configuration
 // Allows admins to update API keys, environment, and webhook settings
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 interface UpdateConfigRequest {
   publicKey?: string;
@@ -11,51 +11,53 @@ interface UpdateConfigRequest {
   webhookUrl?: string;
 }
 
-export const updateStroWalletConfig = functions.https.onCall(
-  async (data: UpdateConfigRequest, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated to update configuration.'
+export const updateStroWalletConfig = async (
+  data: UpdateConfigRequest,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated to update configuration.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
       );
     }
 
-    const userId = context.auth.uid;
+    const adminData = adminDoc.data();
+    const role = adminData?.role;
 
-    try {
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
+    // Only super_admin and admin can update config
+    if (role !== 'super_admin' && role !== 'admin') {
+      throw new HttpsError(
+        'permission-denied',
+        'Insufficient permissions to update configuration.'
+      );
+    }
 
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
-
-      const adminData = adminDoc.data();
-      const role = adminData?.role;
-
-      // Only super_admin and admin can update config
-      if (role !== 'super_admin' && role !== 'admin') {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Insufficient permissions to update configuration.'
-        );
-      }
-
-      // Validate input
-      if (data.environment && !['sandbox', 'live'].includes(data.environment)) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'Environment must be either "sandbox" or "live".'
-        );
-      }
+    // Validate input
+    if (data.environment && !['sandbox', 'live'].includes(data.environment)) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Environment must be either "sandbox" or "live".'
+      );
+    }
 
       // Prepare update data
       const updateData: any = {
@@ -101,22 +103,21 @@ export const updateStroWalletConfig = functions.https.onCall(
           ip_address: context.rawRequest?.ip || null,
         });
 
-      return {
-        success: true,
-        message: 'StroWallet configuration updated successfully',
-      };
-    } catch (error: any) {
-      console.error('Error updating StroWallet config:', error);
+    return {
+      success: true,
+      message: 'StroWallet configuration updated successfully',
+    };
+  } catch (error: any) {
+    console.error('Error updating StroWallet config:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to update configuration',
-        error.message
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      'Failed to update configuration',
+      error.message
+    );
   }
-);
+};

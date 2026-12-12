@@ -1,8 +1,8 @@
 // Admin Cloud Function: Update Profit Settings
 // Allows admins to configure profit margins per category
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 interface ProfitSettings {
   enabled?: boolean;
@@ -25,61 +25,63 @@ interface ProfitSettings {
   };
 }
 
-export const updateProfitSettings = functions.https.onCall(
-  async (data: ProfitSettings, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated to update profit settings.'
+export const updateProfitSettings = async (
+  data: ProfitSettings,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated to update profit settings.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
       );
     }
 
-    const userId = context.auth.uid;
+    const adminData = adminDoc.data();
+    const role = adminData?.role;
 
-    try {
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
+    // Only super_admin and admin can update profit settings
+    if (role !== 'super_admin' && role !== 'admin') {
+      throw new HttpsError(
+        'permission-denied',
+        'Insufficient permissions to update profit settings.'
+      );
+    }
 
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
+    // Validate input
+    if (data.mode && !['percentage', 'flat'].includes(data.mode)) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Profit mode must be either "percentage" or "flat".'
+      );
+    }
 
-      const adminData = adminDoc.data();
-      const role = adminData?.role;
-
-      // Only super_admin and admin can update profit settings
-      if (role !== 'super_admin' && role !== 'admin') {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Insufficient permissions to update profit settings.'
-        );
-      }
-
-      // Validate input
-      if (data.mode && !['percentage', 'flat'].includes(data.mode)) {
-        throw new functions.https.HttpsError(
+    // Validate percentage values (0-100)
+    const validatePercentage = (value: number | undefined, field: string) => {
+      if (value !== undefined && (value < 0 || value > 100)) {
+        throw new HttpsError(
           'invalid-argument',
-          'Profit mode must be either "percentage" or "flat".'
+          `${field} percentage must be between 0 and 100.`
         );
       }
-
-      // Validate percentage values (0-100)
-      const validatePercentage = (value: number | undefined, field: string) => {
-        if (value !== undefined && (value < 0 || value > 100)) {
-          throw new functions.https.HttpsError(
-            'invalid-argument',
-            `${field} percentage must be between 0 and 100.`
-          );
-        }
-      };
+    };
 
       validatePercentage(data.airtime?.percentage, 'Airtime');
       validatePercentage(data.data?.percentage, 'Data');
@@ -137,22 +139,21 @@ export const updateProfitSettings = functions.https.onCall(
           ip_address: context.rawRequest?.ip || null,
         });
 
-      return {
-        success: true,
-        message: 'Profit settings updated successfully',
-      };
-    } catch (error: any) {
-      console.error('Error updating profit settings:', error);
+    return {
+      success: true,
+      message: 'Profit settings updated successfully',
+    };
+  } catch (error: any) {
+    console.error('Error updating profit settings:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to update profit settings',
-        error.message
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      'Failed to update profit settings',
+      error.message
+    );
   }
-);
+};

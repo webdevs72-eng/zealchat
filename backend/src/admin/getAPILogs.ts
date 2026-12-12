@@ -5,8 +5,8 @@
  * for debugging and monitoring purposes
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 interface GetAPILogsRequest {
   // Filters
@@ -24,31 +24,33 @@ interface GetAPILogsRequest {
   offset?: number;
 }
 
-export const getAPILogs = functions.https.onCall(
-  async (data: GetAPILogsRequest, context) => {
-    try {
-      // ========================================================================
-      // STEP 1: Validate Authentication & Admin
-      // ========================================================================
-      if (!context.auth) {
-        throw new functions.https.HttpsError(
-          'unauthenticated',
-          'User must be authenticated'
-        );
-      }
+export const getAPILogs = async (
+  data: GetAPILogsRequest,
+  context: CallableContext
+) => {
+  try {
+    // ========================================================================
+    // STEP 1: Validate Authentication & Admin
+    // ========================================================================
+    if (!context.auth) {
+      throw new HttpsError(
+        'unauthenticated',
+        'User must be authenticated'
+      );
+    }
 
-      const userId = context.auth.uid;
+    const userId = context.auth.uid;
 
-      // Check if user is admin
-      const db = admin.firestore();
-      const adminDoc = await db.collection('admins').doc(userId).get();
+    // Check if user is admin
+    const db = admin.firestore();
+    const adminDoc = await db.collection('admins').doc(userId).get();
 
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Only admins can view API logs'
-        );
-      }
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'Only admins can view API logs'
+      );
+    }
 
       console.log(`📊 Admin ${userId} requesting API logs`);
 
@@ -119,34 +121,33 @@ export const getAPILogs = functions.https.onCall(
       // ========================================================================
       const stats = await getLogStatistics(data);
 
-      // ========================================================================
-      // STEP 5: Return Results
-      // ========================================================================
-      return {
-        success: true,
-        logs,
-        stats,
-        pagination: {
-          limit,
-          offset,
-          count: logs.length,
-          hasMore: logs.length === limit,
-        },
-      };
-    } catch (error: any) {
-      console.error('❌ Error fetching API logs:', error);
+    // ========================================================================
+    // STEP 5: Return Results
+    // ========================================================================
+    return {
+      success: true,
+      logs,
+      stats,
+      pagination: {
+        limit,
+        offset,
+        count: logs.length,
+        hasMore: logs.length === limit,
+      },
+    };
+  } catch (error: any) {
+    console.error('❌ Error fetching API logs:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        error.message || 'Failed to fetch API logs'
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      error.message || 'Failed to fetch API logs'
+    );
   }
-);
+};
 
 /**
  * Get log statistics
@@ -233,49 +234,50 @@ async function getLogStatistics(filters: GetAPILogsRequest) {
 /**
  * Get recent errors for quick debugging
  */
-export const getRecentErrors = functions.https.onCall(
-  async (data: { limit?: number }, context) => {
-    try {
-      // Validate admin
-      if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'Authentication required');
-      }
-
-      const db = admin.firestore();
-      const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
-
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError('permission-denied', 'Admin access required');
-      }
-
-      const limit = data.limit || 50;
-
-      const snapshot = await db
-        .collection('strowallet_api_logs')
-        .where('status', 'in', ['failed', 'error'])
-        .orderBy('timestamp', 'desc')
-        .limit(limit)
-        .get();
-
-      const errors = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        timestamp: doc.data().timestamp?.toDate().toISOString(),
-      }));
-
-      return {
-        success: true,
-        errors,
-        count: errors.length,
-      };
-    } catch (error: any) {
-      console.error('Error fetching recent errors:', error);
-
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError('internal', error.message);
+export const getRecentErrors = async (
+  data: { limit?: number },
+  context: CallableContext
+) => {
+  try {
+    // Validate admin
+    if (!context.auth) {
+      throw new HttpsError('unauthenticated', 'Authentication required');
     }
+
+    const db = admin.firestore();
+    const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError('permission-denied', 'Admin access required');
+    }
+
+    const limit = data.limit || 50;
+
+    const snapshot = await db
+      .collection('strowallet_api_logs')
+      .where('status', 'in', ['failed', 'error'])
+      .orderBy('timestamp', 'desc')
+      .limit(limit)
+      .get();
+
+    const errors = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      timestamp: doc.data().timestamp?.toDate().toISOString(),
+    }));
+
+    return {
+      success: true,
+      errors,
+      count: errors.length,
+    };
+  } catch (error: any) {
+    console.error('Error fetching recent errors:', error);
+
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    throw new HttpsError('internal', error.message);
   }
-);
+};

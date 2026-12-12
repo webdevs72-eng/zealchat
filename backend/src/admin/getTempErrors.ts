@@ -5,8 +5,8 @@
  * Allows filtering by error type, severity, resolution status
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import type { firestore } from 'firebase-admin';
 import { getUnresolvedErrorCount } from '../helpers/tempErrorLogger';
 
@@ -32,24 +32,26 @@ export interface GetTempErrorsResponse {
 /**
  * Get temp errors for admin dashboard
  */
-export const getTempErrors = functions.https.onCall(
-  async (data: GetTempErrorsRequest, context): Promise<GetTempErrorsResponse> => {
-    // Verify authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated'
-      );
-    }
+export const getTempErrors = async (
+  data: GetTempErrorsRequest,
+  context: CallableContext
+): Promise<GetTempErrorsResponse> => {
+  // Verify authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
 
-    // Verify admin status
-    const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
-    if (!adminDoc.exists) {
-      throw new functions.https.HttpsError(
-        'permission-denied',
-        'User must be an admin to access this function'
-      );
-    }
+  // Verify admin status
+  const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
+  if (!adminDoc.exists) {
+    throw new HttpsError(
+      'permission-denied',
+      'User must be an admin to access this function'
+    );
+  }
 
     try {
       const limit = data.limit || 50;
@@ -96,91 +98,37 @@ export const getTempErrors = functions.https.onCall(
       // Get unresolved count
       const unresolvedCount = await getUnresolvedErrorCount();
 
-      console.log(`[GET TEMP ERRORS] Found ${errors.length} errors, ${unresolvedCount} unresolved`);
+    console.log(`[GET TEMP ERRORS] Found ${errors.length} errors, ${unresolvedCount} unresolved`);
 
-      return {
-        success: true,
-        errors,
-        total_unresolved: unresolvedCount,
-        count: errors.length,
-      };
-    } catch (error: any) {
-      console.error('[GET TEMP ERRORS] Error:', error);
+    return {
+      success: true,
+      errors,
+      total_unresolved: unresolvedCount,
+      count: errors.length,
+    };
+  } catch (error: any) {
+    console.error('[GET TEMP ERRORS] Error:', error);
 
-      return {
-        success: false,
-        errors: [],
-        total_unresolved: 0,
-        count: 0,
-        error: error.message || 'Failed to fetch temp errors',
-      };
-    }
+    return {
+      success: false,
+      errors: [],
+      total_unresolved: 0,
+      count: 0,
+      error: error.message || 'Failed to fetch temp errors',
+    };
   }
-);
+};
 
 /**
  * Resolve a temp error
  */
-export const resolveTempError = functions.https.onCall(
-  async (data: { error_id: string; notes: string }, context) => {
-    // Verify authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated'
-      );
-    }
-
-    // Verify admin status
-    const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
-    if (!adminDoc.exists) {
-      throw new functions.https.HttpsError(
-        'permission-denied',
-        'User must be an admin to access this function'
-      );
-    }
-
-    try {
-      const { error_id, notes } = data;
-
-      if (!error_id) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'error_id is required'
-        );
-      }
-
-      console.log(`[RESOLVE TEMP ERROR] Admin: ${context.auth.uid}, Error: ${error_id}`);
-
-      await db.collection('tempErrors').doc(error_id).update({
-        resolved: true,
-        resolved_at: admin.firestore.Timestamp.now(),
-        resolved_by: context.auth.uid,
-        resolution_notes: notes || '',
-      });
-
-      return {
-        success: true,
-        message: 'Error marked as resolved',
-      };
-    } catch (error: any) {
-      console.error('[RESOLVE TEMP ERROR] Error:', error);
-
-      throw new functions.https.HttpsError(
-        'internal',
-        error.message || 'Failed to resolve error'
-      );
-    }
-  }
-);
-
-/**
- * Get error statistics for admin dashboard
- */
-export const getTempErrorStats = functions.https.onCall(async (data, context) => {
+export const resolveTempError = async (
+  data: { error_id: string; notes: string },
+  context: CallableContext
+) => {
   // Verify authentication
   if (!context.auth) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'unauthenticated',
       'User must be authenticated'
     );
@@ -189,7 +137,61 @@ export const getTempErrorStats = functions.https.onCall(async (data, context) =>
   // Verify admin status
   const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
   if (!adminDoc.exists) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
+      'permission-denied',
+      'User must be an admin to access this function'
+    );
+  }
+
+  try {
+    const { error_id, notes } = data;
+
+    if (!error_id) {
+      throw new HttpsError(
+        'invalid-argument',
+        'error_id is required'
+      );
+    }
+
+    console.log(`[RESOLVE TEMP ERROR] Admin: ${context.auth.uid}, Error: ${error_id}`);
+
+    await db.collection('tempErrors').doc(error_id).update({
+      resolved: true,
+      resolved_at: admin.firestore.Timestamp.now(),
+      resolved_by: context.auth.uid,
+      resolution_notes: notes || '',
+    });
+
+    return {
+      success: true,
+      message: 'Error marked as resolved',
+    };
+  } catch (error: any) {
+    console.error('[RESOLVE TEMP ERROR] Error:', error);
+
+    throw new HttpsError(
+      'internal',
+      error.message || 'Failed to resolve error'
+    );
+  }
+};
+
+/**
+ * Get error statistics for admin dashboard
+ */
+export const getTempErrorStats = async (data: any, context: CallableContext) => {
+  // Verify authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
+
+  // Verify admin status
+  const adminDoc = await db.collection('admins').doc(context.auth.uid).get();
+  if (!adminDoc.exists) {
+    throw new HttpsError(
       'permission-denied',
       'User must be an admin to access this function'
     );
@@ -248,9 +250,9 @@ export const getTempErrorStats = functions.https.onCall(async (data, context) =>
   } catch (error: any) {
     console.error('[GET TEMP ERROR STATS] Error:', error);
 
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'internal',
       error.message || 'Failed to fetch error statistics'
     );
   }
-});
+};

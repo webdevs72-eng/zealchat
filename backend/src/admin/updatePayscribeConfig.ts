@@ -3,8 +3,8 @@
  * Allows admins to update Payscribe API keys and settings
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 interface UpdatePayscribeConfigRequest {
   publicKey?: string;
@@ -13,59 +13,61 @@ interface UpdatePayscribeConfigRequest {
   usePayscribe?: boolean; // Feature flag
 }
 
-export const updatePayscribeConfig = functions.https.onCall(
-  async (data: UpdatePayscribeConfigRequest, context) => {
+export const updatePayscribeConfig = async (
+  data: UpdatePayscribeConfigRequest,
+  context: CallableContext
+) => {
+  // ========================================================================
+  // STEP 1: Check Authentication
+  // ========================================================================
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated to update configuration.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
     // ========================================================================
-    // STEP 1: Check Authentication
+    // STEP 2: Verify Admin Privileges
     // ========================================================================
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated to update configuration.'
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
       );
     }
 
-    const userId = context.auth.uid;
+    const adminData = adminDoc.data();
+    const role = adminData?.role;
 
-    try {
-      // ========================================================================
-      // STEP 2: Verify Admin Privileges
-      // ========================================================================
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
+    // Only super_admin and admin can update config
+    if (role !== 'super_admin' && role !== 'admin') {
+      throw new HttpsError(
+        'permission-denied',
+        'Insufficient permissions to update configuration.'
+      );
+    }
 
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
+    console.log(`Admin ${userId} updating Payscribe configuration`);
 
-      const adminData = adminDoc.data();
-      const role = adminData?.role;
-
-      // Only super_admin and admin can update config
-      if (role !== 'super_admin' && role !== 'admin') {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Insufficient permissions to update configuration.'
-        );
-      }
-
-      console.log(`Admin ${userId} updating Payscribe configuration`);
-
-      // ========================================================================
-      // STEP 3: Validate Input
-      // ========================================================================
-      if (data.baseUrl && !data.baseUrl.startsWith('https://')) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'Base URL must start with https://'
-        );
-      }
+    // ========================================================================
+    // STEP 3: Validate Input
+    // ========================================================================
+    if (data.baseUrl && !data.baseUrl.startsWith('https://')) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Base URL must start with https://'
+      );
+    }
 
       // ========================================================================
       // STEP 4: Prepare Update Data
@@ -131,22 +133,21 @@ export const updatePayscribeConfig = functions.https.onCall(
       return {
         success: true,
         message: 'Payscribe configuration updated successfully',
-        updated_fields: Object.keys(updateData).filter(
-          (k) => k !== 'updated_at' && k !== 'updated_by'
-        ),
-      };
-    } catch (error: any) {
-      console.error('❌ Error updating Payscribe config:', error);
+      updated_fields: Object.keys(updateData).filter(
+        (k) => k !== 'updated_at' && k !== 'updated_by'
+      ),
+    };
+  } catch (error: any) {
+    console.error('❌ Error updating Payscribe config:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to update Payscribe configuration',
-        error.message
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      'Failed to update Payscribe configuration',
+      error.message
+    );
   }
-);
+};
