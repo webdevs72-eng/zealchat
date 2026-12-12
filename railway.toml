@@ -7,5 +7,5 @@ startCommand = "npm start"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
 
-[[nixpacks.phases.setup]]
-name = "nodejs_22"
+[nixpacks.config]
+nodeVersion = "22"
