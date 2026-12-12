@@ -15,8 +15,8 @@
  * - Automatic refunds on failure
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   PurchaseAirtimeCallableRequest,
   PurchaseAirtimeCallableResponse,
@@ -155,48 +155,50 @@ async function sendUserNotification(
 /**
  * Purchase airtime using VTU.ng API
  */
-export const purchaseAirtime = functions.https.onCall(
-  async (data: PurchaseAirtimeCallableRequest, context): Promise<PurchaseAirtimeCallableResponse> => {
-    console.log('🎯 purchaseAirtime called:', JSON.stringify({ ...data, pin: '****' }));
-    
-    // ========================================================================
-    // STEP 1: AUTHENTICATION
-    // ========================================================================
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated'
-      );
-    }
+export const purchaseAirtime = async (
+  data: PurchaseAirtimeCallableRequest,
+  context: CallableContext
+): Promise<PurchaseAirtimeCallableResponse> => {
+  console.log('🎯 purchaseAirtime called:', JSON.stringify({ ...data, pin: '****' }));
+  
+  // ========================================================================
+  // STEP 1: AUTHENTICATION
+  // ========================================================================
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
 
-    const userId = context.auth.uid;
-    const { phone, amount, network, pin, zealpoints_to_use } = data;
+  const userId = context.auth.uid;
+  const { phone, amount, network, pin, zealpoints_to_use } = data;
 
-    // ========================================================================
-    // STEP 2: INPUT VALIDATION
-    // ========================================================================
-    if (!phone || !amount || !network) {
-      throw new functions.https.HttpsError(
-        'invalid-argument',
-        'Phone, amount, and network are required'
-      );
-    }
+  // ========================================================================
+  // STEP 2: INPUT VALIDATION
+  // ========================================================================
+  if (!phone || !amount || !network) {
+    throw new HttpsError(
+      'invalid-argument',
+      'Phone, amount, and network are required'
+    );
+  }
 
-    if (amount < 10 || amount > 50000) {
-      throw new functions.https.HttpsError(
-        'invalid-argument',
-        'Amount must be between ₦10 and ₦50,000'
-      );
-    }
+  if (amount < 10 || amount > 50000) {
+    throw new HttpsError(
+      'invalid-argument',
+      'Amount must be between ₦10 and ₦50,000'
+    );
+  }
 
-    // Validate phone number
-    const phoneValidation = validatePhoneNumber(phone);
-    if (!phoneValidation.isValid) {
-      throw new functions.https.HttpsError(
-        'invalid-argument',
-        phoneValidation.error || 'Invalid phone number'
-      );
-    }
+  // Validate phone number
+  const phoneValidation = validatePhoneNumber(phone);
+  if (!phoneValidation.isValid) {
+    throw new HttpsError(
+      'invalid-argument',
+      phoneValidation.error || 'Invalid phone number'
+    );
+  }
 
     const formattedPhone = phoneValidation.formatted!;
 
@@ -206,7 +208,7 @@ export const purchaseAirtime = functions.https.onCall(
     // Also get enum for metadata
     const networkEnum = mapNetworkToEnum(network);
     if (!networkEnum) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         `Invalid network: ${network}`
       );
@@ -218,7 +220,7 @@ export const purchaseAirtime = functions.https.onCall(
     // STEP 3: PIN VERIFICATION
     // ========================================================================
     if (!pin) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'PIN is required for bill payment transactions'
       );
@@ -230,7 +232,7 @@ export const purchaseAirtime = functions.https.onCall(
     if (pinData) {
       // User has new hashed PIN - use secure verification
       if (isPINLocked(pinData)) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           'PIN is locked due to too many failed attempts. Please try again later.'
         );
@@ -244,7 +246,7 @@ export const purchaseAirtime = functions.https.onCall(
           pinData.pin_failed_attempts
         );
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'permission-denied',
           result.locked
             ? `Too many failed attempts. PIN locked for ${PIN_VALIDATION.LOCK_DURATION_MINUTES} minutes.`
@@ -260,21 +262,21 @@ export const purchaseAirtime = functions.https.onCall(
       const userDoc = await db.collection('users').doc(userId).get();
       
       if (!userDoc.exists) {
-        throw new functions.https.HttpsError('not-found', 'User not found');
+        throw new HttpsError('not-found', 'User not found');
       }
 
       const userData = userDoc.data()!;
       const storedPin = userData.pin || userData.transaction_pin || userData.transactionPin;
 
       if (!storedPin) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           'No PIN set. Please set up your transaction PIN first.'
         );
       }
 
       if (storedPin !== pin) {
-        throw new functions.https.HttpsError('permission-denied', 'Invalid PIN');
+        throw new HttpsError('permission-denied', 'Invalid PIN');
       }
       
       console.log('✅ Legacy PIN verified');
@@ -295,7 +297,7 @@ export const purchaseAirtime = functions.https.onCall(
 
       if (zealpoints_to_use && zealpoints_to_use > 0) {
         if (!zealPointSettings.system_enabled || !zealPointSettings.allow_redemption) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             'ZealPoint redemption is currently disabled'
           );
@@ -303,14 +305,14 @@ export const purchaseAirtime = functions.https.onCall(
 
         const userBalance = await getUserBalance(db, userId);
         if (!userBalance || userBalance.balance < zealpoints_to_use) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             `Insufficient ZealPoints. Available: ${userBalance?.balance || 0}`
           );
         }
 
         if (zealpoints_to_use < zealPointSettings.min_redemption_points) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'invalid-argument',
             `Minimum ${zealPointSettings.min_redemption_points} points required`
           );
@@ -345,7 +347,7 @@ export const purchaseAirtime = functions.https.onCall(
       // ========================================================================
       const balanceCheck = await hasSufficientBalance(userId, profit.total_charged);
       if (!balanceCheck.sufficient) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           `Insufficient balance. Required: ₦${profit.total_charged}, Available: ₦${balanceCheck.current_balance}`
         );
@@ -427,7 +429,7 @@ export const purchaseAirtime = functions.https.onCall(
           error_message: debitResult.error,
         });
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           debitResult.error || 'Failed to debit wallet'
         );
@@ -577,7 +579,7 @@ export const purchaseAirtime = functions.https.onCall(
             console.log(`💎 Refunded ${zealPointsUsed} ZealPoints`);
           }
 
-          throw new functions.https.HttpsError('internal', `Transaction failed: ${errorMsg}`);
+          throw new HttpsError('internal', `Transaction failed: ${errorMsg}`);
         }
 
         // CASE 3: Processing Status (processing-api, queued-api)
@@ -720,7 +722,7 @@ export const purchaseAirtime = functions.https.onCall(
           console.log(`💎 Refunded ${zealPointsUsed} ZealPoints`);
         }
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           'Transaction failed. Your wallet has been refunded.'
         );
@@ -743,11 +745,11 @@ export const purchaseAirtime = functions.https.onCall(
         }
       }
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Transaction failed. Please try again or contact support.'
       );

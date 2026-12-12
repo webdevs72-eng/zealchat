@@ -17,8 +17,8 @@
  * - Returns success:true for COMPLETED/PROCESSING/UNKNOWN (navigation fix)
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   verifyCustomer,
   purchaseCableTV as purchaseCableTVVTU,
@@ -75,8 +75,10 @@ interface PurchaseCableTVResponse {
 // MAIN FUNCTION
 // ============================================================================
 
-export const purchaseCableTV = functions.https.onCall(
-  async (data: PurchaseCableTVRequest, context): Promise<PurchaseCableTVResponse> => {
+export const purchaseCableTV = async (
+  data: PurchaseCableTVRequest,
+  context: CallableContext
+): Promise<PurchaseCableTVResponse> => {
     const requestId = `cable-tv-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     
     console.log('═══════════════════════════════════════════════════════════');
@@ -85,7 +87,7 @@ export const purchaseCableTV = functions.https.onCall(
 
     // Verify authentication
     if (!context.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'User must be authenticated');
+      throw new HttpsError('unauthenticated', 'User must be authenticated');
     }
 
     const userId = context.auth.uid;
@@ -101,14 +103,14 @@ export const purchaseCableTV = functions.https.onCall(
 
     // Validate required fields
     if (!smartcard_number || !service_id || !variation_code || !amount || !pin) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Smartcard number, service_id, variation_code, amount, and PIN are required'
       );
     }
 
     if (amount <= 0) {
-      throw new functions.https.HttpsError('invalid-argument', 'Amount must be greater than zero');
+      throw new HttpsError('invalid-argument', 'Amount must be greater than zero');
     }
 
     console.log(`📺 User: ${userId}`);
@@ -135,7 +137,7 @@ export const purchaseCableTV = functions.https.onCall(
       if (pinData) {
         // User has new hashed PIN - use secure verification
         if (isPINLocked(pinData)) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             'PIN is locked due to too many failed attempts. Please try again later.'
           );
@@ -149,7 +151,7 @@ export const purchaseCableTV = functions.https.onCall(
             pinData.pin_failed_attempts
           );
 
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'permission-denied',
             result.locked
               ? `Too many failed attempts. PIN locked for ${PIN_VALIDATION.LOCK_DURATION_MINUTES} minutes.`
@@ -165,21 +167,21 @@ export const purchaseCableTV = functions.https.onCall(
         const userDoc = await db.collection('users').doc(userId).get();
         
         if (!userDoc.exists) {
-          throw new functions.https.HttpsError('not-found', 'User not found');
+          throw new HttpsError('not-found', 'User not found');
         }
 
         const userData = userDoc.data()!;
         const storedPin = userData.pin || userData.transaction_pin || userData.transactionPin;
 
         if (!storedPin) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             'No PIN set. Please set up your transaction PIN first.'
           );
         }
 
         if (storedPin !== pin) {
-          throw new functions.https.HttpsError('permission-denied', 'Invalid PIN');
+          throw new HttpsError('permission-denied', 'Invalid PIN');
         }
         
         console.log('✅ Legacy PIN verified');
@@ -218,7 +220,7 @@ export const purchaseCableTV = functions.https.onCall(
         }
       } catch (verifyError: any) {
         console.error('❌ Smartcard verification failed:', verifyError.message);
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'invalid-argument',
           `Smartcard verification failed: ${verifyError.message}`
         );
@@ -254,13 +256,13 @@ export const purchaseCableTV = functions.https.onCall(
       const walletDoc = await db.collection('wallet_balances').doc(userId).get();
       
       if (!walletDoc.exists) {
-        throw new functions.https.HttpsError('failed-precondition', 'Wallet not found');
+        throw new HttpsError('failed-precondition', 'Wallet not found');
       }
 
       const currentBalance = walletDoc.data()!.balance || 0;
       
       if (currentBalance < totalCharged) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           `Insufficient balance. Required: ₦${totalCharged}, Available: ₦${currentBalance}`
         );
@@ -458,7 +460,7 @@ export const purchaseCableTV = functions.https.onCall(
             type: 'cable_tv_failed',
           });
 
-          throw new functions.https.HttpsError('internal', `Cable TV purchase failed: ${errorMessage}`);
+          throw new HttpsError('internal', `Cable TV purchase failed: ${errorMessage}`);
         }
 
         // ⏳ PROCESSING STATUS - Return success, await webhook
@@ -588,7 +590,7 @@ export const purchaseCableTV = functions.https.onCall(
 
         console.log('✅ Wallet refunded');
 
-        throw new functions.https.HttpsError('internal', `Cable TV purchase failed: ${vtuError.message}`);
+        throw new HttpsError('internal', `Cable TV purchase failed: ${vtuError.message}`);
       }
 
     } catch (error: any) {
@@ -633,11 +635,11 @@ export const purchaseCableTV = functions.https.onCall(
         });
       }
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError('internal', `Cable TV purchase failed: ${error.message}`);
+      throw new HttpsError('internal', `Cable TV purchase failed: ${error.message}`);
     }
   }
 );
@@ -706,3 +708,4 @@ async function sendUserNotification(
 export default {
   purchaseCableTV,
 };
+

@@ -15,8 +15,8 @@
  * - Automatic refunds on failure
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   PurchaseElectricityCallableRequest,
   BillCategory,
@@ -137,15 +137,17 @@ async function sendUserNotification(
 /**
  * Purchase electricity using VTU.ng API
  */
-export const purchaseElectricity = functions.https.onCall(
-  async (data: PurchaseElectricityCallableRequest, context) => {
+export const purchaseElectricity = async (
+  data: PurchaseElectricityCallableRequest,
+  context: CallableContext
+) => {
     console.log('🎯 purchaseElectricity called:', JSON.stringify({ ...data, pin: '****' }));
     
     // ========================================================================
     // STEP 1: AUTHENTICATION
     // ========================================================================
     if (!context.auth) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'User must be authenticated'
       );
@@ -170,21 +172,21 @@ export const purchaseElectricity = functions.https.onCall(
     // STEP 2: INPUT VALIDATION
     // ========================================================================
     if (!meter_number || !service_id || !meter_type || !amount) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Meter number, service_id, meter_type, and amount are required'
       );
     }
 
     if (!customer_name) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Customer name is required. Please validate meter first.'
       );
     }
 
     if (amount <= 0) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Amount must be greater than zero'
       );
@@ -193,7 +195,7 @@ export const purchaseElectricity = functions.https.onCall(
     // Validate meter number
     const meterValidation = validateMeterNumber(meter_number);
     if (!meterValidation.isValid) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         meterValidation.error || 'Invalid meter number'
       );
@@ -204,7 +206,7 @@ export const purchaseElectricity = functions.https.onCall(
     if (phone) {
       const phoneValidation = validatePhoneNumber(phone);
       if (!phoneValidation.isValid) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'invalid-argument',
           `Invalid phone number: ${phoneValidation.error}`
         );
@@ -221,7 +223,7 @@ export const purchaseElectricity = functions.https.onCall(
     // STEP 3: PIN VERIFICATION
     // ========================================================================
     if (!pin) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'PIN is required for bill payment transactions'
       );
@@ -233,7 +235,7 @@ export const purchaseElectricity = functions.https.onCall(
     if (pinData) {
       // User has new hashed PIN - use secure verification
       if (isPINLocked(pinData)) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           'PIN is locked due to too many failed attempts. Please try again later.'
         );
@@ -247,7 +249,7 @@ export const purchaseElectricity = functions.https.onCall(
           pinData.pin_failed_attempts
         );
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'permission-denied',
           result.locked
             ? `Too many failed attempts. PIN locked for ${PIN_VALIDATION.LOCK_DURATION_MINUTES} minutes.`
@@ -263,21 +265,21 @@ export const purchaseElectricity = functions.https.onCall(
       const userDoc = await db.collection('users').doc(userId).get();
       
       if (!userDoc.exists) {
-        throw new functions.https.HttpsError('not-found', 'User not found');
+        throw new HttpsError('not-found', 'User not found');
       }
 
       const userData = userDoc.data()!;
       const storedPin = userData.pin || userData.transaction_pin || userData.transactionPin;
 
       if (!storedPin) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           'No PIN set. Please set up your transaction PIN first.'
         );
       }
 
       if (storedPin !== pin) {
-        throw new functions.https.HttpsError('permission-denied', 'Invalid PIN');
+        throw new HttpsError('permission-denied', 'Invalid PIN');
       }
       
       console.log('✅ Legacy PIN verified');
@@ -317,7 +319,7 @@ export const purchaseElectricity = functions.https.onCall(
 
           // Check minimum amount
           if (minAmount && amount < minAmount) {
-            throw new functions.https.HttpsError(
+            throw new HttpsError(
               'invalid-argument',
               `Amount below minimum (₦${minAmount})`
             );
@@ -325,7 +327,7 @@ export const purchaseElectricity = functions.https.onCall(
 
           // Check maximum amount
           if (maxAmount && amount > maxAmount) {
-            throw new functions.https.HttpsError(
+            throw new HttpsError(
               'invalid-argument',
               `Amount above maximum (₦${maxAmount})`
             );
@@ -336,7 +338,7 @@ export const purchaseElectricity = functions.https.onCall(
           if (arrears > 0) {
             console.log(`⚠️ Customer has arrears: ₦${arrears}`);
             if (amount < arrears) {
-              throw new functions.https.HttpsError(
+              throw new HttpsError(
                 'invalid-argument',
                 `Amount below customer arrears (₦${arrears}). Please pay at least ₦${arrears}`
               );
@@ -356,7 +358,7 @@ export const purchaseElectricity = functions.https.onCall(
 
       if (zealpoints_to_use && zealpoints_to_use > 0) {
         if (!zealPointSettings.system_enabled || !zealPointSettings.allow_redemption) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             'ZealPoint redemption is currently disabled'
           );
@@ -364,14 +366,14 @@ export const purchaseElectricity = functions.https.onCall(
 
         const userBalance = await getUserBalance(db, userId);
         if (!userBalance || userBalance.balance < zealpoints_to_use) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             `Insufficient ZealPoints. Available: ${userBalance?.balance || 0}`
           );
         }
 
         if (zealpoints_to_use < zealPointSettings.min_redemption_points) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'invalid-argument',
             `Minimum ${zealPointSettings.min_redemption_points} points required`
           );
@@ -406,7 +408,7 @@ export const purchaseElectricity = functions.https.onCall(
       // ========================================================================
       const balanceCheck = await hasSufficientBalance(userId, profit.total_charged);
       if (!balanceCheck.sufficient) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           `Insufficient balance. Required: ₦${profit.total_charged}, Available: ₦${balanceCheck.current_balance}`
         );
@@ -498,7 +500,7 @@ export const purchaseElectricity = functions.https.onCall(
           error_message: debitResult.error,
         });
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           debitResult.error || 'Failed to debit wallet'
         );
@@ -658,7 +660,7 @@ export const purchaseElectricity = functions.https.onCall(
             console.log(`💎 Refunded ${zealPointsUsed} ZealPoints`);
           }
 
-          throw new functions.https.HttpsError('internal', `Transaction failed: ${errorMsg}`);
+          throw new HttpsError('internal', `Transaction failed: ${errorMsg}`);
         }
 
         // CASE 3: Processing Status (processing-api, queued-api)
@@ -801,7 +803,7 @@ export const purchaseElectricity = functions.https.onCall(
           console.log(`💎 Refunded ${zealPointsUsed} ZealPoints`);
         }
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           'Transaction failed. Your wallet has been refunded.'
         );
@@ -824,11 +826,11 @@ export const purchaseElectricity = functions.https.onCall(
         }
       }
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Transaction failed. Please try again or contact support.'
       );
@@ -843,3 +845,4 @@ export const purchaseElectricity = functions.https.onCall(
 export default {
   purchaseElectricity,
 };
+

@@ -15,8 +15,8 @@
  * - Automatic refunds on failure
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import {
   PurchaseDataCallableRequest,
   PurchaseDataCallableResponse,
@@ -156,15 +156,17 @@ async function sendUserNotification(
 /**
  * Purchase data using VTU.ng API
  */
-export const purchaseData = functions.https.onCall(
-  async (data: PurchaseDataCallableRequest, context): Promise<PurchaseDataCallableResponse> => {
-    console.log('🎯 purchaseData called:', JSON.stringify({ ...data, pin: '****' }));
+export const purchaseData = async (
+  data: PurchaseDataCallableRequest,
+  context: CallableContext
+): Promise<PurchaseDataCallableResponse> => {
+  console.log('🎯 purchaseData called:', JSON.stringify({ ...data, pin: '****' }));
     
     // ========================================================================
     // STEP 1: AUTHENTICATION
     // ========================================================================
     if (!context.auth) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'User must be authenticated'
       );
@@ -177,14 +179,14 @@ export const purchaseData = functions.https.onCall(
     // STEP 2: INPUT VALIDATION
     // ========================================================================
     if (!phone || !service_id || !variation_code || !amount) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Phone, service_id, variation_code, and amount are required'
       );
     }
 
     if (amount <= 0) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'Amount must be greater than zero'
       );
@@ -193,7 +195,7 @@ export const purchaseData = functions.https.onCall(
     // Validate phone number
     const phoneValidation = validatePhoneNumber(phone);
     if (!phoneValidation.isValid) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         phoneValidation.error || 'Invalid phone number'
       );
@@ -207,7 +209,7 @@ export const purchaseData = functions.https.onCall(
     // Also get enum for metadata
     const serviceEnum = mapDataServiceToEnum(service_id);
     if (!serviceEnum) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         `Invalid service: ${service_id}`
       );
@@ -219,7 +221,7 @@ export const purchaseData = functions.https.onCall(
     // STEP 3: PIN VERIFICATION
     // ========================================================================
     if (!pin) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'invalid-argument',
         'PIN is required for bill payment transactions'
       );
@@ -231,7 +233,7 @@ export const purchaseData = functions.https.onCall(
     if (pinData) {
       // User has new hashed PIN - use secure verification
       if (isPINLocked(pinData)) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           'PIN is locked due to too many failed attempts. Please try again later.'
         );
@@ -245,7 +247,7 @@ export const purchaseData = functions.https.onCall(
           pinData.pin_failed_attempts
         );
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'permission-denied',
           result.locked
             ? `Too many failed attempts. PIN locked for ${PIN_VALIDATION.LOCK_DURATION_MINUTES} minutes.`
@@ -261,21 +263,21 @@ export const purchaseData = functions.https.onCall(
       const userDoc = await db.collection('users').doc(userId).get();
       
       if (!userDoc.exists) {
-        throw new functions.https.HttpsError('not-found', 'User not found');
+        throw new HttpsError('not-found', 'User not found');
       }
 
       const userData = userDoc.data()!;
       const storedPin = userData.pin || userData.transaction_pin || userData.transactionPin;
 
       if (!storedPin) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           'No PIN set. Please set up your transaction PIN first.'
         );
       }
 
       if (storedPin !== pin) {
-        throw new functions.https.HttpsError('permission-denied', 'Invalid PIN');
+        throw new HttpsError('permission-denied', 'Invalid PIN');
       }
       
       console.log('✅ Legacy PIN verified');
@@ -296,7 +298,7 @@ export const purchaseData = functions.https.onCall(
 
       if (zealpoints_to_use && zealpoints_to_use > 0) {
         if (!zealPointSettings.system_enabled || !zealPointSettings.allow_redemption) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             'ZealPoint redemption is currently disabled'
           );
@@ -304,14 +306,14 @@ export const purchaseData = functions.https.onCall(
 
         const userBalance = await getUserBalance(db, userId);
         if (!userBalance || userBalance.balance < zealpoints_to_use) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'failed-precondition',
             `Insufficient ZealPoints. Available: ${userBalance?.balance || 0}`
           );
         }
 
         if (zealpoints_to_use < zealPointSettings.min_redemption_points) {
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'invalid-argument',
             `Minimum ${zealPointSettings.min_redemption_points} points required`
           );
@@ -346,7 +348,7 @@ export const purchaseData = functions.https.onCall(
       // ========================================================================
       const balanceCheck = await hasSufficientBalance(userId, profit.total_charged);
       if (!balanceCheck.sufficient) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'failed-precondition',
           `Insufficient balance. Required: ₦${profit.total_charged}, Available: ₦${balanceCheck.current_balance}`
         );
@@ -431,7 +433,7 @@ export const purchaseData = functions.https.onCall(
           error_message: debitResult.error,
         });
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           debitResult.error || 'Failed to debit wallet'
         );
@@ -582,7 +584,7 @@ export const purchaseData = functions.https.onCall(
             console.log(`💎 Refunded ${zealPointsUsed} ZealPoints`);
           }
 
-          throw new functions.https.HttpsError('internal', `Transaction failed: ${errorMsg}`);
+          throw new HttpsError('internal', `Transaction failed: ${errorMsg}`);
         }
 
         // CASE 3: Processing Status (processing-api, queued-api)
@@ -724,7 +726,7 @@ export const purchaseData = functions.https.onCall(
           console.log(`💎 Refunded ${zealPointsUsed} ZealPoints`);
         }
 
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           'Transaction failed. Your wallet has been refunded.'
         );
@@ -747,11 +749,11 @@ export const purchaseData = functions.https.onCall(
         }
       }
 
-      if (error instanceof functions.https.HttpsError) {
+      if (error instanceof HttpsError) {
         throw error;
       }
 
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'internal',
         'Transaction failed. Please try again or contact support.'
       );
@@ -766,3 +768,4 @@ export const purchaseData = functions.https.onCall(
 export default {
   purchaseData,
 };
+
