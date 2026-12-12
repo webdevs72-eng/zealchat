@@ -10,13 +10,13 @@
  * Response: { success: boolean, plans: Array, cached: boolean, error?: string }
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import * as admin from 'firebase-admin';
 import { getCableTVVariations } from '../helpers/vtuNgClient';
 
 const db = admin.firestore();
 
-export const fetchCableTVPlans = functions.https.onCall(async (data, context) => {
+export const fetchCableTVPlans = async (data: any, context: CallableContext) => {
   const requestId = `fetch-cable-plans-${Date.now()}`;
   
   console.log('═══════════════════════════════════════════════════════════');
@@ -151,4 +151,4 @@ export const fetchCableTVPlans = functions.https.onCall(async (data, context) =>
       error: error.message || 'Failed to fetch cable TV plans',
     };
   }
-});
+};

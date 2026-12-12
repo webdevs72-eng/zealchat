@@ -4,7 +4,7 @@
  * Callable function that returns the user's current wallet balance
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { getWalletBalance as getBalance } from '../helpers/databaseHelpers';
 import { GetWalletBalanceCallableResponse } from '../types/stroWallet.types';
 
@@ -19,11 +19,10 @@ import { GetWalletBalanceCallableResponse } from '../types/stroWallet.types';
  * @param context - Firebase auth context
  * @returns Wallet balance or error
  */
-export const getWalletBalance = functions.https.onCall(
-  async (
-    data: any,
-    context: functions.https.CallableContext
-  ): Promise<GetWalletBalanceCallableResponse> => {
+export const getWalletBalance = async (
+  data: any,
+  context: CallableContext
+): Promise<GetWalletBalanceCallableResponse> => {
     try {
       // ========================================================================
       // STEP 1: Authentication Check
@@ -70,3 +69,4 @@ export const getWalletBalance = functions.https.onCall(
 // ============================================================================
 
 export default getWalletBalance;
+

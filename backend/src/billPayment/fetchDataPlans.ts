@@ -10,13 +10,13 @@
  * Response: { success: boolean, plans: Array, cached: boolean, error?: string }
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import * as admin from 'firebase-admin';
 import { getDataVariations } from '../helpers/vtuNgClient';
 
 const db = admin.firestore();
 
-export const fetchDataPlans = functions.https.onCall(async (data, context) => {
+export const fetchDataPlans = async (data: any, context: CallableContext) => {
   const requestId = `fetch-data-plans-${Date.now()}`;
   
   console.log('═══════════════════════════════════════════════════════════');
@@ -162,4 +162,4 @@ export const fetchDataPlans = functions.https.onCall(async (data, context) => {
       error: error.message || 'Failed to fetch data plans',
     };
   }
-});
+};
