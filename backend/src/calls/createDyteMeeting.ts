@@ -1,19 +1,19 @@
-import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import axios from "axios";
+import { CallableContext, HttpsError } from '../types/callable.types';
 
 /**
  * Creates a Dyte meeting and adds the caller as host participant.
  * Reads orgId/apiKey dynamically from Firestore app_settings/dyte.
  * Callable: createDyteMeeting({ conversationId, callType })
  */
-export const createDyteMeeting = functions.https.onCall(async (data, context) => {
+export const createDyteMeeting = async (data: any, context: CallableContext) => {
   if (!context.auth) {
-    throw new functions.https.HttpsError("unauthenticated", "Auth required");
+    throw new HttpsError("unauthenticated", "Auth required");
   }
   const { conversationId, callType } = data || {};
   if (!conversationId) {
-    throw new functions.https.HttpsError("invalid-argument", "conversationId required");
+    throw new HttpsError("invalid-argument", "conversationId required");
   }
 
   const settingsDoc = await admin.firestore().collection("app_settings").doc("dyte").get();
@@ -21,7 +21,7 @@ export const createDyteMeeting = functions.https.onCall(async (data, context) =>
   const orgId = settings.org_id;
   const apiKey = settings.api_key;
   if (!orgId || !apiKey) {
-    throw new functions.https.HttpsError("failed-precondition", "Dyte not configured");
+    throw new HttpsError("failed-precondition", "Dyte not configured");
   }
 
   const authHeader = "Basic " + Buffer.from(`${orgId}:${apiKey}`).toString("base64");
@@ -61,13 +61,13 @@ export const createDyteMeeting = functions.https.onCall(async (data, context) =>
   });
 
   return { callId: callRef.id, meetingId, authToken };
-});
+};
 
-export const addDyteParticipant = functions.https.onCall(async (data, context) => {
-  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Auth required");
+export const addDyteParticipant = async (data: any, context: CallableContext) => {
+  if (!context.auth) throw new HttpsError("unauthenticated", "Auth required");
   const { callId } = data || {};
   const callDoc = await admin.firestore().collection("calls").doc(callId).get();
-  if (!callDoc.exists) throw new functions.https.HttpsError("not-found", "Call not found");
+  if (!callDoc.exists) throw new HttpsError("not-found", "Call not found");
   const call = callDoc.data() as any;
 
   const settingsDoc = await admin.firestore().collection("app_settings").doc("dyte").get();
@@ -84,19 +84,19 @@ export const addDyteParticipant = functions.https.onCall(async (data, context) =
   const token = partRes.data?.data?.token;
   await callDoc.ref.update({ participants: admin.firestore.FieldValue.arrayUnion(context.auth.uid) });
   return { authToken: token, meetingId: call.meeting_id };
-});
+};
 
 /**
  * Sends FCM incoming-call push to callee (with data payload so it works when app closed/background).
  * Callable: sendIncomingCallNotification({ callId, calleeId })
  */
-export const sendIncomingCallNotification = functions.https.onCall(async (data, context) => {
-  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Auth required");
+export const sendIncomingCallNotification = async (data: any, context: CallableContext) => {
+  if (!context.auth) throw new HttpsError("unauthenticated", "Auth required");
   const { callId, calleeId } = data || {};
-  if (!callId || !calleeId) throw new functions.https.HttpsError("invalid-argument", "callId & calleeId required");
+  if (!callId || !calleeId) throw new HttpsError("invalid-argument", "callId & calleeId required");
 
   const callDoc = await admin.firestore().collection("calls").doc(callId).get();
-  if (!callDoc.exists) throw new functions.https.HttpsError("not-found", "Call not found");
+  if (!callDoc.exists) throw new HttpsError("not-found", "Call not found");
   const call = callDoc.data() as any;
 
   const callerDoc = await admin.firestore().collection("users").doc(call.created_by).get();
@@ -105,7 +105,7 @@ export const sendIncomingCallNotification = functions.https.onCall(async (data, 
   const calleeDoc = await admin.firestore().collection("users").doc(calleeId).get();
   const calleeData = calleeDoc.data() as any;
   const fcmToken = calleeData?.fcm_token || calleeData?.fcmToken;
-  if (!fcmToken) throw new functions.https.HttpsError("not-found", "No FCM token for callee");
+  if (!fcmToken) throw new HttpsError("not-found", "No FCM token for callee");
 
   const message: admin.messaging.Message = {
     token: fcmToken,
@@ -133,4 +133,4 @@ export const sendIncomingCallNotification = functions.https.onCall(async (data, 
 
   await admin.messaging().send(message);
   return { success: true };
-});
+};
