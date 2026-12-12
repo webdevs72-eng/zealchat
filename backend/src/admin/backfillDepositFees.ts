@@ -8,35 +8,37 @@
  * Then: backfillDepositFees()
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 
-export const backfillDepositFees = functions.https.onCall(
-  async (data, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated.'
+export const backfillDepositFees = async (
+  data: any,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
       );
     }
-
-    const userId = context.auth.uid;
-
-    try {
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
-
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
 
       console.log('🔄 Starting deposit fee backfill migration...');
 
@@ -106,28 +108,27 @@ export const backfillDepositFees = functions.https.onCall(
         await batch.commit();
       }
 
-      console.log('✅ Deposit fee backfill complete!');
-      console.log(`   Updated: ${updatedCount} transactions`);
-      console.log(`   Skipped: ${skippedCount} transactions (already have fee data)`);
+    console.log('✅ Deposit fee backfill complete!');
+    console.log(`   Updated: ${updatedCount} transactions`);
+    console.log(`   Skipped: ${skippedCount} transactions (already have fee data)`);
 
-      return {
-        success: true,
-        updated: updatedCount,
-        skipped: skippedCount,
-        message: `Successfully backfilled ${updatedCount} checkout transactions with fee data`,
-      };
-    } catch (error: any) {
-      console.error('❌ Error during backfill:', error);
+    return {
+      success: true,
+      updated: updatedCount,
+      skipped: skippedCount,
+      message: `Successfully backfilled ${updatedCount} checkout transactions with fee data`,
+    };
+  } catch (error: any) {
+    console.error('❌ Error during backfill:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to backfill deposit fees',
-        error.message
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      'Failed to backfill deposit fees',
+      error.message
+    );
   }
-);
+};

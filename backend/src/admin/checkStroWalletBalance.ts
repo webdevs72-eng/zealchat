@@ -1,74 +1,76 @@
 // Admin Cloud Function: Check StroWallet Balance
 // Check merchant wallet balance on StroWallet platform
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import axios from 'axios';
 
-export const checkStroWalletBalance = functions.https.onCall(
-  async (data, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated to check balance.'
+export const checkStroWalletBalance = async (
+  data: any,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated to check balance.'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges.'
       );
     }
 
-    const userId = context.auth.uid;
+    const adminData = adminDoc.data();
+    const permissions = adminData?.permissions || [];
 
-    try {
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
+    // Check system health permission
+    if (
+      !permissions.includes('viewSystemHealth') &&
+      adminData?.role !== 'super_admin'
+    ) {
+      throw new HttpsError(
+        'permission-denied',
+        'Insufficient permissions to check system health.'
+      );
+    }
 
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges.'
-        );
-      }
+    // Get StroWallet configuration
+    const configDoc = await admin
+      .firestore()
+      .collection('admin_settings')
+      .doc('strowallet_config')
+      .get();
 
-      const adminData = adminDoc.data();
-      const permissions = adminData?.permissions || [];
+    if (!configDoc.exists) {
+      throw new HttpsError(
+        'failed-precondition',
+        'StroWallet configuration not found.'
+      );
+    }
 
-      // Check system health permission
-      if (
-        !permissions.includes('viewSystemHealth') &&
-        adminData?.role !== 'super_admin'
-      ) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Insufficient permissions to check system health.'
-        );
-      }
+    const config = configDoc.data();
+    const publicKey = config?.public_key;
 
-      // Get StroWallet configuration
-      const configDoc = await admin
-        .firestore()
-        .collection('admin_settings')
-        .doc('strowallet_config')
-        .get();
-
-      if (!configDoc.exists) {
-        throw new functions.https.HttpsError(
-          'failed-precondition',
-          'StroWallet configuration not found.'
-        );
-      }
-
-      const config = configDoc.data();
-      const publicKey = config?.public_key;
-
-      if (!publicKey) {
-        throw new functions.https.HttpsError(
-          'failed-precondition',
-          'StroWallet public key not configured.'
-        );
-      }
+    if (!publicKey) {
+      throw new HttpsError(
+        'failed-precondition',
+        'StroWallet public key not configured.'
+      );
+    }
 
       // Call StroWallet API
       const response = await axios.get(
@@ -123,39 +125,38 @@ export const checkStroWalletBalance = functions.https.onCall(
       return {
         success: true,
         balance: balance,
-        currency: 'NGN',
-        last_checked: new Date().toISOString(),
-      };
-    } catch (error: any) {
-      console.error('Error checking StroWallet balance:', error);
+      currency: 'NGN',
+      last_checked: new Date().toISOString(),
+    };
+  } catch (error: any) {
+    console.error('Error checking StroWallet balance:', error);
 
-      // Update error status
-      try {
-        await admin
-          .firestore()
-          .collection('system_health')
-          .doc('strowallet')
-          .set(
-            {
-              last_checked: admin.firestore.FieldValue.serverTimestamp(),
-              api_online: false,
-              last_error: error.message || 'Unknown error',
-            },
-            { merge: true }
-          );
-      } catch (updateError) {
-        console.error('Error updating health status:', updateError);
-      }
-
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to check StroWallet balance',
-        error.message
-      );
+    // Update error status
+    try {
+      await admin
+        .firestore()
+        .collection('system_health')
+        .doc('strowallet')
+        .set(
+          {
+            last_checked: admin.firestore.FieldValue.serverTimestamp(),
+            api_online: false,
+            last_error: error.message || 'Unknown error',
+          },
+          { merge: true }
+        );
+    } catch (updateError) {
+      console.error('Error updating health status:', updateError);
     }
+
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    throw new HttpsError(
+      'internal',
+      'Failed to check StroWallet balance',
+      error.message
+    );
   }
-);
+};

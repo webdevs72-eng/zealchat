@@ -5,14 +5,14 @@
  * Payscribe sees when Cloud Functions make API calls
  */
 
-import * as functions from 'firebase-functions';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import axios from 'axios';
 
-export const getCloudFunctionIP = functions.https.onCall(async (data, context) => {
+export const getCloudFunctionIP = async (data: any, context: CallableContext) => {
   try {
     // Check admin auth
     if (!context.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'Must be authenticated');
+      throw new HttpsError('unauthenticated', 'Must be authenticated');
     }
 
     console.log('🔍 Detecting Cloud Function outbound IP...');
@@ -74,4 +74,4 @@ export const getCloudFunctionIP = functions.https.onCall(async (data, context) =
       fallback: 'Contact Payscribe support to whitelist Google Cloud us-central1 region IPs',
     };
   }
-});
+};

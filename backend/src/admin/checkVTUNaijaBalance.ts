@@ -5,8 +5,8 @@
  * Returns current balance and updates system_health collection
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import axios from 'axios';
 import { getVTUToken } from '../helpers/vtuNgClient';
 
@@ -21,32 +21,34 @@ interface VTUBalanceResponse {
 /**
  * Check VTU Naija wallet balance
  */
-export const checkVTUNaijaBalance = functions.https.onCall(
-  async (data, context) => {
-    // Check authentication
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'User must be authenticated'
+export const checkVTUNaijaBalance = async (
+  data: any,
+  context: CallableContext
+) => {
+  // Check authentication
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
+
+  const userId = context.auth.uid;
+
+  try {
+    // Check if user is admin
+    const adminDoc = await admin
+      .firestore()
+      .collection('admins')
+      .doc(userId)
+      .get();
+
+    if (!adminDoc.exists) {
+      throw new HttpsError(
+        'permission-denied',
+        'User does not have admin privileges'
       );
     }
-
-    const userId = context.auth.uid;
-
-    try {
-      // Check if user is admin
-      const adminDoc = await admin
-        .firestore()
-        .collection('admins')
-        .doc(userId)
-        .get();
-
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'User does not have admin privileges'
-        );
-      }
 
       console.log('📊 Checking VTU Naija balance...');
 
@@ -109,42 +111,41 @@ export const checkVTUNaijaBalance = functions.https.onCall(
       return {
         success: true,
         balance,
-        currency,
-        status: balance < 5000 ? 'low' : 'healthy',
-        threshold: 5000,
-      };
-    } catch (error: any) {
-      console.error('Error checking VTU Naija balance:', error);
+      currency,
+      status: balance < 5000 ? 'low' : 'healthy',
+      threshold: 5000,
+    };
+  } catch (error: any) {
+    console.error('Error checking VTU Naija balance:', error);
 
-      // Log error
-      await admin
-        .firestore()
-        .collection('admin_activity_logs')
-        .add({
-          admin_id: userId,
-          admin_email: context.auth?.token?.email || 'unknown',
-          action: 'check_vtu_balance_error',
-          details: {
-            error: error.message,
-            stack: error.stack,
-          },
-          timestamp: admin.firestore.Timestamp.now(),
-        })
-        .catch(() => {
-          // Silently fail if logging fails
-        });
+    // Log error
+    await admin
+      .firestore()
+      .collection('admin_activity_logs')
+      .add({
+        admin_id: userId,
+        admin_email: context.auth?.token?.email || 'unknown',
+        action: 'check_vtu_balance_error',
+        details: {
+          error: error.message,
+          stack: error.stack,
+        },
+        timestamp: admin.firestore.Timestamp.now(),
+      })
+      .catch(() => {
+        // Silently fail if logging fails
+      });
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to check VTU Naija balance',
-        error.message
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      'Failed to check VTU Naija balance',
+      error.message
+    );
   }
-);
+};
 
 export default checkVTUNaijaBalance;
