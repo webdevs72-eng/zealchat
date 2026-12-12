@@ -2,7 +2,8 @@
 class FirebaseConstants {
   // Collection names
   static const String usersCollection = 'users';
-  static const String profilesCollection = 'users'; // Using users collection for all user data
+  static const String profilesCollection =
+      'users'; // Using users collection for all user data
   static const String merchantsCollection = 'merchants';
   static const String productsCollection = 'products';
   static const String categoriesCollection = 'categories';
@@ -16,6 +17,7 @@ class FirebaseConstants {
   static const String couponsCollection = 'coupons';
   static const String participantsCollection = 'participants';
   static const String adminSettingsCollection = 'admin_settings';
+  static const String merchantFollowsCollection = 'merchant_follows';
 
   // Document references
   static const String adminSettingsDoc = 'global';

@@ -40,6 +40,8 @@ Merchant _$MerchantFromJson(Map<String, dynamic> json) => Merchant(
       : DateTime.parse(json['reviewed_at'] as String),
   reviewedBy: json['reviewed_by'] as String?,
   rejectionReason: json['rejection_reason'] as String?,
+  businessRegistration: json['business_registration'] as String?,
+  taxId: json['tax_id'] as String?,
 );
 
 Map<String, dynamic> _$MerchantToJson(Merchant instance) => <String, dynamic>{
@@ -68,4 +70,6 @@ Map<String, dynamic> _$MerchantToJson(Merchant instance) => <String, dynamic>{
   'reviewed_at': instance.reviewedAt?.toIso8601String(),
   'reviewed_by': instance.reviewedBy,
   'rejection_reason': instance.rejectionReason,
+  'business_registration': instance.businessRegistration,
+  'tax_id': instance.taxId,
 };

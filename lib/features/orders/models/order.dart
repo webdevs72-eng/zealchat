@@ -109,6 +109,8 @@ class Order {
   final DateTime? paidAt;
   @JsonKey(name: 'accepted_at')
   final DateTime? acceptedAt;
+  @JsonKey(name: 'preparing_at')
+  final DateTime? preparingAt;
   @JsonKey(name: 'shipped_at')
   final DateTime? shippedAt;
   @JsonKey(name: 'estimated_delivery_date')
@@ -127,6 +129,12 @@ class Order {
   final String? cancellationReason;
   @JsonKey(name: 'refunded_at')
   final DateTime? refundedAt;
+  @JsonKey(name: 'frozen_at')
+  final DateTime? frozenAt;
+  @JsonKey(name: 'frozen_reason')
+  final String? frozenReason;
+  @JsonKey(name: 'delivery_timeframe')
+  final String? deliveryTimeframe;
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
   @JsonKey(name: 'updated_at')
@@ -150,6 +158,7 @@ class Order {
     this.trackingNumber,
     this.paidAt,
     this.acceptedAt,
+    this.preparingAt,
     this.shippedAt,
     this.estimatedDeliveryDate,
     this.autoCompleteDate,
@@ -159,6 +168,9 @@ class Order {
     this.cancelledBy,
     this.cancellationReason,
     this.refundedAt,
+    this.frozenAt,
+    this.frozenReason,
+    this.deliveryTimeframe,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -186,15 +198,31 @@ class Order {
         trackingNumber: json['tracking_number'] as String?,
         paidAt: FirestoreTimestampConverter.toDateTime(json['paid_at']),
         acceptedAt: FirestoreTimestampConverter.toDateTime(json['accepted_at']),
+        preparingAt: FirestoreTimestampConverter.toDateTime(
+          json['preparing_at'],
+        ),
         shippedAt: FirestoreTimestampConverter.toDateTime(json['shipped_at']),
-        deliveredAt: FirestoreTimestampConverter.toDateTime(json['delivered_at']),
-        completedAt: FirestoreTimestampConverter.toDateTime(json['completed_at']),
-        cancelledAt: FirestoreTimestampConverter.toDateTime(json['cancelled_at']),
+        deliveredAt: FirestoreTimestampConverter.toDateTime(
+          json['delivered_at'],
+        ),
+        completedAt: FirestoreTimestampConverter.toDateTime(
+          json['completed_at'],
+        ),
+        cancelledAt: FirestoreTimestampConverter.toDateTime(
+          json['cancelled_at'],
+        ),
         cancelledBy: json['cancelled_by'] as String?,
         cancellationReason: json['cancellation_reason'] as String?,
         refundedAt: FirestoreTimestampConverter.toDateTime(json['refunded_at']),
-        createdAt: FirestoreTimestampConverter.toDateTimeOrNow(json['created_at']),
-        updatedAt: FirestoreTimestampConverter.toDateTimeOrNow(json['updated_at']),
+        frozenAt: FirestoreTimestampConverter.toDateTime(json['frozen_at']),
+        frozenReason: json['frozen_reason'] as String?,
+        deliveryTimeframe: json['delivery_timeframe'] as String?,
+        createdAt: FirestoreTimestampConverter.toDateTimeOrNow(
+          json['created_at'],
+        ),
+        updatedAt: FirestoreTimestampConverter.toDateTimeOrNow(
+          json['updated_at'],
+        ),
       );
     }
   }

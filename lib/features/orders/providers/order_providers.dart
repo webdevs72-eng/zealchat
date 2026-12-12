@@ -97,20 +97,20 @@ final merchantOrdersStreamProvider = StreamProvider.autoDispose<List<order_model
   }
 });
 
-/// Provider to fetch a single order by ID
-final orderByIdProvider = FutureProvider.autoDispose.family<order_model.Order?, String>((ref, orderId) async {
+/// Provider to stream a single order by ID (real-time updates)
+final orderByIdProvider = StreamProvider.autoDispose.family<order_model.Order?, String>((ref, orderId) {
   try {
-    final doc = await FirebaseFirestore.instance
+    return FirebaseFirestore.instance
         .collection('orders')
         .doc(orderId)
-        .get();
-    
-    if (!doc.exists) return null;
-    
-    return order_model.Order.fromJson({...doc.data()!, 'id': doc.id});
+        .snapshots()
+        .map((doc) {
+      if (!doc.exists) return null;
+      return order_model.Order.fromJson({...doc.data()!, 'id': doc.id});
+    });
   } catch (e) {
-    appLogger.e('Error fetching order by ID', error: e);
-    return null;
+    appLogger.e('Error streaming order by ID', error: e);
+    return Stream.value(null);
   }
 });
 
@@ -120,47 +120,16 @@ class OrderPaymentNotifier extends AsyncNotifier<order_model.Order?> {
     return null;
   }
 
-  Future<order_model.Order> placeOrderAndPay(PlaceOrderPayload payload) async {
+  void setLoading() {
     state = const AsyncValue.loading();
-    final orderRepo = ref.read(orderRepositoryProvider);
-
-    try {
-      // Create order
-      final order = await orderRepo.createOrder(
-        userId: payload.userId,
-        merchantId: payload.merchantId,
-        productId: payload.productId,
-        quantity: payload.quantity,
-        unitPrice: payload.unitPrice,
-        totalAmount: payload.totalAmount,
-        deliveryFee: payload.deliveryFee,
-        customerNotes: payload.customerNotes,
-        shippingAddressId: payload.shippingAddressId,
-        couponId: payload.couponId,
-        discountAmount: payload.discountAmount,
-      );
-
-      // Mark order as paid
-      final paidOrder = await orderRepo.updateOrderStatus(order.id, order_model.OrderStatus.paid);
-
-      // Send notifications
-      try {
-        final notificationHelper = ref.read(notificationHelperProvider);
-        // TODO: Implement order placed notification
-      } catch (e) {
-        appLogger.e('Failed to send order notifications', error: e);
-        // Don't fail the order if notifications fail
-      }
-
-      ref.invalidate(currentUserOrdersProvider);
-      ref.invalidate(currentUserOrdersStreamProvider);
-      state = AsyncData(paidOrder);
-      return paidOrder;
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack);
-      rethrow;
-    }
   }
+
+  void setIdle() {
+    state = const AsyncValue.data(null);
+  }
+
+  // ⚠️ REMOVED: placeOrderAndPay() - Orders are now created via Cloud Function (placeOrder)
+  // The checkout screen calls the Cloud Function directly for security
 
   Future<order_model.Order> retryExistingOrderPayment(order_model.Order order) async {
     state = const AsyncValue.loading();

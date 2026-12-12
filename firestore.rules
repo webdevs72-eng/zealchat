@@ -63,6 +63,22 @@ service cloud.firestore {
         allow update: if isAuthenticated() && request.auth.uid == userId; // User can mark as read
         allow delete: if isAuthenticated() && request.auth.uid == userId;
       }
+      
+      // Addresses subcollection
+      match /addresses/{addressId} {
+        // User can read their own addresses
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        // User can list their own addresses
+        allow list: if isAuthenticated() && request.auth.uid == userId;
+        // User can create their own addresses
+        allow create: if isAuthenticated() && request.auth.uid == userId;
+        // User can update their own addresses
+        allow update: if isAuthenticated() && request.auth.uid == userId;
+        // User can delete their own addresses
+        allow delete: if isAuthenticated() && request.auth.uid == userId;
+        // Admin can read all addresses
+        allow read: if isAdmin();
+      }
     }
     
     // ========== PROFILES COLLECTION ==========
@@ -149,11 +165,11 @@ service cloud.firestore {
       allow read: if isAuthenticated() && request.auth.uid == resource.data.merchant_id;
       // Admin can read all
       allow read: if isAdmin();
-      // Create: user creates order
-      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.user_id;
-      // Update: user, merchant, or admin can update
-      allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || request.auth.uid == resource.data.merchant_id || isAdmin());
-      allow delete: if isAdmin();
+      
+      // ALL WRITES BLOCKED - Only Cloud Functions can write to orders
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
       
       match /reviews/{reviewId} {
         allow read: if true;
@@ -161,6 +177,32 @@ service cloud.firestore {
         allow update: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
         allow delete: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
       }
+    }
+    
+    // ========== MERCHANT WALLETS COLLECTION ==========
+    match /merchant_wallets/{merchantId} {
+      // Merchant can read their own wallet
+      allow read: if isAuthenticated() && request.auth.uid == merchantId;
+      // Admin can read all merchant wallets
+      allow read: if isAdmin();
+      
+      // ALL WRITES BLOCKED - Only Cloud Functions can write to merchant wallets
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+    
+    // ========== MERCHANT WALLET TRANSACTIONS COLLECTION ==========
+    match /merchant_wallet_transactions/{transactionId} {
+      // Merchant can read their own transactions
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.merchant_id;
+      // Admin can read all merchant wallet transactions
+      allow read: if isAdmin();
+      
+      // ALL WRITES BLOCKED - Only Cloud Functions can write transactions
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
     
     // ========== CONVERSATIONS COLLECTION ==========
@@ -269,6 +311,18 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
     }
     
+    // ========== WISHLIST COLLECTION ==========
+    match /users/{userId}/wishlist/{itemId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow list: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() 
+        && request.auth.uid == userId
+        && request.resource.data.user_id == userId
+        && request.resource.data.product_id != null;
+      allow update: if isAuthenticated() && request.auth.uid == userId;
+      allow delete: if isAuthenticated() && request.auth.uid == userId;
+    }
+    
     // ========== WALLET COLLECTION ==========
     match /wallet/{userId} {
       allow read: if isAuthenticated() && request.auth.uid == userId;
@@ -301,6 +355,14 @@ service cloud.firestore {
     // ========== APP SETTINGS (HMS/100ms Configuration) ==========
     match /app_settings/{document} {
       // Allow cloud functions and authenticated users to read
+      allow read: if isAuthenticated();
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ========== PAYMENT API CONFIGURATION ==========
+    match /payment_api_config/{providerId} {
+      // Cloud functions need to read to process payments
       allow read: if isAuthenticated();
       // Only admins can write
       allow write: if isAdmin();
@@ -443,7 +505,9 @@ service cloud.firestore {
                         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin');
       allow update: if request.auth == null ||
                        (isAuthenticated() && (
-                         (request.auth.uid == adminId && !request.resource.data.keys().hasAll(['role', 'permissions'])) ||
+                         // Allow admins to update their own notification preferences
+                         (request.auth.uid == adminId) ||
+                         // Super admin can update everything
                          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
                        ));
       allow delete: if isAuthenticated() && 
@@ -571,6 +635,36 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
+    // ========== MERCHANT FOLLOWS COLLECTION ==========
+    match /merchant_follows/{followId} {
+      // User can read their own follows (including non-existent for checkFollowing)
+      allow read: if isAuthenticated() && 
+        (resource == null || request.auth.uid == resource.data.user_id);
+      // Merchant can read their followers
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.merchant_id;
+      // Admin can read all
+      allow read: if isAdmin();
+      
+      // User can follow a merchant (create follow document)
+      // docId format: userId_merchantId
+      allow create: if isAuthenticated() 
+        && request.auth.uid == request.resource.data.user_id;
+       // Can follow own store
+      
+      // User can unfollow (delete their follow)
+      // Check both document data and document ID pattern (userId_merchantId)
+      allow delete: if isAuthenticated() && (
+        request.auth.uid == resource.data.user_id ||
+        followId.matches('^' + request.auth.uid + '_.*')
+      );
+      
+      // Admin can delete any
+      allow delete: if isAdmin();
+      
+      // No updates allowed (only create/delete)
+      allow update: if false;
+    }
+
     // ========== ANNOUNCEMENTS SYSTEM ==========
     match /announcements/{announcementId} {
       // All authenticated users can read announcements

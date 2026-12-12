@@ -5,12 +5,12 @@
     "noUnusedLocals": true,
     "outDir": "lib",
     "sourceMap": true,
-    "strict": false,
-    "noImplicitAny": false,
+    "strict": true,
     "target": "es2017",
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": []
+    "resolveJsonModule": true,
+    "moduleResolution": "node"
   },
   "compileOnSave": true,
   "include": [

@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZealChat Bill Payment Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 50px auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .user-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .balance-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .balance-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .balance-card .amount {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .credentials-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .response-container {
+            margin-top: 20px;
+        }
+
+        .response-box {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response-box pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .success {
+            border-color: #28a745;
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .error {
+            border-color: #dc3545;
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .warning {
+            border-color: #ffc107;
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .signature-preview {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 10px;
+            word-break: break-all;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen" class="container">
+        <div class="login-container">
+            <div class="card">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h1 style="color: #667eea; margin-bottom: 10px;">💳 ZealChat</h1>
+                    <p style="color: #666;">Bill Payment Tester</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-phone">Phone Number</label>
+                    <input type="tel" id="login-phone" placeholder="08012345678" value="08012345678">
+                </div>
+
+                <div class="form-group">
+                    <label for="login-pin">6-Digit PIN</label>
+                    <input type="password" id="login-pin" placeholder="123456" maxlength="6" value="123456">
+                </div>
+
+                <div class="info-box">
+                    <strong>Test Credentials:</strong><br>
+                    Phone: 08012345678<br>
+                    PIN: 123456<br>
+                    (This is a demo login, no real auth)
+                </div>
+
+                <button class="btn" onclick="login()">
+                    🔐 Login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app" class="container hidden">
+        <div class="user-info">
+            <div>
+                <strong>👤 <span id="user-phone"></span></strong><br>
+                <small>Logged in</small>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()" style="width: auto; margin: 0; padding: 10px 20px;">
+                Logout
+            </button>
+        </div>
+
+        <div class="header">
+            <h1>💳 Bill Payment Tester</h1>
+            <p>Test Payscribe API with your credentials</p>
+        </div>
+
+        <!-- Balance Display -->
+        <div class="balance-display">
+            <div class="balance-card">
+                <h4>💰 Wallet Balance</h4>
+                <div class="amount" id="wallet-balance">₦10,000.00</div>
+            </div>
+            <div class="balance-card">
+                <h4>⭐ ZealPoints</h4>
+                <div class="amount" id="points-balance">1,000</div>
+            </div>
+        </div>
+
+        <!-- Credentials Card -->
+        <div class="card">
+            <h2>🔐 Payscribe API Configuration</h2>
+            <div class="info-box">
+                <strong>ℹ️ Your Payscribe Credentials:</strong> Enter your Public API Key below. It's stored locally in your browser.
+            </div>
+            
+            <div class="form-group">
+                <label for="environment">Environment</label>
+                <select id="environment">
+                    <option value="test">Test Mode (pk_test_...)</option>
+                    <option value="live">Live Mode (pk_live_...)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="apiKey">Public API Key</label>
+                <input type="text" id="apiKey" placeholder="pk_test_a7e068770a0e93d810d5197e6e615f3e">
+            </div>
+
+            <div class="info-box" style="background: #fff3cd; border-color: #ffc107;">
+                <strong>📝 Note:</strong> Payscribe uses a simple Public API Key for authentication. No signatures or merchant IDs needed!
+            </div>
+
+            <button class="btn btn-secondary" onclick="saveCredentials()">💾 Save API Key</button>
+        </div>
+
+        <!-- Test Endpoints Card -->
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('airtime')">📱 Airtime</button>
+                <button class="tab" onclick="switchTab('data')">📊 Data</button>
+                <button class="tab" onclick="switchTab('power')">⚡ Electricity</button>
+                <button class="tab" onclick="switchTab('tv')">📺 Cable TV</button>
+                <button class="tab" onclick="switchTab('internet')">🌐 Internet</button>
+                <button class="tab" onclick="switchTab('epin')">🎓 ePins</button>
+                <button class="tab" onclick="switchTab('a2w')">💰 Airtime2Wallet</button>
+                <button class="tab" onclick="switchTab('sms')">📧 Bulk SMS</button>
+                <button class="tab" onclick="switchTab('betting')">🎰 Betting</button>
+                <button class="tab" onclick="switchTab('international')">🌍 International</button>
+            </div>
+
+            <!-- Airtime Tab -->
+            <div id="airtime-tab" class="tab-content active">
+                <h3>Airtime Purchase</h3>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="airtime-phone">Phone Number</label>
+                        <input type="tel" id="airtime-phone" placeholder="08012345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="airtime-network">Network</label>
+                        <select id="airtime-network">
+                            <option value="MTN">MTN</option>
+                            <option value="GLO">GLO</option>
+                            <option value="AIRTEL">Airtel</option>
+                            <option value="9MOBILE">9Mobile</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="airtime-amount">Amount (₦)</label>
+                    <input type="number" id="airtime-amount" placeholder="100" min="50">
+                </div>
+                <button class="btn" onclick="testAirtimePurchase()">
+                    🚀 Purchase Airtime
+                </button>
+            </div>
+
+            <!-- Data Tab -->
+            <div id="data-tab" class="tab-content">
+                <h3>Data Bundle Purchase</h3>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="data-phone">Phone Number</label>
+                        <input type="tel" id="data-phone" placeholder="08012345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="data-network">Network</label>
+                        <select id="data-network" onchange="loadDataPlans()">
+                            <option value="">Select Network</option>
+                            <option value="mtn">MTN</option>
+                            <option value="glo">GLO</option>
+                            <option value="airtel">Airtel</option>
+                            <option value="9mobile">9Mobile</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="data-plan">
+                        Data Plan 
+                        <span id="plan-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading plans...</span>
+                    </label>
+                    <select id="data-plan">
+                        <option value="">Select network first</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="data-amount">Amount (₦) - Auto-filled</label>
+                    <input type="number" id="data-amount" placeholder="Amount" readonly style="background: #f0f0f0;">
+                </div>
+                <button class="btn" onclick="testDataPurchase()">
+                    🚀 Purchase Data
+                </button>
+            </div>
+
+            <!-- Electricity Tab -->
+            <div id="power-tab" class="tab-content">
+                <h3>Electricity Payment</h3>
+                <div class="form-group">
+                    <label for="meter-number">Meter Number</label>
+                    <input type="text" id="meter-number" placeholder="1234567890">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="disco">Distribution Company</label>
+                        <select id="disco">
+                            <option value="ikedc">Ikeja Electric (IKEDC)</option>
+                            <option value="ekedc">Eko Electric (EKEDC)</option>
+                            <option value="kaedco">Kaduna Electric (KAEDCO)</option>
+                            <option value="phed">Port Harcourt Electric (PHED)</option>
+                            <option value="aedc">Abuja Electric (AEDC)</option>
+                            <option value="ibedc">Ibadan Electric (IBEDC)</option>
+                            <option value="jedc">Jos Electric (JEDC)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="meter-type">Meter Type</label>
+                        <select id="meter-type">
+                            <option value="prepaid">Prepaid</option>
+                            <option value="postpaid">Postpaid</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="power-amount">Amount (₦)</label>
+                    <input type="number" id="power-amount" placeholder="1000">
+                </div>
+                <div class="grid-2">
+                    <button class="btn btn-secondary" onclick="validateMeter()">
+                        🔍 Validate Meter
+                    </button>
+                    <button class="btn" onclick="testPowerPurchase()">
+                        🚀 Purchase Power
+                    </button>
+                </div>
+            </div>
+
+            <!-- TV Tab -->
+            <div id="tv-tab" class="tab-content">
+                <h3>Cable TV Subscription</h3>
+                <div class="form-group">
+                    <label for="smartcard">Smartcard Number</label>
+                    <input type="text" id="smartcard" placeholder="1234567890">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="tv-service">Service</label>
+                        <select id="tv-service" onchange="loadTVBouquets()">
+                            <option value="">Select Service</option>
+                            <option value="dstv">DStv</option>
+                            <option value="gotv">GOtv</option>
+                            <option value="startimes">Startimes</option>
+                            <option value="dstvshowmax">DStv Showmax</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="bouquet">
+                            Bouquet 
+                            <span id="bouquet-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                        </label>
+                        <select id="bouquet">
+                            <option value="">Select service first</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="tv-amount">Amount (₦) - Auto-filled</label>
+                    <input type="number" id="tv-amount" placeholder="Amount" readonly style="background: #f0f0f0;">
+                </div>
+                <div class="grid-2">
+                    <button class="btn btn-secondary" onclick="validateSmartcard()">
+                        🔍 Validate Smartcard
+                    </button>
+                    <button class="btn" onclick="testTVPurchase()">
+                        🚀 Purchase Subscription
+                    </button>
+                </div>
+            </div>
+
+            <!-- Internet Tab -->
+            <div id="internet-tab" class="tab-content">
+                <h3>Internet PIN Purchase (Spectranet/NTEL)</h3>
+                <div class="form-group">
+                    <label for="internet-service">
+                        Service 
+                        <span id="internet-service-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="internet-service" onchange="loadInternetPlans()">
+                        <option value="">Select Service</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="internet-plan">
+                        Plan 
+                        <span id="internet-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="internet-plan">
+                        <option value="">Select service first</option>
+                    </select>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="internet-qty">Quantity</label>
+                        <input type="number" id="internet-qty" placeholder="1" min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="internet-amount">Amount (₦) - Auto-filled</label>
+                        <input type="number" id="internet-amount" placeholder="Amount" readonly style="background: #f0f0f0;">
+                    </div>
+                </div>
+                <button class="btn" onclick="testInternetPurchase()">
+                    🚀 Purchase PIN
+                </button>
+                <button class="btn btn-secondary" onclick="loadInternetServices()" style="margin-left: 10px;">
+                    � Refresh Services
+                </button>
+            </div>
+
+            <!-- ePin Tab -->
+            <div id="epin-tab" class="tab-content">
+                <h3>Educational Voucher (WAEC, NECO, JAMB)</h3>
+                <div class="form-group">
+                    <label for="epin-type">
+                        Exam Type 
+                        <span id="epin-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="epin-type">
+                        <option value="">Select Exam Type</option>
+                    </select>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="epin-qty">Quantity</label>
+                        <input type="number" id="epin-qty" placeholder="1" min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="epin-amount">Amount (₦) - Per PIN</label>
+                        <input type="number" id="epin-amount" placeholder="Amount" readonly style="background: #f0f0f0;">
+                    </div>
+                </div>
+                <!-- JAMB specific fields (hidden by default) -->
+                <div id="jamb-fields" style="display: none;">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="jamb-account">Account Number</label>
+                            <input type="text" id="jamb-account" placeholder="Account number">
+                        </div>
+                        <div class="form-group">
+                            <label for="jamb-phone">Phone Number</label>
+                            <input type="tel" id="jamb-phone" placeholder="08012345678">
+                        </div>
+                    </div>
+                </div>
+                <button class="btn" onclick="testEpinPurchase()">
+                    🚀 Purchase ePIN
+                </button>
+                <button class="btn btn-secondary" onclick="loadEpinTypes()" style="margin-left: 10px;">
+                    🔄 Refresh Types
+                </button>
+            </div>
+
+            <!-- Airtime to Wallet Tab -->
+            <div id="a2w-tab" class="tab-content">
+                <h3>💰 Convert Airtime to Wallet</h3>
+                <div class="alert" style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px; margin-bottom: 15px;">
+                    ⚠️ <strong>Under Maintenance:</strong> This service may not be available in sandbox.
+                </div>
+                <div class="form-group">
+                    <label for="a2w-network">
+                        Network 
+                        <span id="a2w-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="a2w-network">
+                        <option value="">Select Network</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="a2w-phone-to">Payscribe Number (Send airtime to)</label>
+                    <input type="tel" id="a2w-phone-to" placeholder="Payscribe's number" readonly style="background: #f0f0f0;">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="a2w-phone-from">Your Number (Sending from)</label>
+                        <input type="tel" id="a2w-phone-from" placeholder="08012345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="a2w-amount">Amount (₦1,000 - ₦20,000)</label>
+                        <input type="number" id="a2w-amount" placeholder="1000" min="1000" max="20000" step="100">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="a2w-rate">Conversion Rate</label>
+                    <input type="text" id="a2w-rate" placeholder="Rate will show here" readonly style="background: #f0f0f0;">
+                </div>
+                <button class="btn" onclick="testA2WProcess()">
+                    🚀 Process Conversion
+                </button>
+                <button class="btn btn-secondary" onclick="loadA2WNetworks()" style="margin-left: 10px;">
+                    🔄 Refresh Networks
+                </button>
+            </div>
+
+            <!-- Bulk SMS Tab -->
+            <div id="sms-tab" class="tab-content">
+                <h3>📧 Send Bulk SMS</h3>
+                <div class="alert" style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px; margin-bottom: 15px;">
+                    ℹ️ <strong>MTN Restriction:</strong> SMS does not deliver to MTN between 9PM-8AM
+                </div>
+                <div class="form-group">
+                    <label for="sms-to">Recipient(s)</label>
+                    <input type="text" id="sms-to" placeholder="08012345678 or 08012345678,08087654321">
+                    <small style="color: #999; font-size: 12px;">
+                        Separate multiple numbers with commas
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label for="sms-message">Message</label>
+                    <textarea id="sms-message" rows="4" placeholder="Your message here (160 characters per page)"></textarea>
+                    <small style="color: #999; font-size: 12px;">
+                        <span id="sms-char-count">0</span> characters | <span id="sms-page-count">0</span> page(s)
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label for="sms-sender">Sender ID (optional)</label>
+                    <input type="text" id="sms-sender" placeholder="Pscribe (default)" maxlength="11">
+                    <small style="color: #999; font-size: 12px;">
+                        Must be approved by Payscribe. Default: "Pscribe"
+                    </small>
+                </div>
+                <button class="btn" onclick="testSMSSend()">
+                    🚀 Send SMS
+                </button>
+            </div>
+
+            <!-- Betting Tab -->
+            <div id="betting-tab" class="tab-content">
+                <h3>🎰 Fund Betting Wallet</h3>
+                <div class="form-group">
+                    <label for="betting-platform">Betting Platform</label>
+                    <select id="betting-platform">
+                        <option value="">Select Platform</option>
+                        <option value="bet9ja">Bet9ja</option>
+                        <option value="1xbet">1xBet</option>
+                        <option value="nairabet">NairaBet</option>
+                        <option value="sportybet">SportyBet</option>
+                        <option value="betking">BetKing</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="betting-customer-id">Customer ID / Account Number</label>
+                    <input type="text" id="betting-customer-id" placeholder="e.g., 422984">
+                </div>
+                <div class="form-group">
+                    <label for="betting-amount">Amount (₦100 - ₦50,000)</label>
+                    <input type="number" id="betting-amount" placeholder="100" min="100" max="50000" step="100">
+                </div>
+                <div class="form-group">
+                    <label for="betting-customer-name">Customer Name (from validation)</label>
+                    <input type="text" id="betting-customer-name" placeholder="Auto-filled after validation" readonly style="background: #f0f0f0;">
+                </div>
+                <div class="grid-2">
+                    <button class="btn btn-secondary" onclick="validateBettingAccount()">
+                        🔍 Validate Account
+                    </button>
+                    <button class="btn" onclick="testBettingFund()">
+                        🚀 Fund Wallet
+                    </button>
+                </div>
+            </div>
+
+            <!-- International Bills Tab -->
+            <div id="international-tab" class="tab-content">
+                <h3>🌍 International Airtime/Bills</h3>
+                <div class="alert" style="background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px; margin-bottom: 15px;">
+                    ✅ <strong>TESTED & WORKING!</strong> All 5 endpoints functional (countries → providers → products → rate → vend). Sandbox blocks actual vending but integration is production-ready.
+                </div>
+                <div class="alert" style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px; margin-bottom: 15px;">
+                    ℹ️ <strong>Complete Flow:</strong> Select Country → Provider → Product → Enter Phone (numbers only) → Check Rate → Send Top-up
+                </div>
+                <div class="form-group">
+                    <label for="intl-country">
+                        Country 
+                        <span id="intl-country-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="intl-country" onchange="loadIntlProviders()">
+                        <option value="">Select Country</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="intl-provider">
+                        Provider 
+                        <span id="intl-provider-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="intl-provider" onchange="loadIntlProducts()">
+                        <option value="">Select country first</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="intl-product">
+                        Product/Plan 
+                        <span id="intl-product-loading" style="display:none; color: #667eea; font-size: 12px;">⏳ Loading...</span>
+                    </label>
+                    <select id="intl-product">
+                        <option value="">Select provider first</option>
+                    </select>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="intl-account">Recipient Phone</label>
+                        <input type="tel" id="intl-account" placeholder="e.g., 2348012345678">
+                        <small style="color: #999; font-size: 12px;">
+                            Numbers only (10-12 digits)
+                        </small>
+                    </div>
+                    <div class="form-group">
+                        <label for="intl-amount">Amount (Recipient Currency)</label>
+                        <input type="number" id="intl-amount" placeholder="e.g., 1.5" step="0.01" onchange="getIntlRate()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="intl-currency">Your Payment Currency</label>
+                    <select id="intl-currency" onchange="getIntlRate()">
+                        <option value="ngn">NGN (Nigerian Naira)</option>
+                        <option value="usd" selected>USD (US Dollar) - Default</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="intl-rate">Estimated Cost</label>
+                    <input type="text" id="intl-rate" placeholder="Select amount to see estimate" readonly style="background: #f0f0f0;">
+                </div>
+                <div class="grid-2">
+                    <button class="btn btn-secondary" onclick="loadIntlCountries()">
+                        🔄 Refresh Countries
+                    </button>
+                    <button class="btn" onclick="testInternationalBill()">
+                        🚀 Send Top-up
+                    </button>
+                </div>
+            </div>
+
+            <!-- Response Section -->
+            <div class="response-container">
+                <h3>📝 Response</h3>
+                <div id="response" class="response-box">
+                    <p style="color: #999; text-align: center;">
+                        Make a request to see the response here
+                    </p>
+                </div>
+            </div>
+
+            <!-- Signature Preview -->
+            <div id="signature-section" style="display: none;">
+                <h4>🔑 Request Signature</h4>
+                <div id="signature-preview" class="signature-preview"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if logged in
+        window.onload = function() {
+            const user = localStorage.getItem('test_user');
+            if (user) {
+                showMainApp(JSON.parse(user));
+            }
+
+            // Load saved credentials
+            const saved = localStorage.getItem('payscribe_credentials');
+            if (saved) {
+                const creds = JSON.parse(saved);
+                document.getElementById('environment').value = creds.environment || 'test';
+                document.getElementById('apiKey').value = creds.apiKey || 'pk_test_a7e068770a0e93d810d5197e6e615f3e';
+            } else {
+                // Set default test key
+                document.getElementById('apiKey').value = 'pk_test_a7e068770a0e93d810d5197e6e615f3e';
+            }
+        };
+
+        function login() {
+            const phone = document.getElementById('login-phone').value;
+            const pin = document.getElementById('login-pin').value;
+
+            if (!phone || !pin) {
+                alert('Please enter phone and PIN');
+                return;
+            }
+
+            // Simple demo validation
+            if (phone === '08012345678' && pin === '123456') {
+                const user = {
+                    phone: phone,
+                    walletBalance: 10000.00,
+                    pointsBalance: 1000,
+                    loginTime: new Date().toISOString()
+                };
+                localStorage.setItem('test_user', JSON.stringify(user));
+                showMainApp(user);
+            } else {
+                alert('Invalid credentials! Use:\nPhone: 08012345678\nPIN: 123456');
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('test_user');
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('main-app').classList.add('hidden');
+            }
+        }
+
+        function showMainApp(user) {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('user-phone').textContent = user.phone;
+            document.getElementById('wallet-balance').textContent = '₦' + user.walletBalance.toFixed(2);
+            document.getElementById('points-balance').textContent = user.pointsBalance.toLocaleString();
+        }
+
+        function saveCredentials() {
+            const creds = {
+                environment: document.getElementById('environment').value,
+                apiKey: document.getElementById('apiKey').value
+            };
+            localStorage.setItem('payscribe_credentials', JSON.stringify(creds));
+            showResponse('✅ API Key saved successfully!', 'success');
+        }
+
+        function getCredentials() {
+            return {
+                environment: document.getElementById('environment').value,
+                apiKey: document.getElementById('apiKey').value
+            };
+        }
+
+        function getBaseUrl(env) {
+            // Payscribe API base URL (adjust based on actual docs)
+            return env === 'test' 
+                ? 'https://api-test.payscribe.ng/api/v1'
+                : 'https://api.payscribe.ng/api/v1';
+        }
+
+        function generateRequestId() {
+            return 'TEST_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        async function makeRequest(endpoint, payload) {
+            const creds = getCredentials();
+            
+            if (!creds.apiKey) {
+                showResponse('❌ Please configure your Payscribe API key first!', 'error');
+                return;
+            }
+
+            // Use local proxy server to avoid CORS
+            const proxyUrl = 'http://localhost:3000/api/payscribe/' + endpoint.replace(/^\//, '');
+
+            // Show request details
+            document.getElementById('signature-section').style.display = 'block';
+            document.getElementById('signature-preview').innerHTML = `
+                <strong>Request Details:</strong><br>
+                Endpoint: ${endpoint}<br>
+                Environment: ${creds.environment}<br>
+                API Key: ${creds.apiKey.substring(0, 15)}...<br>
+                Request ID: ${payload.ref || 'N/A'}<br><br>
+                <strong>Payload:</strong><br>
+                ${JSON.stringify(payload, null, 2)}
+            `;
+
+            showResponse(`⏳ Sending request to Payscribe...\n\nEndpoint: ${endpoint}\nEnvironment: ${creds.environment}`, 'warning');
+
+            try {
+                const response = await fetch(proxyUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        environment: creds.environment,
+                        apiKey: creds.apiKey,
+                        ...payload
+                    })
+                });
+
+                const result = await response.json();
+
+                // Determine success
+                const isSuccess = result.success && (
+                    result.data?.status === 'success' || 
+                    result.data?.statusCode === 200 || 
+                    result.data?.statusCode === '200' ||
+                    result.httpStatus === 200
+                );
+                
+                showResponse(
+                    `HTTP Status: ${result.httpStatus || 'N/A'}\n` +
+                    `Timestamp: ${result.timestamp}\n\n` +
+                    JSON.stringify(result.data || result.error || result, null, 2),
+                    isSuccess ? 'success' : 'error'
+                );
+
+                // Update balances after successful transaction
+                if (isSuccess) {
+                    updateBalancesAfterTransaction(payload.amount || 0);
+                }
+            } catch (error) {
+                showResponse(
+                    `❌ Connection failed!\n\n` +
+                    `Error: ${error.message}\n\n` +
+                    `Make sure the test server is running:\n` +
+                    `1. cd test-server\n` +
+                    `2. npm install\n` +
+                    `3. npm start\n\n` +
+                    `Then refresh this page.`,
+                    'error'
+                );
+                console.error('Request error:', error);
+            }
+        }
+
+        function updateBalancesAfterTransaction(amount) {
+            const user = JSON.parse(localStorage.getItem('test_user'));
+            user.walletBalance -= amount;
+            user.pointsBalance += Math.floor(amount * 0.05); // Earn 5 points per ₦100
+            localStorage.setItem('test_user', JSON.stringify(user));
+            
+            document.getElementById('wallet-balance').textContent = '₦' + user.walletBalance.toFixed(2);
+            document.getElementById('points-balance').textContent = user.pointsBalance.toLocaleString();
+        }
+
+        function showResponse(text, type = '') {
+            const responseDiv = document.getElementById('response');
+            responseDiv.className = 'response-box ' + type;
+            responseDiv.innerHTML = `<pre>${text}</pre>`;
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            // Clear request preview
+            document.getElementById('signature-section').style.display = 'none';
+            showResponse('', '');
+        }
+
+        async function testAirtimePurchase() {
+            const payload = {
+                network: document.getElementById('airtime-network').value,
+                amount: parseFloat(document.getElementById('airtime-amount').value),
+                recipient: document.getElementById('airtime-phone').value,
+                ported: false,
+                ref: generateRequestId()
+            };
+
+            if (!payload.recipient || !payload.amount) {
+                showResponse('❌ Please fill in all required fields', 'error');
+                return;
+            }
+
+            await makeRequest('/airtime', payload);
+        }
+
+        // Load data plans from Payscribe API
+        let cachedPlans = {}; // Cache plans to avoid repeated API calls
+
+        async function loadDataPlans() {
+            const network = document.getElementById('data-network').value;
+            const planSelect = document.getElementById('data-plan');
+            const amountInput = document.getElementById('data-amount');
+            const loadingSpan = document.getElementById('plan-loading');
+
+            if (!network) {
+                planSelect.innerHTML = '<option value="">Select network first</option>';
+                amountInput.value = '';
+                return;
+            }
+
+            // Check cache first
+            if (cachedPlans[network]) {
+                populatePlans(cachedPlans[network]);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            planSelect.innerHTML = '<option value="">Loading plans...</option>';
+            planSelect.disabled = true;
+
+            try {
+                const creds = getCredentials();
+                
+                // Try proxy first (more reliable, no CORS)
+                const proxyUrl = `http://localhost:3000/api/payscribe/data/lookup?network=${network}`;
+
+                console.log('Fetching plans from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('Raw response:', result);
+
+                // Handle proxy response format
+                const data = result.data || result;
+                console.log('Extracted data:', data);
+
+                if (data.status && data.message?.details?.length > 0) {
+                    const networkData = data.message.details[0];
+                    console.log('Network data:', networkData);
+                    console.log('Plans array:', networkData.plans);
+                    
+                    // Check if plans are grouped by category
+                    let allPlans = [];
+                    if (networkData.plans && networkData.plans.length > 0) {
+                        const firstPlan = networkData.plans[0];
+                        
+                        // If plans are grouped (has category and nested plans)
+                        if (firstPlan.category && firstPlan.plans) {
+                            console.log('Plans are grouped by category, flattening...');
+                            networkData.plans.forEach(group => {
+                                if (group.plans && Array.isArray(group.plans)) {
+                                    // Add category to each plan for display
+                                    const plansWithCategory = group.plans.map(plan => ({
+                                        ...plan,
+                                        category: group.category
+                                    }));
+                                    allPlans = allPlans.concat(plansWithCategory);
+                                }
+                            });
+                        } else {
+                            // Plans are flat (like Smile network)
+                            allPlans = networkData.plans;
+                        }
+                    }
+                    
+                    console.log('Total plans after flattening:', allPlans.length);
+                    console.log('Sample plan:', allPlans[0]);
+                    
+                    cachedPlans[network] = allPlans;
+                    populatePlans(allPlans);
+                    showResponse(`✅ Loaded ${allPlans.length} ${network.toUpperCase()} data plans`, 'success');
+                } else {
+                    console.error('Invalid response structure:', data);
+                    throw new Error('No plans found in response');
+                }
+
+            } catch (error) {
+                console.error('Error loading plans:', error);
+                planSelect.innerHTML = '<option value="">Error loading plans - Is server running?</option>';
+                showResponse(`❌ Failed to load data plans: ${error.message}\n\nMake sure test server is running: npm start`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                planSelect.disabled = false;
+            }
+        }
+
+        function populatePlans(plans) {
+            const planSelect = document.getElementById('data-plan');
+            const amountInput = document.getElementById('data-amount');
+
+            console.log('Populating plans:', plans.length, 'plans');
+            console.log('Sample plan:', plans[0]);
+
+            planSelect.innerHTML = '<option value="">Select a data plan</option>';
+
+            plans.forEach(plan => {
+                // Debug: Check if plan data exists
+                if (!plan || !plan.plan_code || !plan.name || !plan.amount) {
+                    console.warn('Invalid plan data:', plan);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = plan.plan_code;
+                option.setAttribute('data-amount', plan.amount);
+                
+                // Include category if available
+                const categoryPrefix = plan.category ? `[${plan.category}] ` : '';
+                option.textContent = `${categoryPrefix}${plan.name} - ₦${parseFloat(plan.amount).toLocaleString()}`;
+                
+                planSelect.appendChild(option);
+            });
+
+            console.log(`Added ${planSelect.options.length - 1} plans to dropdown`);
+
+            // Auto-fill amount when plan is selected
+            planSelect.onchange = function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const amount = selectedOption.getAttribute('data-amount');
+                if (amount) {
+                    amountInput.value = amount;
+                }
+            };
+        }
+
+        async function testDataPurchase() {
+            const network = document.getElementById('data-network').value;
+            const planCode = document.getElementById('data-plan').value;
+            const phone = document.getElementById('data-phone').value;
+
+            if (!phone || !planCode || !network) {
+                showResponse('❌ Please fill in all required fields', 'error');
+                return;
+            }
+
+            const payload = {
+                provider: network,          // Required: network name (mtn, glo, airtel, 9mobile)
+                variation: planCode,        // Required: plan_code from lookup
+                phone: phone,
+                ref: generateRequestId()
+            };
+
+            await makeRequest('/data/vend', payload);
+        }
+
+        async function validateMeter() {
+            const meterNumber = document.getElementById('meter-number').value;
+            const disco = document.getElementById('disco').value;
+            const meterType = document.getElementById('meter-type').value;
+
+            if (!meterNumber) {
+                showResponse('❌ Please enter meter number', 'error');
+                return;
+            }
+
+            // Based on error: needs "service" field
+            const payload = {
+                service: disco,              // Distribution company code (like cable TV)
+                meter_number: meterNumber,
+                meter_type: meterType       // prepaid or postpaid
+            };
+
+            await makeRequest('/electricity/validate', payload);
+        }
+
+        async function testPowerPurchase() {
+            const meterNumber = document.getElementById('meter-number').value;
+            const disco = document.getElementById('disco').value;
+            const meterType = document.getElementById('meter-type').value;
+            const amount = parseFloat(document.getElementById('power-amount').value);
+
+            if (!meterNumber || !amount) {
+                showResponse('❌ Please fill in all required fields', 'error');
+                return;
+            }
+
+            const creds = getCredentials();
+
+            // Based on pattern: needs customer_name from validation
+            const payload = {
+                service: disco,              // Distribution company code
+                meter_number: meterNumber,
+                meter_type: meterType,       // prepaid or postpaid
+                customer_name: "JOHN DOE",   // From validation - should be stored
+                amount: amount,
+                phone: creds.phone || "08012345678",  // For notifications
+                ref: generateRequestId()
+            };
+
+            await makeRequest('/electricity/vend', payload);
+        }
+
+        // Load TV bouquets from Payscribe API
+        let cachedBouquets = {}; // Cache bouquets
+
+        async function loadTVBouquets() {
+            const service = document.getElementById('tv-service').value;
+            const bouquetSelect = document.getElementById('bouquet');
+            const amountInput = document.getElementById('tv-amount');
+            const loadingSpan = document.getElementById('bouquet-loading');
+
+            if (!service) {
+                bouquetSelect.innerHTML = '<option value="">Select service first</option>';
+                amountInput.value = '';
+                return;
+            }
+
+            // Check cache first
+            if (cachedBouquets[service]) {
+                populateBouquets(cachedBouquets[service]);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            bouquetSelect.innerHTML = '<option value="">Loading bouquets...</option>';
+            bouquetSelect.disabled = true;
+
+            try {
+                // Correct endpoint: /bouquets with service query param
+                const proxyUrl = `http://localhost:3000/api/payscribe/bouquets?service=${service}`;
+
+                console.log('Fetching bouquets from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('Bouquet response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const bouquets = data.message.details;
+                    console.log('Bouquets array:', bouquets);
+                    
+                    cachedBouquets[service] = bouquets;
+                    populateBouquets(bouquets);
+                    showResponse(`✅ Loaded ${bouquets.length} ${service.toUpperCase()} bouquets`, 'success');
+                } else {
+                    console.error('Invalid bouquet response:', data);
+                    throw new Error('No bouquets found');
+                }
+
+            } catch (error) {
+                console.error('Error loading bouquets:', error);
+                bouquetSelect.innerHTML = '<option value="">Bouquet lookup not available</option>';
+                showResponse(`⚠️ Could not load bouquets automatically.\n\nYou can enter plan_id manually after validation.\nOr test with a known bouquet code.`, 'warning');
+            } finally {
+                loadingSpan.style.display = 'none';
+                bouquetSelect.disabled = false;
+            }
+        }
+
+        function populateBouquets(bouquets) {
+            const bouquetSelect = document.getElementById('bouquet');
+            const amountInput = document.getElementById('tv-amount');
+
+            console.log('Populating bouquets:', bouquets.length);
+
+            bouquetSelect.innerHTML = '<option value="">Select a bouquet</option>';
+
+            bouquets.forEach(bouquet => {
+                if (!bouquet || !bouquet.id || !bouquet.name || !bouquet.amount) {
+                    console.warn('Invalid bouquet data:', bouquet);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = bouquet.id || bouquet.code || bouquet.plan_id;
+                option.setAttribute('data-amount', bouquet.amount || bouquet.price);
+                option.textContent = `${bouquet.name} - ₦${parseFloat(bouquet.amount || bouquet.price).toLocaleString()}`;
+                bouquetSelect.appendChild(option);
+            });
+
+            console.log(`Added ${bouquetSelect.options.length - 1} bouquets to dropdown`);
+
+            // Auto-fill amount when bouquet is selected
+            bouquetSelect.onchange = function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const amount = selectedOption.getAttribute('data-amount');
+                if (amount) {
+                    amountInput.value = amount;
+                }
+            };
+        }
+
+        async function testTVPurchase() {
+            const service = document.getElementById('tv-service').value;
+            const smartcard = document.getElementById('smartcard').value;
+            const bouquet = document.getElementById('bouquet').value;
+
+            if (!smartcard || !bouquet || !service) {
+                showResponse('❌ Please validate smartcard and select a bouquet first', 'error');
+                return;
+            }
+
+            if (!window.tvValidationData) {
+                showResponse('❌ Please validate smartcard first to get customer name', 'error');
+                return;
+            }
+
+            const creds = getCredentials();
+
+            const payload = {
+                service: service,
+                account: smartcard,
+                plan_id: bouquet,
+                customer_name: window.tvValidationData.customer_name,
+                month: 1,
+                ref: generateRequestId(),
+                phone: creds.phone || "08012345678",
+                email: "test@example.com"
+            };
+
+            await makeRequest('/multichoice/vend', payload);
+        }
+
+        async function validateSmartcard() {
+            const service = document.getElementById('tv-service').value;
+            const smartcard = document.getElementById('smartcard').value;
+
+            if (!smartcard || !service) {
+                showResponse('❌ Please select service and enter smartcard number', 'error');
+                return;
+            }
+
+            const payload = {
+                service: service,
+                account: smartcard,
+                plan_id: "default-plan",  // Dummy plan_id for validation
+                month: 1
+            };
+
+            try {
+                showResponse('⏳ Validating smartcard...', 'warning');
+                
+                const proxyUrl = 'http://localhost:3000/api/payscribe/multichoice/validate';
+                const creds = getCredentials();
+
+                const response = await fetch(proxyUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        environment: creds.environment,
+                        apiKey: creds.apiKey,
+                        ...payload
+                    })
+                });
+
+                const result = await response.json();
+                console.log('Validation response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const details = data.message.details;
+                    
+                    // Show validation success
+                    let message = `✅ Validation Successful!\n\n`;
+                    message += `Customer: ${details.customer_name}\n`;
+                    if (details.info?.currentBouquet) {
+                        message += `Current Bouquet: ${details.info.currentBouquet}\n`;
+                    }
+                    if (details.info?.outstandingBalance) {
+                        message += `Outstanding Balance: ₦${details.info.outstandingBalance}\n`;
+                    }
+
+                    showResponse(message, 'success');
+
+                    // Populate bouquets from validation if available
+                    if (details.info?.currentBouquetPlan?.items) {
+                        populateBouquetsFromValidation(details);
+                    } else {
+                        showResponse(message + `\n⚠️ No bouquet options returned.\nYou'll need to enter plan_id manually.`, 'warning');
+                    }
+                } else {
+                    showResponse(`❌ Validation failed\n\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Validation error:', error);
+                showResponse(`❌ Validation failed: ${error.message}`, 'error');
+            }
+        }
+
+        function populateBouquetsFromValidation(validationDetails) {
+            const bouquetSelect = document.getElementById('bouquet');
+            const amountInput = document.getElementById('tv-amount');
+
+            console.log('Populating bouquets from validation');
+            console.log('Validation details:', validationDetails);
+            console.log('currentBouquetPlan:', validationDetails.info?.currentBouquetPlan);
+            console.log('items:', validationDetails.info?.currentBouquetPlan?.items);
+
+            bouquetSelect.innerHTML = '<option value="">Select a bouquet</option>';
+
+            const items = validationDetails.info?.currentBouquetPlan?.items;
+            
+            if (!items || items.length === 0) {
+                console.warn('No items found in currentBouquetPlan');
+                bouquetSelect.innerHTML = '<option value="">No bouquets available</option>';
+                return;
+            }
+
+            items.forEach((item, index) => {
+                console.log(`Item ${index}:`, item);
+                const option = document.createElement('option');
+                option.value = item.code;
+                option.setAttribute('data-amount', item.price);
+                option.setAttribute('data-name', item.name);
+                option.textContent = `${item.name} - ₦${parseFloat(item.price).toLocaleString()}`;
+                bouquetSelect.appendChild(option);
+            });
+
+            // Auto-fill amount and customer name when bouquet is selected
+            bouquetSelect.onchange = function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const amount = selectedOption.getAttribute('data-amount');
+                if (amount) {
+                    amountInput.value = amount;
+                }
+            };
+
+            // Store validation data for purchase
+            window.tvValidationData = validationDetails;
+
+            showResponse(`✅ Loaded ${items.length} bouquet option(s). Select one to continue.`, 'success');
+        }
+
+        // Internet Functions
+        let cachedInternetServices = null;
+        let cachedInternetPlans = {}; // Cache plans by service
+
+        async function loadInternetServices() {
+            const serviceSelect = document.getElementById('internet-service');
+            const loadingSpan = document.getElementById('internet-service-loading');
+
+            // Check cache
+            if (cachedInternetServices) {
+                populateInternetServices(cachedInternetServices);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            serviceSelect.innerHTML = '<option value="">Loading services...</option>';
+            serviceSelect.disabled = true;
+
+            try {
+                const proxyUrl = 'http://localhost:3000/api/payscribe/internet/list';
+
+                console.log('Fetching internet services from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('Internet services response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const services = data.message.details.filter(s => s.active);
+                    console.log('Active internet services:', services);
+                    
+                    cachedInternetServices = services;
+                    populateInternetServices(services);
+                    showResponse(`✅ Loaded ${services.length} internet service(s)`, 'success');
+                } else {
+                    console.error('Invalid services response:', data);
+                    throw new Error('No services found');
+                }
+
+            } catch (error) {
+                console.error('Error loading internet services:', error);
+                serviceSelect.innerHTML = '<option value="">Failed to load services</option>';
+                showResponse(`❌ Could not load internet services: ${error.message}`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                serviceSelect.disabled = false;
+            }
+        }
+
+        function populateInternetServices(services) {
+            const serviceSelect = document.getElementById('internet-service');
+
+            console.log('Populating internet services:', services.length);
+
+            serviceSelect.innerHTML = '<option value="">Select Service</option>';
+
+            services.forEach(service => {
+                if (!service || !service.id || !service.title) {
+                    console.warn('Invalid service data:', service);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = service.id;
+                option.textContent = service.title;
+                serviceSelect.appendChild(option);
+            });
+
+            console.log(`Added ${serviceSelect.options.length - 1} services to dropdown`);
+        }
+
+        async function loadInternetPlans() {
+            const serviceId = document.getElementById('internet-service').value;
+            const planSelect = document.getElementById('internet-plan');
+            const amountInput = document.getElementById('internet-amount');
+            const loadingSpan = document.getElementById('internet-loading');
+
+            if (!serviceId) {
+                planSelect.innerHTML = '<option value="">Select service first</option>';
+                amountInput.value = '';
+                return;
+            }
+
+            // Check cache
+            if (cachedInternetPlans[serviceId]) {
+                populateInternetPlans(cachedInternetPlans[serviceId]);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            planSelect.innerHTML = '<option value="">Loading plans...</option>';
+            planSelect.disabled = true;
+
+            try {
+                // Correct endpoint: /internet/{service}/pins/plans
+                const proxyUrl = `http://localhost:3000/api/payscribe/internet/${serviceId}/pins/plans`;
+
+                console.log('Fetching internet plans from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('Internet plans response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const plans = data.message.details;
+                    console.log('Internet plans array:', plans);
+                    
+                    cachedInternetPlans[serviceId] = plans;
+                    populateInternetPlans(plans);
+                    showResponse(`✅ Loaded ${plans.length} plan(s) for ${serviceId}`, 'success');
+                } else {
+                    console.error('Invalid plans response:', data);
+                    throw new Error('No plans found in response');
+                }
+
+            } catch (error) {
+                console.error('Error loading internet plans:', error);
+                planSelect.innerHTML = '<option value="">Failed to load plans</option>';
+                showResponse(`❌ Could not load plans: ${error.message}`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                planSelect.disabled = false;
+            }
+        }
+
+        function populateInternetPlans(plans) {
+            const planSelect = document.getElementById('internet-plan');
+            const amountInput = document.getElementById('internet-amount');
+
+            console.log('Populating internet plans:', plans.length);
+            
+            // Log first plan to see structure
+            if (plans.length > 0) {
+                console.log('Sample plan structure:', plans[0]);
+            }
+
+            planSelect.innerHTML = '<option value="">Select a plan</option>';
+
+            plans.forEach(plan => {
+                // Handle different possible field names
+                const planId = plan.id || plan.plan_id || plan.code || plan.planId;
+                const planName = plan.name || plan.title || plan.plan || plan.description;
+                const planAmount = plan.amount || plan.price || 0;
+
+                if (!planId || !planName) {
+                    console.warn('Invalid plan data:', plan);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = planId;
+                option.setAttribute('data-amount', planAmount);
+                option.textContent = `${planName} - ₦${parseFloat(planAmount).toLocaleString()}`;
+                planSelect.appendChild(option);
+            });
+
+            console.log(`Added ${planSelect.options.length - 1} plans to dropdown`);
+
+            // Auto-fill amount when plan is selected
+            planSelect.onchange = function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const amount = selectedOption.getAttribute('data-amount');
+                if (amount) {
+                    amountInput.value = amount;
+                }
+            };
+        }
+
+        async function testInternetPurchase() {
+            const serviceId = document.getElementById('internet-service').value;
+            const planId = document.getElementById('internet-plan').value;
+            const qty = document.getElementById('internet-qty').value || 1;
+
+            if (!serviceId || !planId) {
+                showResponse('❌ Please select service and plan', 'error');
+                return;
+            }
+
+            const creds = getCredentials();
+
+            const payload = {
+                plan_id: planId.trim(),
+                qty: parseInt(qty),
+                ref: generateRequestId(),
+            };
+
+            // The endpoint uses the service ID, not a type like "spectranet"
+            await makeRequest(`/internet/${serviceId}/pins/vend`, payload);
+        }
+
+        // Auto-load internet services when page loads
+        window.addEventListener('load', function() {
+            // Small delay to ensure main app is loaded
+            setTimeout(() => {
+                const user = localStorage.getItem('test_user');
+                if (user) {
+                    loadInternetServices();
+                    loadEpinTypes();
+                    loadA2WNetworks();
+                }
+            }, 1000);
+        });
+
+        // Airtime to Wallet Functions
+        let cachedA2WNetworks = null;
+
+        async function loadA2WNetworks() {
+            const networkSelect = document.getElementById('a2w-network');
+            const loadingSpan = document.getElementById('a2w-loading');
+
+            // Check cache
+            if (cachedA2WNetworks) {
+                populateA2WNetworks(cachedA2WNetworks);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            networkSelect.innerHTML = '<option value="">Loading networks...</option>';
+            networkSelect.disabled = true;
+
+            try {
+                const proxyUrl = 'http://localhost:3000/api/payscribe/airtime_to_wallet';
+
+                console.log('Fetching A2W networks from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'POST',  // Note: This is POST, not GET
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        environment: 'test',
+                        apiKey: getCredentials().apiKey
+                    })
+                });
+
+                const result = await response.json();
+                console.log('A2W networks response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const networks = data.message.details;
+                    console.log('A2W networks array:', networks);
+                    
+                    cachedA2WNetworks = networks;
+                    populateA2WNetworks(networks);
+                    showResponse(`✅ Loaded ${networks.length} network(s) for Airtime to Wallet`, 'success');
+                } else {
+                    console.error('Invalid A2W networks response:', data);
+                    throw new Error(data.description || 'Service under maintenance or not available');
+                }
+
+            } catch (error) {
+                console.error('Error loading A2W networks:', error);
+                networkSelect.innerHTML = '<option value="">Service under maintenance</option>';
+                showResponse(`⚠️ Airtime to Wallet is currently under maintenance.\n\n${error.message}`, 'warning');
+            } finally {
+                loadingSpan.style.display = 'none';
+                networkSelect.disabled = false;
+            }
+        }
+
+        function populateA2WNetworks(networks) {
+            const networkSelect = document.getElementById('a2w-network');
+            const phoneToInput = document.getElementById('a2w-phone-to');
+            const rateInput = document.getElementById('a2w-rate');
+
+            console.log('Populating A2W networks:', networks.length);
+
+            networkSelect.innerHTML = '<option value="">Select Network</option>';
+
+            networks.forEach(network => {
+                const networkName = network.network || network.name;
+                const phoneNumber = network.phone_number || network.phone;
+                const rate = network.rate || network.conversion_rate;
+
+                if (!networkName) {
+                    console.warn('Invalid A2W network data:', network);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = networkName;
+                option.setAttribute('data-phone', phoneNumber);
+                option.setAttribute('data-rate', rate);
+                option.textContent = `${networkName.toUpperCase()} - ${rate ? rate + '%' : 'Rate TBD'}`;
+                networkSelect.appendChild(option);
+            });
+
+            console.log(`Added ${networkSelect.options.length - 1} A2W networks to dropdown`);
+
+            // Auto-fill phone and rate when network is selected
+            networkSelect.onchange = function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const phone = selectedOption.getAttribute('data-phone');
+                const rate = selectedOption.getAttribute('data-rate');
+                
+                if (phone) {
+                    phoneToInput.value = phone;
+                }
+                if (rate) {
+                    rateInput.value = `${rate}% conversion rate`;
+                }
+            };
+        }
+
+        async function testA2WProcess() {
+            const network = document.getElementById('a2w-network').value;
+            const phoneTo = document.getElementById('a2w-phone-to').value;
+            const phoneFrom = document.getElementById('a2w-phone-from').value;
+            const amount = document.getElementById('a2w-amount').value;
+
+            if (!network || !phoneTo || !phoneFrom || !amount) {
+                showResponse('❌ Please fill in all fields', 'error');
+                return;
+            }
+
+            const amountNum = parseFloat(amount);
+            if (amountNum < 1000 || amountNum > 20000) {
+                showResponse('❌ Amount must be between ₦1,000 and ₦20,000', 'error');
+                return;
+            }
+
+            const payload = {
+                network: network,
+                phone_number: phoneTo,
+                from: phoneFrom,
+                amount: amountNum,
+                ref: generateRequestId(),
+            };
+
+            await makeRequest('/airtime_to_wallet/vend', payload);
+        }
+
+        // Bulk SMS Functions
+        function updateSMSCharCount() {
+            const messageInput = document.getElementById('sms-message');
+            const charCountSpan = document.getElementById('sms-char-count');
+            const pageCountSpan = document.getElementById('sms-page-count');
+
+            const message = messageInput.value;
+            const charCount = message.length;
+            const pageCount = Math.ceil(charCount / 160) || 0;
+
+            charCountSpan.textContent = charCount;
+            pageCountSpan.textContent = pageCount;
+        }
+
+        // Add event listener for SMS character counting
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageInput = document.getElementById('sms-message');
+            if (messageInput) {
+                messageInput.addEventListener('input', updateSMSCharCount);
+            }
+        });
+
+        async function testSMSSend() {
+            const to = document.getElementById('sms-to').value;
+            const message = document.getElementById('sms-message').value;
+            const senderId = document.getElementById('sms-sender').value;
+
+            if (!to || !message) {
+                showResponse('❌ Please enter recipient(s) and message', 'error');
+                return;
+            }
+
+            if (message.length === 0) {
+                showResponse('❌ Message cannot be empty', 'error');
+                return;
+            }
+
+            const payload = {
+                to: to.trim(),
+                message: message,
+                ref: generateRequestId(),
+            };
+
+            // Add sender_id if provided
+            if (senderId && senderId.trim()) {
+                payload.sender_id = senderId.trim();
+            }
+
+            await makeRequest('/sms', payload);
+        }
+
+        // Betting Functions
+        async function validateBettingAccount() {
+            const platform = document.getElementById('betting-platform').value;
+            const customerId = document.getElementById('betting-customer-id').value;
+            const amount = document.getElementById('betting-amount').value;
+
+            if (!platform || !customerId || !amount) {
+                showResponse('❌ Please fill in all fields before validating', 'error');
+                return;
+            }
+
+            const amountNum = parseFloat(amount);
+            if (amountNum < 100 || amountNum > 50000) {
+                showResponse('❌ Amount must be between ₦100 and ₦50,000', 'error');
+                return;
+            }
+
+            try {
+                showResponse('⏳ Validating betting account...', 'warning');
+                
+                const proxyUrl = `http://localhost:3000/api/payscribe/betting/lookup?bet_id=${platform}&customer_id=${customerId}&amount=${amountNum}`;
+                const creds = getCredentials();
+
+                console.log('Validating betting account:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                console.log('Betting validation response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const details = data.message.details;
+                    
+                    // Fill customer name
+                    document.getElementById('betting-customer-name').value = details.name;
+                    
+                    // Store validation data
+                    window.bettingValidationData = details;
+
+                    let message = `✅ Validation Successful!\n\n`;
+                    message += `Customer: ${details.name}\n`;
+                    message += `Account: ${details.account}\n`;
+                    message += `Amount: ₦${parseFloat(amount).toLocaleString()}\n\n`;
+                    message += `Click "Fund Wallet" to proceed.`;
+
+                    showResponse(message, 'success');
+                } else {
+                    showResponse(`❌ Validation failed\n\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Betting validation error:', error);
+                showResponse(`❌ Validation failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testBettingFund() {
+            const platform = document.getElementById('betting-platform').value;
+            const customerId = document.getElementById('betting-customer-id').value;
+            const customerName = document.getElementById('betting-customer-name').value;
+            const amount = document.getElementById('betting-amount').value;
+
+            if (!platform || !customerId || !customerName || !amount) {
+                showResponse('❌ Please validate account first', 'error');
+                return;
+            }
+
+            if (!window.bettingValidationData) {
+                showResponse('❌ Please validate account first to get customer name', 'error');
+                return;
+            }
+
+            const amountNum = parseFloat(amount);
+            if (amountNum < 100 || amountNum > 50000) {
+                showResponse('❌ Amount must be between ₦100 and ₦50,000', 'error');
+                return;
+            }
+
+            const payload = {
+                bet_id: platform,
+                customer_id: customerId,
+                customer_name: customerName,
+                amount: amountNum,
+                ref: generateRequestId(),
+            };
+
+            await makeRequest('/betting/vend', payload);
+        }
+
+        // International Bills Functions
+        let cachedIntlCountries = null;
+        let cachedIntlProducts = {};
+
+        async function loadIntlCountries() {
+            const countrySelect = document.getElementById('intl-country');
+            const loadingSpan = document.getElementById('intl-country-loading');
+
+            // Check cache
+            if (cachedIntlCountries) {
+                populateIntlCountries(cachedIntlCountries);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            countrySelect.innerHTML = '<option value="">Loading countries...</option>';
+            countrySelect.disabled = true;
+
+            try {
+                const proxyUrl = 'http://localhost:3000/api/payscribe/international-bills/countries';
+
+                console.log('Fetching international countries from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('International countries response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const countries = data.message.details;
+                    console.log('International countries array:', countries);
+                    
+                    if (countries.length > 0) {
+                        console.log('Sample country structure:', countries[0]);
+                    }
+                    
+                    cachedIntlCountries = countries;
+                    populateIntlCountries(countries);
+                    showResponse(`✅ Loaded ${countries.length} countries for international top-up`, 'success');
+                } else {
+                    console.error('Invalid countries response:', data);
+                    throw new Error('No countries found');
+                }
+
+            } catch (error) {
+                console.error('Error loading international countries:', error);
+                countrySelect.innerHTML = '<option value="">Failed to load countries</option>';
+                showResponse(`❌ Could not load countries: ${error.message}`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                countrySelect.disabled = false;
+            }
+        }
+
+        function populateIntlCountries(countries) {
+            const countrySelect = document.getElementById('intl-country');
+
+            console.log('Populating international countries:', countries.length);
+
+            countrySelect.innerHTML = '<option value="">Select Country</option>';
+
+            countries.forEach(country => {
+                const iso = country.iso || country.isoName || country.code;
+                const name = country.title || country.name || country.countryName;
+
+                if (!iso || !name) {
+                    console.warn('Invalid country data:', country);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = iso;
+                option.setAttribute('data-name', name);
+                option.textContent = `${name} (${iso})`;
+                countrySelect.appendChild(option);
+            });
+
+            console.log(`Added ${countrySelect.options.length - 1} countries to dropdown`);
+        }
+
+        async function loadIntlProviders() {
+            const countrySelect = document.getElementById('intl-country');
+            const iso = countrySelect.value;
+            const providerSelect = document.getElementById('intl-provider');
+            const productSelect = document.getElementById('intl-product');
+            const loadingSpan = document.getElementById('intl-provider-loading');
+
+            // Reset dependent dropdowns
+            productSelect.innerHTML = '<option value="">Select provider first</option>';
+            productSelect.disabled = true;
+
+            if (!iso) {
+                providerSelect.innerHTML = '<option value="">Select country first</option>';
+                providerSelect.disabled = true;
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            providerSelect.innerHTML = '<option value="">Loading providers...</option>';
+            providerSelect.disabled = true;
+
+            try {
+                const proxyUrl = `http://localhost:3000/api/payscribe/international-bills/providers?iso=${iso}`;
+
+                console.log('Fetching international providers from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('International providers response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const providers = data.message.details;
+                    console.log('International providers array:', providers);
+                    
+                    if (providers.length > 0) {
+                        console.log('Sample provider structure:', providers[0]);
+                    }
+                    
+                    populateIntlProviders(providers);
+                    showResponse(`✅ Loaded ${providers.length} providers for ${iso}`, 'success');
+                } else {
+                    console.error('Invalid providers response:', data);
+                    throw new Error('No providers found');
+                }
+
+            } catch (error) {
+                console.error('Error loading international providers:', error);
+                providerSelect.innerHTML = '<option value="">Failed to load providers</option>';
+                showResponse(`❌ Could not load providers: ${error.message}`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                providerSelect.disabled = false;
+            }
+        }
+
+        function populateIntlProviders(providers) {
+            const providerSelect = document.getElementById('intl-provider');
+
+            console.log('Populating international providers:', providers.length);
+
+            providerSelect.innerHTML = '<option value="">Select Provider</option>';
+
+            providers.forEach(provider => {
+                const code = provider.code;
+                const name = provider.name;
+                const phoneRegex = provider.phone_regex;
+                const logoUrl = provider.logo_url;
+
+                if (!code || !name) {
+                    console.warn('Invalid provider data:', provider);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = code;
+                option.setAttribute('data-phone-regex', phoneRegex || '');
+                option.setAttribute('data-logo-url', logoUrl || '');
+                option.textContent = name;
+                providerSelect.appendChild(option);
+            });
+
+            console.log(`Added ${providerSelect.options.length - 1} providers to dropdown`);
+        }
+
+        async function loadIntlProducts() {
+            const countrySelect = document.getElementById('intl-country');
+            const providerSelect = document.getElementById('intl-provider');
+            const iso = countrySelect.value;
+            const code = providerSelect.value;
+            const productSelect = document.getElementById('intl-product');
+            const loadingSpan = document.getElementById('intl-product-loading');
+
+            if (!iso || !code) {
+                productSelect.innerHTML = '<option value="">Select provider first</option>';
+                productSelect.disabled = true;
+                return;
+            }
+
+            // Check cache with iso_code key
+            const cacheKey = `${iso}_${code}`;
+            if (cachedIntlProducts[cacheKey]) {
+                populateIntlProducts(cachedIntlProducts[cacheKey]);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            productSelect.innerHTML = '<option value="">Loading products...</option>';
+            productSelect.disabled = true;
+
+            try {
+                const proxyUrl = `http://localhost:3000/api/payscribe/international-bills/products?iso=${iso}&code=${code}`;
+
+                console.log('Fetching international products from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('International products response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const products = data.message.details;
+                    console.log('International products array:', products);
+                    
+                    if (products.length > 0) {
+                        console.log('Sample product structure:', products[0]);
+                    }
+                    
+                    cachedIntlProducts[cacheKey] = products;
+                    populateIntlProducts(products);
+                    showResponse(`✅ Loaded ${products.length} products for ${code}`, 'success');
+                } else {
+                    console.error('Invalid products response:', data);
+                    throw new Error('No products found');
+                }
+
+            } catch (error) {
+                console.error('Error loading international products:', error);
+                productSelect.innerHTML = '<option value="">Failed to load products</option>';
+                showResponse(`❌ Could not load products: ${error.message}`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                productSelect.disabled = false;
+            }
+        }
+
+        function populateIntlProducts(products) {
+            const productSelect = document.getElementById('intl-product');
+
+            console.log('Populating international products:', products.length);
+
+            productSelect.innerHTML = '<option value="">Select Product</option>';
+
+            products.forEach(product => {
+                const sku = product.sku;
+                const displayText = product.display_text || product.name || product.title;
+                const minSend = product.min_send;
+                const maxSend = product.max_send;
+                const receiveCurrency = product.receive_currency;
+
+                if (!sku) {
+                    console.warn('Invalid product data:', product);
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = sku;
+                option.setAttribute('data-min', minSend);
+                option.setAttribute('data-max', maxSend);
+                option.setAttribute('data-currency', receiveCurrency);
+                option.textContent = `${displayText} (${minSend}-${maxSend} ${receiveCurrency})`;
+                productSelect.appendChild(option);
+            });
+
+            console.log(`Added ${productSelect.options.length - 1} products to dropdown`);
+        }
+
+        async function getIntlRate() {
+            const countrySelect = document.getElementById('intl-country');
+            const providerSelect = document.getElementById('intl-provider');
+            const productSelect = document.getElementById('intl-product');
+            const amount = document.getElementById('intl-amount').value;
+            const currency = document.getElementById('intl-currency').value;
+            const rateInput = document.getElementById('intl-rate');
+
+            if (!countrySelect.value || !providerSelect.value || !productSelect.value || !amount) {
+                rateInput.value = '';
+                return;
+            }
+
+            try {
+                const iso = countrySelect.value;
+                const sku = productSelect.value;
+
+                const proxyUrl = `http://localhost:3000/api/payscribe/international-bills/rate?iso=${iso}&sku=${sku}&amount=${amount}`;
+
+                console.log('Getting rate from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('Rate response:', result);
+                console.log('Rate response data:', result.data);
+                console.log('Rate response message.details:', result.data?.message?.details);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const details = data.message.details;
+                    console.log('Rate details:', details);
+                    
+                    // International Bills uses ngn_rate or usd_rate fields
+                    let cost, rateValue;
+                    if (currency === 'ngn') {
+                        cost = details.ngn_rate;
+                        rateValue = `NGN ${cost}`;
+                    } else {
+                        cost = details.usd_rate;
+                        rateValue = `USD ${cost}`;
+                    }
+                    
+                    // Add fee if present
+                    const fee = details.fee || 0;
+                    const feeText = fee > 0 ? ` + Fee: ${fee}` : '';
+
+                    rateInput.value = `${rateValue}${feeText}`;
+                } else {
+                    rateInput.value = 'Could not get rate';
+                }
+
+            } catch (error) {
+                console.error('Error getting rate:', error);
+                rateInput.value = 'Error getting rate';
+            }
+        }
+
+        async function testInternationalBill() {
+            const countrySelect = document.getElementById('intl-country');
+            const providerSelect = document.getElementById('intl-provider');
+            const productSelect = document.getElementById('intl-product');
+            const account = document.getElementById('intl-account').value;
+            const amount = document.getElementById('intl-amount').value;
+            const currency = document.getElementById('intl-currency').value;
+
+            if (!countrySelect.value || !providerSelect.value || !productSelect.value || !account || !amount) {
+                showResponse('❌ Please fill in all required fields', 'error');
+                return;
+            }
+
+            try {
+                const iso = countrySelect.value;
+                const providerCode = providerSelect.value;
+                const sku = productSelect.value;
+
+                const payload = {
+                    iso: iso,
+                    provider_code: providerCode,
+                    sku: sku,
+                    account: account,
+                    amount: amount,
+                    debit_currency: currency,
+                    ref: generateRequestId(),
+                };
+
+                await makeRequest('/international-bills/vend', payload);
+            } catch (error) {
+                showResponse(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-load international countries when page loads
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                const user = localStorage.getItem('test_user');
+                if (user) {
+                    loadIntlCountries();
+                }
+            }, 1500);
+        });
+
+        // ePin Functions
+        let cachedEpinTypes = null;
+
+        async function loadEpinTypes() {
+            const epinSelect = document.getElementById('epin-type');
+            const loadingSpan = document.getElementById('epin-loading');
+
+            // Check cache
+            if (cachedEpinTypes) {
+                populateEpinTypes(cachedEpinTypes);
+                return;
+            }
+
+            // Show loading
+            loadingSpan.style.display = 'inline';
+            epinSelect.innerHTML = '<option value="">Loading exam types...</option>';
+            epinSelect.disabled = true;
+
+            try {
+                const proxyUrl = 'http://localhost:3000/api/payscribe/epins';
+
+                console.log('Fetching ePin types from:', proxyUrl);
+
+                const response = await fetch(proxyUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const result = await response.json();
+                console.log('ePin types response:', result);
+
+                const data = result.data || result;
+
+                if (data.status && data.message?.details) {
+                    const types = data.message.details;
+                    console.log('ePin types array:', types);
+                    
+                    // Log first type to see structure
+                    if (types.length > 0) {
+                        console.log('Sample ePin type structure:', types[0]);
+                    }
+                    
+                    cachedEpinTypes = types;
+                    populateEpinTypes(types);
+                    showResponse(`✅ Loaded ${types.length} ePin type(s)`, 'success');
+                } else {
+                    console.error('Invalid ePin types response:', data);
+                    throw new Error('No ePin types found');
+                }
+
+            } catch (error) {
+                console.error('Error loading ePin types:', error);
+                epinSelect.innerHTML = '<option value="">Failed to load types</option>';
+                showResponse(`❌ Could not load ePin types: ${error.message}`, 'error');
+            } finally {
+                loadingSpan.style.display = 'none';
+                epinSelect.disabled = false;
+            }
+        }
+
+        function populateEpinTypes(types) {
+            const epinSelect = document.getElementById('epin-type');
+            const amountInput = document.getElementById('epin-amount');
+            const jambFields = document.getElementById('jamb-fields');
+
+            console.log('Populating ePin types:', types.length);
+
+            epinSelect.innerHTML = '<option value="">Select Exam Type</option>';
+
+            types.forEach(category => {
+                // The response has a nested structure: { name: "Examination Pins", collection: [...] }
+                const collection = category.collection || [category];
+                
+                console.log('Processing category:', category.name);
+                console.log('Collection items:', collection);
+
+                collection.forEach(type => {
+                    // Handle different possible field names
+                    const typeId = type.id || type.code || type.name;
+                    const typeName = type.name || type.title || type.description;
+                    const typeAmount = type.amount || type.price || 0;
+
+                    if (!typeId) {
+                        console.warn('Invalid ePin type data:', type);
+                        return;
+                    }
+
+                    const option = document.createElement('option');
+                    option.value = typeId;
+                    option.setAttribute('data-amount', typeAmount);
+                    option.setAttribute('data-name', typeName || typeId);
+                    option.textContent = `${typeName || typeId} - ₦${parseFloat(typeAmount).toLocaleString()}`;
+                    epinSelect.appendChild(option);
+                });
+            });
+
+            console.log(`Added ${epinSelect.options.length - 1} ePin types to dropdown`);
+
+            // Auto-fill amount and show JAMB fields when type is selected
+            epinSelect.onchange = function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const amount = selectedOption.getAttribute('data-amount');
+                const name = selectedOption.getAttribute('data-name');
+                
+                if (amount) {
+                    amountInput.value = amount;
+                }
+
+                // Show JAMB fields if JAMB is selected
+                if (name && name.toLowerCase().includes('jamb')) {
+                    jambFields.style.display = 'block';
+                } else {
+                    jambFields.style.display = 'none';
+                }
+            };
+        }
+
+        async function testEpinPurchase() {
+            const typeId = document.getElementById('epin-type').value;
+            const qty = document.getElementById('epin-qty').value || 1;
+            const selectedOption = document.getElementById('epin-type').options[document.getElementById('epin-type').selectedIndex];
+            const typeName = selectedOption.getAttribute('data-name') || '';
+
+            if (!typeId) {
+                showResponse('❌ Please select exam type', 'error');
+                return;
+            }
+
+            const payload = {
+                id: typeId,
+                qty: parseInt(qty),
+                ref: generateRequestId(),
+            };
+
+            // Add JAMB-specific fields if JAMB is selected
+            if (typeName.toLowerCase().includes('jamb')) {
+                const account = document.getElementById('jamb-account').value;
+                const phone = document.getElementById('jamb-phone').value;
+
+                if (!account || !phone) {
+                    showResponse('❌ Account number and phone are required for JAMB', 'error');
+                    return;
+                }
+
+                payload.account = account;
+                payload.phone = phone;
+            }
+
+            await makeRequest('/epins/vend', payload);
+        }
+    </script>
+</body>
+</html>

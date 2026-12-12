@@ -4,14 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:lottie/lottie.dart';
 import 'dart:async';
 import '../../../../core/constants/app_theme.dart';
 import '../../../../core/utils/logger.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../../products/providers/product_providers.dart';
 import '../../merchants/providers/merchant_providers.dart';
-// Wallet providers removed - no longer needed
-import '../../notifications/models/app_notification.dart';
 import '../../notifications/providers/notification_providers.dart';
 import '../models/order.dart';
 import '../providers/order_providers.dart';
@@ -148,6 +148,10 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
             const SizedBox(height: 16),
           ],
 
+        // Animated Lottie based on order status
+        _buildOrderStatusAnimation(order),
+        const SizedBox(height: 24),
+
         // Order Header
         _buildOrderHeader(order),
         const SizedBox(height: 24),
@@ -157,7 +161,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
           loading: () => const CircularProgressIndicator(),
           error: (error, stack) => const Text('Failed to load product'),
           data: (product) {
-            return _buildProductCard(product);
+            return _buildProductCard(product, order);
           },
         ),
         const SizedBox(height: 24),
@@ -235,71 +239,172 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
     );
   }
 
-  Widget _buildProductCard(dynamic product) {
+  /// Build animated Lottie based on current order status
+  Widget _buildOrderStatusAnimation(Order order) {
+    String lottieAsset;
+    
+    // Map order status to corresponding Lottie animation
+    switch (order.status) {
+      case OrderStatus.paymentPending:
+        lottieAsset = 'assets/lottie/orders/order_placed.json';
+        break;
+      case OrderStatus.paid:
+        lottieAsset = 'assets/lottie/orders/payment_confirmed.json';
+        break;
+      case OrderStatus.accepted:
+        lottieAsset = 'assets/lottie/orders/order_accepted.json';
+        break;
+      case OrderStatus.preparing:
+        lottieAsset = 'assets/lottie/orders/preparing.json';
+        break;
+      case OrderStatus.shipped:
+        lottieAsset = 'assets/lottie/orders/shipped.json';
+        break;
+      case OrderStatus.delivered:
+        lottieAsset = 'assets/lottie/orders/delivered.json';
+        break;
+      case OrderStatus.completed:
+        lottieAsset = 'assets/lottie/orders/completed.json';
+        break;
+      case OrderStatus.cancelled:
+      case OrderStatus.refunded:
+      case OrderStatus.disputed:
+        // For negative states, use a neutral animation or skip
+        lottieAsset = 'assets/lottie/orders/order_placed.json';
+        break;
+      default:
+        lottieAsset = 'assets/lottie/orders/order_placed.json';
+    }
+    
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppTheme.primaryColor.withValues(alpha: 0.05),
+            AppTheme.secondaryColor.withValues(alpha: 0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+          width: 1,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Product',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+      child: Center(
+        child: Lottie.asset(
+          lottieAsset,
+          width: 200,
+          height: 200,
+          fit: BoxFit.contain,
+          repeat: true,
+          animate: true,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProductCard(dynamic product, Order order) {
+    return GestureDetector(
+      onTap: () {
+        // Navigate to product details screen
+        context.push('/product/${product.id}');
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (product.images.isNotEmpty)
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    image: DecorationImage(
-                      image: NetworkImage(product.images.first),
-                      fit: BoxFit.cover,
-                    ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Product',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
                   ),
                 ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      product.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      NumberFormat.currency(
-                        symbol: '₦',
-                        decimalDigits: 2,
-                      ).format(product.price),
-                      style: const TextStyle(
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.bold,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.info_outline, size: 14, color: Colors.blue),
+                      const SizedBox(width: 4),
+                      Text(
+                        'View Details',
+                        style: TextStyle(
+                          color: Colors.blue[700],
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (product.images.isNotEmpty)
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      image: DecorationImage(
+                        image: NetworkImage(product.images.first),
+                        fit: BoxFit.cover,
                       ),
                     ),
-                  ],
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('Quantity: ${order.quantity}'),
+                      const SizedBox(height: 4),
+                      Text(
+                        NumberFormat.currency(
+                          symbol: '₦',
+                          decimalDigits: 2,
+                        ).format(product.price),
+                        style: const TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1135,55 +1240,31 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
     WidgetRef ref,
     Order order,
   ) async {
+    // Set loading state to disable button (prevent double-click)
+    ref.read(orderPaymentNotifierProvider.notifier).setLoading();
+    
     try {
-      // Step 1: Mark as delivered
-      await ref.read(orderRepositoryProvider).updateOrderStatus(
-            order.id,
-            OrderStatus.delivered,
-          );
+      print('📦 [CUSTOMER] Confirming delivery for order ${order.id}...');
       
-      // Step 2: Release escrow funds to merchant (removed - StroWallet handles this)
-      // await ref.read(orderPaymentNotifierProvider.notifier).releaseEscrow(order);
+      // Call Cloud Function to handle delivery confirmation
+      // This will: update order status, credit merchant wallet, send FCM notifications
+      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
+      final callable = functions.httpsCallable('confirmDelivery');
       
-      // Step 3: Mark as completed so customer can leave a review
-      await ref.read(orderRepositoryProvider).updateOrderStatus(
-            order.id,
-            OrderStatus.completed,
-          );
-
-      // Step 4: Send notifications to both parties
-      try {
-        final notificationHelper = ref.read(notificationHelperProvider);
-        final productAsync = await ref.read(productByIdProvider(order.productId).future);
-        final productName = productAsync.name;
-        
-        // Notify customer - order complete
-        await notificationHelper.notifyEscrowReleased(order, productName);
-        
-        // Notify merchant - payment received
-        final orderRef = 'ORD-${order.id.substring(0, 8).toUpperCase()}';
-        await ref.read(notificationRepositoryProvider).createNotification(
-          userId: order.merchantId,
-          type: NotificationType.wallet,
-          title: '💰 Payment Received',
-          body: 'Customer confirmed delivery of "$productName" ($orderRef). '
-                '₦${order.totalAmount.toStringAsFixed(2)} has been credited to your merchant balance.',
-          relatedId: order.id,
-          metadata: {
-            'order_id': order.id,
-            'amount': order.totalAmount,
-            'product_name': productName,
-            'notification_type': 'payment_received',
-          },
-        );
-      } catch (e) {
-        appLogger.e('Failed to send delivery confirmation notifications', error: e);
-      }
+      print('☁️ [CUSTOMER] Calling confirmDelivery Cloud Function...');
+      final result = await callable.call({'orderId': order.id});
+      
+      print('✅ [CUSTOMER] Delivery confirmed: ${result.data}');
+      
+      // Clear loading state
+      ref.read(orderPaymentNotifierProvider.notifier).setIdle();
       
       // The stream provider auto-refreshes, but also invalidate the list providers
       if (context.mounted) {
         ref.invalidate(currentUserOrdersProvider);
         ref.invalidate(currentUserOrdersStreamProvider);
+        ref.invalidate(orderByIdProvider(order.id));
+        
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Delivery confirmed! Payment released to merchant. You can now leave a review.'),
@@ -1192,10 +1273,34 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
           ),
         );
       }
-    } catch (e) {
+    } on FirebaseFunctionsException catch (e) {
+      print('❌ [CUSTOMER] FirebaseFunctionsException: ${e.code} - ${e.message}');
+      appLogger.e('Failed to confirm delivery', error: e);
+      
+      // Clear loading state on error
+      ref.read(orderPaymentNotifierProvider.notifier).setIdle();
+      
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to confirm delivery: $e')),
+          SnackBar(
+            content: Text('Failed to confirm delivery: ${e.message ?? 'Unknown error'}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      print('❌ [CUSTOMER] Unexpected error: $e');
+      appLogger.e('Failed to confirm delivery', error: e);
+      
+      // Clear loading state on error
+      ref.read(orderPaymentNotifierProvider.notifier).setIdle();
+      
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to confirm delivery: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -1323,17 +1428,18 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
   }
 
   Widget _buildStatusTimeline(Order order) {
-    final steps = _TimelineStep.allSteps(order);
-    final currentStatusIndex = _getStatusIndex(order.status);
-
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, Colors.grey[50]!],
+        ),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.05),
+            color: Colors.grey.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1342,83 +1448,303 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Order Status',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Stepper(
-            physics: const NeverScrollableScrollPhysics(),
-            currentStep: currentStatusIndex.clamp(0, steps.length - 1),
-            controlsBuilder: (context, controls) {
-              return const SizedBox.shrink();
-            },
-            steps: steps.asMap().entries.map((entry) {
-              final index = entry.key;
-              final step = entry.value;
-              final isCompleted = currentStatusIndex >= index;
-              final isActive = currentStatusIndex == index;
-
-              return Step(
-                title: Text(
-                  step.title,
-                  style: TextStyle(
-                    fontWeight: isCompleted || isActive ? FontWeight.bold : FontWeight.normal,
-                    color: isCompleted
-                        ? Colors.green
-                        : isActive
-                            ? AppTheme.primaryColor
-                            : Colors.grey[600],
-                  ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                subtitle: step.timestamp != null
-                    ? Text(
-                        DateFormat.yMMMd().add_jm().format(step.timestamp!),
-                        style: TextStyle(
-                          color: Colors.grey[500],
-                          fontSize: 12,
-                        ),
-                      )
-                    : null,
-                content: const SizedBox.shrink(),
-                isActive: isCompleted || isActive,
-                state: isCompleted
-                    ? StepState.complete
-                    : isActive
-                        ? StepState.indexed
-                        : StepState.disabled,
-              );
-            }).toList(),
+                child: Icon(
+                  Icons.track_changes,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Order Journey',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          
+          // Timeline Steps
+          _buildTimelineItem(
+            icon: Icons.shopping_cart,
+            title: 'Order Placed',
+            timestamp: order.createdAt,
+            isCompleted: true,
+            isActive: order.status == OrderStatus.paymentPending,
+            color: Colors.blue,
+          ),
+          
+          _buildTimelineItem(
+            icon: Icons.payment,
+            title: 'Payment Confirmed',
+            timestamp: order.paidAt,
+            // Mark complete if timestamp exists OR order has progressed past this stage
+            isCompleted: order.paidAt != null || 
+                        _isStatusPastStage(order.status, OrderStatus.paid),
+            isActive: order.status == OrderStatus.paid,
+            color: Colors.green,
+          ),
+          
+          _buildTimelineItem(
+            icon: Icons.check_circle_outline,
+            title: 'Order Accepted',
+            timestamp: order.acceptedAt,
+            // Mark complete if timestamp exists OR order has progressed past this stage
+            isCompleted: order.acceptedAt != null || 
+                        _isStatusPastStage(order.status, OrderStatus.accepted),
+            isActive: order.status == OrderStatus.accepted,
+            color: Colors.indigo,
+            subtitle: order.status == OrderStatus.paid 
+              ? 'Waiting for merchant to accept'
+              : null,
+          ),
+          
+          _buildTimelineItem(
+            icon: Icons.restaurant_menu,
+            title: 'Being Prepared',
+            timestamp: order.preparingAt,
+            // Mark complete if timestamp exists OR order has progressed past this stage
+            isCompleted: order.preparingAt != null || 
+                        _isStatusPastStage(order.status, OrderStatus.preparing),
+            isActive: order.status == OrderStatus.preparing,
+            color: Colors.orange,
+            subtitle: order.status == OrderStatus.preparing 
+              ? 'Your order is being prepared'
+              : null,
+          ),
+          
+          _buildTimelineItem(
+            icon: Icons.local_shipping,
+            title: 'Shipped',
+            timestamp: order.shippedAt,
+            // Mark complete if timestamp exists OR order has progressed past this stage
+            isCompleted: order.shippedAt != null || 
+                        _isStatusPastStage(order.status, OrderStatus.shipped),
+            isActive: order.status == OrderStatus.shipped,
+            color: Colors.purple,
+            subtitle: order.shippedAt != null && order.trackingNumber != null
+              ? 'Tracking: ${order.trackingNumber}'
+              : order.status == OrderStatus.shipped
+                ? 'On the way to you'
+                : null,
+          ),
+          
+          _buildTimelineItem(
+            icon: Icons.home,
+            title: 'Delivered',
+            timestamp: order.deliveredAt,
+            isCompleted: order.deliveredAt != null || 
+                        order.status == OrderStatus.completed,
+            isActive: order.status == OrderStatus.delivered,
+            color: Colors.teal,
+            subtitle: order.status == OrderStatus.shipped
+              ? 'Please confirm once received'
+              : null,
+          ),
+          
+          _buildTimelineItem(
+            icon: Icons.verified,
+            title: 'Completed',
+            timestamp: order.completedAt,
+            isCompleted: order.completedAt != null,
+            isActive: order.status == OrderStatus.completed,
+            color: Colors.green,
+            isLast: true,
+            subtitle: order.completedAt != null
+              ? 'Thank you for your order!'
+              : null,
           ),
         ],
       ),
     );
   }
 
-  int _getStatusIndex(OrderStatus status) {
-    switch (status) {
-      case OrderStatus.paymentPending:
-        return 0;
-      case OrderStatus.paymentFailed:
-        return 0;
-      case OrderStatus.paid:
-        return 1;
-      case OrderStatus.accepted:
-        return 2;
-      case OrderStatus.preparing:
-        return 3;
-      case OrderStatus.shipped:
-        return 4;
-      case OrderStatus.delivered:
-        return 5;
-      case OrderStatus.completed:
-        return 6;
-      default:
-        return -1;
-    }
+  /// Check if current order status is past a given stage in the order lifecycle
+  bool _isStatusPastStage(OrderStatus currentStatus, OrderStatus checkStage) {
+    // Define the order progression sequence
+    const statusOrder = [
+      OrderStatus.paymentPending,
+      OrderStatus.paid,
+      OrderStatus.accepted,
+      OrderStatus.preparing,
+      OrderStatus.shipped,
+      OrderStatus.delivered,
+      OrderStatus.completed,
+    ];
+    
+    final currentIndex = statusOrder.indexOf(currentStatus);
+    final checkIndex = statusOrder.indexOf(checkStage);
+    
+    // If either status is not in the sequence, return false
+    if (currentIndex == -1 || checkIndex == -1) return false;
+    
+    // Current status is past the check stage if its index is greater
+    return currentIndex > checkIndex;
+  }
+
+  Widget _buildTimelineItem({
+    required IconData icon,
+    required String title,
+    DateTime? timestamp,
+    required bool isCompleted,
+    required bool isActive,
+    required Color color,
+    String? subtitle,
+    bool isLast = false,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Timeline indicator column
+        Column(
+          children: [
+            // Circle with icon
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: isCompleted || isActive
+                    ? color
+                    : Colors.grey[300],
+                shape: BoxShape.circle,
+                boxShadow: isCompleted || isActive
+                    ? [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Icon(
+                icon,
+                color: isCompleted || isActive ? Colors.white : Colors.grey[600],
+                size: 24,
+              ),
+            ),
+            // Connecting line
+            if (!isLast)
+              Container(
+                width: 2,
+                height: 60,
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isCompleted
+                        ? [color, color.withValues(alpha: 0.3)]
+                        : [Colors.grey[300]!, Colors.grey[300]!],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(width: 16),
+        // Content
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: isCompleted || isActive
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    fontSize: 16,
+                    color: isCompleted || isActive
+                        ? Colors.black87
+                        : Colors.grey[600],
+                  ),
+                ),
+                if (timestamp != null) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.access_time,
+                        size: 14,
+                        color: Colors.grey[600],
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        DateFormat('MMM d, y · h:mm a').format(timestamp),
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (subtitle != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: color.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+                if (isActive && timestamp == null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(color),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'In Progress',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildStatusBadge(OrderStatus status) {
@@ -1490,18 +1816,14 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
   }
 
   /// Check if order can still be cancelled
-  /// Orders can be cancelled up to 2 hours after creation unless already shipped
+  /// Orders can be cancelled up to 2 hours after creation ONLY if status is 'paid' or 'accepted'
   bool _canBeCancelled(Order order) {
     final now = DateTime.now();
     final createdAt = order.createdAt;
     final hoursSinceCreation = now.difference(createdAt).inHours;
 
-    // Cannot cancel if already shipped or delivered
-    if (order.status == OrderStatus.shipped ||
-        order.status == OrderStatus.delivered ||
-        order.status == OrderStatus.completed ||
-        order.status == OrderStatus.cancelled ||
-        order.status == OrderStatus.refunded) {
+    // Can ONLY cancel if status is 'paid' or 'accepted' (before preparing starts)
+    if (order.status != OrderStatus.paid && order.status != OrderStatus.accepted) {
       return false;
     }
 
@@ -1691,24 +2013,5 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
         );
       }
     }
-  }
-}
-
-class _TimelineStep {
-  final String title;
-  final DateTime? timestamp;
-
-  _TimelineStep({required this.title, required this.timestamp});
-
-  static List<_TimelineStep> allSteps(Order order) {
-    return [
-      _TimelineStep(title: 'Order Placed',       timestamp: order.createdAt),
-      _TimelineStep(title: 'Payment Confirmed',  timestamp: order.paidAt),
-      _TimelineStep(title: 'Accepted',           timestamp: order.acceptedAt),
-      _TimelineStep(title: 'Preparing',          timestamp: order.acceptedAt != null ? order.shippedAt ?? order.acceptedAt : null),
-      _TimelineStep(title: 'Shipped',            timestamp: order.shippedAt),
-      _TimelineStep(title: 'Delivered',          timestamp: order.deliveredAt),
-      _TimelineStep(title: 'Completed',          timestamp: order.completedAt),
-    ];
   }
 }

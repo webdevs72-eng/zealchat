@@ -1,0 +1,12 @@
+{
+  "name": "bill-payment-scripts",
+  "version": "1.0.0",
+  "description": "Utility scripts for bill payment system",
+  "scripts": {
+    "init": "ts-node initializeNewBillSystem.ts"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.1",
+    "typescript": "^5.0.0"
+  }
+}

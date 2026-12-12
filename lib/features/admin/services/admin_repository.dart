@@ -193,6 +193,11 @@ class AdminRepository {
         'approval_status': 'approved',
         'approved_at': FieldValue.serverTimestamp(),
         'approval_notes': notes,
+        // Set default values for fields required by queries
+        'rating': 0.0,
+        'total_products': 0,
+        'total_orders': 0,
+        'response_rate': 0.0,
       });
       // Logging disabled
     } catch (e) {

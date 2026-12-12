@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Payscribe Data Lookup Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        #result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 600px;
+            overflow-y: auto;
+            display: none;
+        }
+        .plans-table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+        .plans-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+        .plans-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .plans-table tr:hover {
+            background: #f8f9fa;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 Payscribe Data Plans Lookup</h1>
+        
+        <div class="form-group">
+            <label for="network">Select Network:</label>
+            <select id="network">
+                <option value="mtn">MTN</option>
+                <option value="airtel">Airtel</option>
+                <option value="glo">Glo</option>
+                <option value="9mobile">9mobile</option>
+                <option value="smile">Smile</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="category">Category (Optional):</label>
+            <select id="category">
+                <option value="">All Plans</option>
+                <option value="sme">SME</option>
+                <option value="corporate">Corporate</option>
+                <option value="gifting">Gifting</option>
+                <option value="awoof">Awoof</option>
+            </select>
+        </div>
+
+        <button onclick="lookupPlans()">🔍 Lookup Plans</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_KEY = 'pk_test_a7e068770a0e93d810d5197e6e615f3e';
+        const PROXY_URL = 'http://localhost:3000/api/payscribe';
+
+        async function lookupPlans() {
+            const network = document.getElementById('network').value;
+            const category = document.getElementById('category').value;
+            const resultDiv = document.getElementById('result');
+
+            // Build query string
+            let query = `network=${network}`;
+            if (category) {
+                query += `&category=${category}`;
+            }
+
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<div class="loading">⏳ Loading plans from Payscribe...</div>';
+
+            try {
+                // Note: For GET requests, we need to use a different approach
+                // Let's make a direct fetch since GET doesn't have CORS issues for simple requests
+                const url = `https://sandbox.payscribe.ng/api/v1/data/lookup?${query}`;
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_KEY}`,
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.status && data.message?.details?.length > 0) {
+                    displayPlans(data);
+                } else {
+                    resultDiv.innerHTML = `
+                        <div style="color: red;">
+                            ❌ No plans found
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div style="color: red;">
+                        ❌ Error: ${error.message}
+                        
+                        If you see CORS error, plans are available but browser is blocking.
+                        Check browser console for actual response.
+                        
+                        Try using the proxy instead by uncommenting the proxy code in the script.
+                    </div>
+                `;
+                console.error('Full error:', error);
+            }
+        }
+
+        function displayPlans(data) {
+            const resultDiv = document.getElementById('result');
+            const details = data.message.details[0];
+
+            let html = `
+                <div style="margin-bottom: 20px;">
+                    <strong>Network:</strong> ${details.title || details.network_name}<br>
+                    <strong>Network Code:</strong> ${details.network_code}<br>
+                    <strong>Total Plans:</strong> ${details.plans.length}
+                </div>
+
+                <table class="plans-table">
+                    <thead>
+                        <tr>
+                            <th>Plan Code</th>
+                            <th>Name</th>
+                            <th>Amount (₦)</th>
+                            <th>Alias</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            details.plans.forEach(plan => {
+                html += `
+                    <tr>
+                        <td><code>${plan.plan_code}</code></td>
+                        <td>${plan.name}</td>
+                        <td><strong>₦${parseFloat(plan.amount).toLocaleString()}</strong></td>
+                        <td>${plan.alias || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 20px; padding: 15px; background: #e3f2fd; border-radius: 8px;">
+                    <strong>💡 To purchase data:</strong><br>
+                    Use the <code>plan_code</code> in a POST request to <code>/data</code>:<br>
+                    <pre style="background: white; padding: 10px; border-radius: 5px; margin-top: 10px;">
+{
+  "plan_code": "PSPLAN_XXX",
+  "phone": "08012345678",
+  "ref": "unique-reference-id"
+}</pre>
+                </div>
+
+                <details style="margin-top: 20px;">
+                    <summary style="cursor: pointer; font-weight: 600;">📄 Raw JSON Response</summary>
+                    <pre style="background: white; padding: 15px; border-radius: 5px; margin-top: 10px; border: 1px solid #e0e0e0;">${JSON.stringify(data, null, 2)}</pre>
+                </details>
+            `;
+
+            resultDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

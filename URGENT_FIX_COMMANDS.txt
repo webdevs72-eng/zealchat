@@ -1,0 +1,36 @@
+# URGENT: Deploy Wallet Fix
+
+## Issue Found:
+The confirmDelivery function was crediting wallet_balances using merchant_id (the merchant document ID)
+instead of the merchant's user_id (the actual user who owns the wallet).
+
+## Fix Applied:
+Updated confirmDelivery.ts to:
+1. Fetch merchant document first
+2. Get merchant.user_id from the merchant document
+3. Credit wallet_balances.doc(user_id) instead of wallet_balances.doc(merchant_id)
+
+## Deploy Command:
+cd functions
+firebase deploy --only functions:confirmDelivery
+cd ..
+
+## Test After Deployment:
+1. Place a new order
+2. Accept as merchant
+3. Mark as preparing
+4. Mark as shipped
+5. Confirm delivery as customer
+6. Check merchant wallet balance → Should now show the payment!
+
+## FCM Debug:
+To check why merchant isn't receiving FCM for new orders:
+1. Check Firebase Console → Cloud Functions → Logs
+2. Look for "ORDER NOTIFICATION" logs
+3. Check if it says "Merchant user X has no FCM token"
+4. If yes, the merchant needs to grant notification permission in the app
+
+## Check FCM Token in Firestore:
+- Go to Firestore → users collection → find your merchant user document
+- Check if `fcm_token` field exists and has a value
+- If missing or empty, the app needs to request notification permission

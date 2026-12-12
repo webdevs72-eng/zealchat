@@ -106,6 +106,9 @@ dependencies:
   # Device Contacts
   flutter_contacts: ^2.0.0
   share_plus: 10.0.2
+  
+  # Lottie Animations
+  lottie: ^3.1.0
 
 dev_dependencies:
   flutter_test:
@@ -124,6 +127,7 @@ flutter:
     - assets/app_icon/
     - assets/sounds/
     - assets/audio/
+    - assets/lottie/orders/
 
 flutter_launcher_icons:
   android: true

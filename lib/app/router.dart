@@ -28,6 +28,7 @@ import '../features/merchants/screens/merchant_store_management_screen.dart';
 import '../features/merchants/screens/merchant_store_screen.dart';
 import '../features/merchants/screens/merchant_products_management_screen.dart';
 import '../features/merchants/screens/merchant_wallet_screen.dart';
+import '../features/merchants/screens/merchant_transactions_screen.dart';
 import '../features/merchants/screens/merchant_application_status_screen.dart';
 import '../features/products/screens/product_details_screen.dart';
 import '../features/products/screens/product_form_screen.dart';
@@ -82,10 +83,12 @@ import '../features/admin/screens/admin_merchants_screen.dart';
 import '../features/admin/screens/admin_merchant_detail_screen.dart';
 import '../features/admin/screens/admin_user_management_screen.dart';
 import '../features/admin/screens/admin_order_management_screen.dart';
+import '../features/admin/screens/admin_frozen_orders_screen.dart';
 import '../features/admin/screens/admin_dispute_resolution_screen.dart';
 import '../features/admin/screens/admin_withdrawal_processing_screen.dart';
 import '../features/admin/screens/admin_product_moderation_screen.dart';
 import '../features/admin/screens/admin_settings_screen.dart';
+import '../features/admin/screens/admin_api_settings_screen.dart';
 import '../features/admin/screens/admin_category_management_screen.dart';
 import '../features/settings/screens/settings_screen.dart';
 import 'main_screen.dart';
@@ -487,6 +490,13 @@ final router = GoRouter(
                       const MerchantStoreManagementScreen(),
                 ),
                 GoRoute(
+                  path: 'merchants/:merchantId/store',
+                  builder: (context, state) {
+                    final merchantId = state.pathParameters['merchantId']!;
+                    return MerchantStoreScreenWrapper(merchantId: merchantId);
+                  },
+                ),
+                GoRoute(
                   path: 'merchant/orders',
                   builder: (context, state) => const MerchantOrdersScreen(),
                 ),
@@ -509,6 +519,14 @@ final router = GoRouter(
                 GoRoute(
                   path: 'merchant/wallet',
                   builder: (context, state) => const MerchantWalletScreen(),
+                ),
+                GoRoute(
+                  path: 'merchant/transactions',
+                  builder: (context, state) => const MerchantTransactionsScreen(),
+                ),
+                GoRoute(
+                  path: 'merchant/reviews',
+                  builder: (context, state) => const MerchantStoreReviewsScreen(),
                 ),
                 GoRoute(
                   path: 'merchant/application-status',
@@ -585,7 +603,7 @@ final router = GoRouter(
       path: '/store/:merchantId',
       builder: (context, state) {
         final merchantId = state.pathParameters['merchantId']!;
-        return MerchantStoreScreen(merchantId: merchantId);
+        return MerchantStoreScreenWrapper(merchantId: merchantId);
       },
     ),
     GoRoute(
@@ -714,6 +732,10 @@ final router = GoRouter(
       builder: (context, state) => const AdminOrderManagementScreen(),
     ),
     GoRoute(
+      path: '/admin/frozen-orders',
+      builder: (context, state) => const AdminFrozenOrdersScreen(),
+    ),
+    GoRoute(
       path: '/admin/disputes',
       builder: (context, state) => const AdminDisputeResolutionScreen(),
     ),
@@ -732,6 +754,10 @@ final router = GoRouter(
     GoRoute(
       path: '/admin/settings',
       builder: (context, state) => const AdminSettingsScreen(),
+    ),
+    GoRoute(
+      path: '/admin/api-settings',
+      builder: (context, state) => const AdminApiSettingsScreen(),
     ),
 
     // NEW Bill Payment Admin Routes (Phase 4)

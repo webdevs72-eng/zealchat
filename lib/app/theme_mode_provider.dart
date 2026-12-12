@@ -40,9 +40,10 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     try {
-      state = mode;
       await _initBox();
       final box = Hive.box<String>(_boxName);
+      
+      // Write to storage first
       switch (mode) {
         case ThemeMode.light:
           await box.put(_key, 'light');
@@ -54,6 +55,9 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
           await box.put(_key, 'system');
           break;
       }
+      
+      // Update state after storage write completes to avoid rebuild issues
+      state = mode;
     } catch (_) {}
   }
 }

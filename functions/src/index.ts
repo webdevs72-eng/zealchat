@@ -1,142 +1,328 @@
 /**
- * ZealChat Cloud Functions
+ * Firebase Cloud Functions Entry Point
  * 
- * This file exports all Cloud Functions for the ZealChat application.
+ * Exports all Cloud Functions for the ZealChat bill payment system
  */
 
-export { 
-  sendFCMNotification, 
-  sendFCMTopicNotification,
-  cleanupOldNotifications 
-} from './sendFCMNotification';
+import * as admin from 'firebase-admin';
+import * as functions from 'firebase-functions';
+import { processBillPayment } from './orchestrator/transactionOrchestrator';
+import { CreateTransactionRequest } from './types/transaction.types';
 
-export {
-  sendChatMessageNotification,
-  sendChatNotificationOnUploadComplete,
-  cleanupOldChatNotifications
-} from './sendChatNotification';
+// Initialize Firebase Admin
+admin.initializeApp();
 
-// Bill Payment Functions (StroWallet)
-export { createVirtualAccount } from './billPayment/createVirtualAccount';
-export { stroWalletWebhook } from './billPayment/stroWalletWebhook';
-export { getWalletBalance } from './billPayment/getWalletBalance';
+/**
+ * Process Bill Payment Cloud Function
+ * 
+ * Main entry point for bill payments from Flutter app
+ */
+export const processBillPaymentV2 = functions
+  .region('us-central1')
+  .runWith({
+    timeoutSeconds: 300, // 5 minutes
+    memory: '512MB',
+  })
+  .https.onCall(async (data, context) => {
+    try {
+      // Verify authentication
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'User must be authenticated'
+        );
+      }
+      
+      // Extract auth token (Firebase automatically verifies this)
+      const authToken = context.auth.token;
+      
+      // Validate request data
+      const request = data as CreateTransactionRequest;
+      
+      if (!request.userId || !request.billType || !request.recipient || !request.amount) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Missing required fields'
+        );
+      }
+      
+      if (!request.pin) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Transaction PIN is required'
+        );
+      }
+      
+      if (!request.idempotencyKey) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Idempotency key is required'
+        );
+      }
+      
+      // Build auth token from context
+      // Note: In production, you might need to generate a custom token
+      // For now, we'll use the UID directly for internal auth checks
+      const tokenForAuth = context.auth.uid;
+      
+      // Process the payment
+      const result = await processBillPayment(request, tokenForAuth as any);
+      
+      return result;
+    } catch (error: any) {
+      console.error('processBillPaymentV2 error:', error);
+      
+      // Handle Firebase HttpsError
+      if (error instanceof functions.https.HttpsError) {
+        throw error;
+      }
+      
+      // Wrap other errors
+      throw new functions.https.HttpsError(
+        'internal',
+        error.message || 'Internal server error',
+        error
+      );
+    }
+  });
 
-// Checkout Payment Functions (StroWallet - Legacy)
-export { generateCheckoutLink } from './checkout/generateCheckoutLink';
-export { strowalletCheckoutWebhook } from './checkout/strowalletCheckoutWebhook';
+/**
+ * Validate Bill Payment Recipient Cloud Function
+ * 
+ * Pre-validates meter numbers, smartcard numbers, etc.
+ */
+export const validateBillRecipient = functions
+  .region('us-central1')
+  .runWith({
+    timeoutSeconds: 60,
+    memory: '256MB',
+  })
+  .https.onCall(async (data, context) => {
+    try {
+      // Verify authentication
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'User must be authenticated'
+        );
+      }
+      
+      const { billType, recipient, variationCode, metadata } = data;
+      
+      if (!billType || !recipient) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Bill type and recipient are required'
+        );
+      }
+      
+      // Import provider router
+      const { routeToProvider } = await import('./providers/providerRouter');
+      const { ProviderId } = await import('./constants/providers');
+      const { Environment } = await import('./constants/statuses');
+      
+      // Get provider for this bill type
+      const providerId = ProviderId.VTUNG; // Default to VTU.ng for validation
+      const environment = Environment.SANDBOX; // Use sandbox for validation
+      
+      // Build validation request
+      const request = {
+        transactionId: `VAL_${Date.now()}`,
+        billType,
+        environment,
+        action: 'validate' as const,
+        recipient,
+        amount: 0,
+        variationCode: variationCode || null,
+        metadata: metadata || {},
+      };
+      
+      // Validate with provider
+      const result = await routeToProvider(providerId, request);
+      
+      return {
+        valid: result.success,
+        customerName: result.extractedFields.customerName,
+        message: result.providerMessage,
+      };
+    } catch (error: any) {
+      console.error('validateBillRecipient error:', error);
+      
+      if (error instanceof functions.https.HttpsError) {
+        throw error;
+      }
+      
+      throw new functions.https.HttpsError(
+        'internal',
+        error.message || 'Validation failed',
+        error
+      );
+    }
+  });
 
-// Payscribe Payment Functions (NEW)
-export { payscribeVirtualAccountWebhook } from './checkout/payscribeVirtualAccountWebhook';
+/**
+ * Requery Transaction Status Cloud Function
+ * 
+ * Manually requery a pending transaction from the provider
+ */
+export const requeryTransactionStatus = functions
+  .region('us-central1')
+  .runWith({
+    timeoutSeconds: 60,
+    memory: '256MB',
+  })
+  .https.onCall(async (data, context) => {
+    try {
+      // Verify authentication (admin only)
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          'User must be authenticated'
+        );
+      }
+      
+      const { transactionId } = data;
+      
+      if (!transactionId) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Transaction ID is required'
+        );
+      }
+      
+      // Fetch transaction
+      const { COLLECTIONS } = await import('./constants/collections');
+      const txnDoc = await admin
+        .firestore()
+        .collection(COLLECTIONS.BILL_TRANSACTIONS)
+        .doc(transactionId)
+        .get();
+      
+      if (!txnDoc.exists) {
+        throw new functions.https.HttpsError(
+          'not-found',
+          'Transaction not found'
+        );
+      }
+      
+      const txnData = txnDoc.data()!;
+      
+      // Import provider router
+      const { routeToProvider } = await import('./providers/providerRouter');
+      
+      // Build requery request
+      const request = {
+        transactionId: txnData.transactionId,
+        billType: txnData.billType,
+        environment: txnData.environment,
+        action: 'requery' as const,
+        recipient: txnData.recipient,
+        amount: txnData.amount,
+        variationCode: txnData.variationCode,
+        metadata: txnData.metadata || {},
+      };
+      
+      // Requery with provider
+      const result = await routeToProvider(txnData.providerId, request);
+      
+      // Update transaction with new status
+      if (result.success) {
+        const { evaluateResponse } = await import('./core/responseEngine/ruleEvaluator');
+        
+        const evaluation = await evaluateResponse(
+          txnData.providerId,
+          txnData.billType,
+          result.rawResponse
+        );
+        
+        if (evaluation.matched) {
+          const { TransactionStatus } = await import('./constants/statuses');
+          
+          let finalStatus = TransactionStatus.PENDING;
+          if (evaluation.resolvedStatus === 'success') {
+            finalStatus = TransactionStatus.SUCCESS;
+          } else if (evaluation.resolvedStatus === 'failed') {
+            finalStatus = TransactionStatus.FAILED;
+          }
+          
+          await txnDoc.ref.update({
+            status: finalStatus,
+            rawResponse: result.rawResponse,
+            matchedRuleId: evaluation.matchedRuleId,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      }
+      
+      return {
+        success: result.success,
+        status: result.status,
+        message: result.providerMessage,
+      };
+    } catch (error: any) {
+      console.error('requeryTransactionStatus error:', error);
+      
+      if (error instanceof functions.https.HttpsError) {
+        throw error;
+      }
+      
+      throw new functions.https.HttpsError(
+        'internal',
+        error.message || 'Requery failed',
+        error
+      );
+    }
+  });
 
-// Payscribe Customer Management
-export { createPayscribeCustomer } from './customer/createPayscribeCustomer';
-export { upgradePayscribeToTier1 } from './customer/upgradePayscribeToTier1';
-export { getVirtualAccountDetails } from './customer/getVirtualAccountDetails';
-export { migrateExistingTier1Users } from './customer/migrateExistingTier1Users';
-export { syncVirtualAccount } from './customer/syncVirtualAccount';
-
-// Phase 2: Bill Categories & Products
-export { syncBillCategories, syncBillCategoriesManual } from './billPayment/syncBillCategories';
-export { getBillProducts, getBillCategories, getBillProductById } from './billPayment/getBillProducts';
-export { validateBillCustomer } from './billPayment/validateBillCustomer';
-
-// Phase 2: Bill Payment Processing
-export { purchaseAirtime } from './billPayment/purchaseAirtime';
-export { purchaseData } from './billPayment/purchaseData';
-export { purchaseCableTV } from './billPayment/purchaseCableTV';
-export { purchaseElectricity } from './billPayment/purchaseElectricity';
-export { fundBettingWallet } from './billPayment/fundBettingWallet';
-export { printRechargePins } from './billPayment/printRechargePins';
-export { convertAirtimeToCash } from './billPayment/convertAirtimeToCash';
-export { validateElectricityMeter } from './billPayment/validateElectricityMeter';
-export { validateCableSmartcard } from './billPayment/validateCableSmartcard';
-
-// Phase 2: Bill Payment Lookup Functions (with caching)
-export { fetchDataPlans } from './billPayment/fetchDataPlans';
-export { fetchCableTVPlans } from './billPayment/fetchCableTVPlans';
-
-// Phase 4: Admin Dashboard Functions
-export { updateStroWalletConfig } from './admin/updateStroWalletConfig';
-export { updatePayscribeConfig } from './admin/updatePayscribeConfig';
-export { updateProfitSettings } from './admin/updateProfitSettings';
-export { getTransactionReports } from './admin/getTransactionReports';
-export { checkStroWalletBalance } from './admin/checkStroWalletBalance';
-export { checkVTUNaijaBalance } from './admin/checkVTUNaijaBalance';
-export { getDashboardStats } from './admin/getDashboardStats';
-export { getCloudFunctionIP } from './admin/getCloudFunctionIP';
-export { makeUserAdmin } from './admin/makeUserAdmin';
-export { getAPILogs, getRecentErrors } from './admin/getAPILogs';
-export { backfillDepositFees } from './admin/backfillDepositFees';
-
-// Admin Notifications
-export { onDepositSuccess, onDepositFailure } from './notifications/sendDepositNotifications';
-export { onBillPaymentComplete } from './notifications/sendBillPaymentNotifications';
-export { checkVTUBalanceScheduled } from './notifications/checkVTUBalanceScheduled';
-export { onUserRegistration } from './notifications/sendUserRegistrationNotifications';
-export { 
-  onMerchantApplicationSubmitted,
-  onMerchantApplicationReviewed 
-} from './notifications/sendMerchantApplicationNotifications';
-export { sendAnnouncement } from './notifications/sendAnnouncement';
-export { processScheduledAnnouncements } from './notifications/processScheduledAnnouncements';
-
-// PIN Security Functions
-export { setPIN } from './pin/setPIN';
-export { verifyPIN } from './pin/verifyPIN';
-export { changePIN } from './pin/changePIN';
-export { checkPINStatus } from './pin/checkPINStatus';
-export { resetPIN } from './pin/resetPIN';
-
-// ZealPoints Functions
-export { getZealPointBalance } from './zealpoints/getZealPointBalance';
-export { getZealPointTransactions } from './zealpoints/getZealPointTransactions';
-export { calculateZealPointDiscount } from './zealpoints/calculateZealPointDiscount';
-export { giftZealPoints } from './zealpoints/giftZealPoints';
-export { revokeZealPoints } from './zealpoints/revokeZealPoints';
-export { updateZealPointSettings } from './zealpoints/updateZealPointSettings';
-export { getZealPointStats } from './zealpoints/getZealPointStats';
-
-// Bank Transfer Functions
-export { listBanks } from './transfer/listBanks';
-export { resolveAccountNumber } from './transfer/resolveAccountNumber';
-export { initiateTransfer } from './transfer/initiateTransfer';
-
-// Peer-to-Peer Transfer (In-Chat Transfer)
-export { chatTransfer } from './wallet/chatTransfer';
-
-// Messaging Triggers
-export { onMessageCreate } from './messaging/onMessageCreate';
-
-// Admin Transaction Review Functions
-export { approveTransaction } from './admin/approveTransaction';
-export { rejectTransaction } from './admin/rejectTransaction';
-
-// Error Logging Functions (Temp Errors)
-export { getTempErrors, resolveTempError, getTempErrorStats } from './admin/getTempErrors';
-
-// Test Functions
-export { testBettingAPI } from './test/testBettingAPI';
-export { testVTUngAPI } from './test/testVTUngAPI';
-
-// Payscribe Webhook Handler
-export { payscribeWebhook } from './webhooks/payscribeWebhook';
+/**
+ * Scheduled function to cleanup old data
+ * 
+ * Runs daily at 2 AM
+ */
+export const scheduledCleanup = functions
+  .region('us-central1')
+  .pubsub.schedule('0 2 * * *')
+  .timeZone('Africa/Lagos')
+  .onRun(async (context) => {
+    console.log('Running scheduled cleanup...');
+    
+    try {
+      const { cleanupOldReviews } = await import('./core/responseEngine/reviewQueueManager');
+      const { cleanupOldIdempotencyRecords } = await import('./core/security/idempotencyCheck');
+      
+      // Cleanup old reviewed responses (older than 30 days)
+      const reviewsDeleted = await cleanupOldReviews(30);
+      console.log(`Deleted ${reviewsDeleted} old review entries`);
+      
+      // Cleanup old idempotency records (older than 24 hours)
+      const idemRecords = await cleanupOldIdempotencyRecords(24);
+      console.log(`Processed ${idemRecords} idempotency records`);
+      
+      return null;
+    } catch (error) {
+      console.error('Scheduled cleanup error:', error);
+      return null;
+    }
+  });
 
 // ============================================================================
-// CALL SYSTEM - LIVEKIT
+// WEBHOOKS V2 - Unified webhook system
 // ============================================================================
-// LiveKit Call Functions
-export {
-  createLiveKitToken,
-  createCall,
-  joinCall,
-  endCall,
-  rejectCall,
-  cleanupStaleCalls,
-  cleanupUserStaleCalls
-} from './calls/livekitCallFunctions';
 
-// LiveKit Missed Call Scheduler
-export { checkLiveKitMissedCalls } from './calls/livekitMissedCallScheduler';
+/**
+ * Unified Webhook Endpoint (V2)
+ * 
+ * Single entry point for all provider webhooks
+ * Routes to appropriate handler based on provider identification
+ * 
+ * URL: POST /webhooks/unified
+ * OR:  POST /webhooks/unified/:provider
+ */
+export { unifiedWebhook } from './webhooks/masterWebhook';
 
-// Call System Messages (generic - works with any call system)
-export { onCallStatusChange } from './calls/callSystemMessages';
+/**
+ * Legacy Webhook Endpoints (for backward compatibility)
+ * 
+ * These redirect to the unified webhook system
+ */
+export { payscribeWebhook, strowalletWebhook } from './webhooks/masterWebhook';

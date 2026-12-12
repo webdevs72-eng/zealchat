@@ -41,7 +41,11 @@ class MainScreen extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
   final int initialIndex;
 
-  const MainScreen({super.key, required this.navigationShell, this.initialIndex = 0});
+  const MainScreen({
+    super.key,
+    required this.navigationShell,
+    this.initialIndex = 0,
+  });
 
   @override
   ConsumerState<MainScreen> createState() => _MainScreenState();
@@ -110,10 +114,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      
+
       // 🔥 CRITICAL: Request permissions FIRST (Android 13+/17+)
       await _requestCriticalPermissions();
-      
+
       // Initialize local push notification channels
       _pushService.init();
 
@@ -125,17 +129,21 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
       // Initialize order auto-complete checks on app launch
       // ref.read(orderAutoCompleteInitProvider); // Provider no longer exists
-      
+
       // Initialize contacts service for WhatsApp-style contact matching
       ContactsService.instance.initialize().then((success) {
         if (!mounted) return;
         if (success) {
-          appLogger.i('✅ Contacts service initialized with ${ContactsService.instance.cachedContactsCount} contacts');
+          appLogger.i(
+            '✅ Contacts service initialized with ${ContactsService.instance.cachedContactsCount} contacts',
+          );
         } else {
-          appLogger.w('⚠️ Contacts service initialization failed or permission denied');
+          appLogger.w(
+            '⚠️ Contacts service initialization failed or permission denied',
+          );
         }
       });
-      
+
       // Process pending call if app was opened from terminated state
       // DISABLED: This causes phantom calls from old CallKit notifications
       // if (mounted) {
@@ -143,57 +151,66 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       // }
     });
   }
-  
+
   /// Request critical permissions for Android 13+ and Android 17+
   /// Must be called BEFORE showing any notifications or starting calls
   Future<void> _requestCriticalPermissions() async {
     if (!Platform.isAndroid) return;
-    
+
     try {
       final androidInfo = await DeviceInfoPlugin().androidInfo;
       final sdkInt = androidInfo.version.sdkInt;
-      
+
       appLogger.i('📱 Android SDK: $sdkInt (${androidInfo.version.release})');
-      
+
       // Android 13+ (API 33+): POST_NOTIFICATIONS permission required
       if (sdkInt >= 33) {
         final notificationStatus = await Permission.notification.status;
-        
+
         if (!notificationStatus.isGranted) {
-          appLogger.i('🔔 Requesting POST_NOTIFICATIONS permission (Android 13+)');
+          appLogger.i(
+            '🔔 Requesting POST_NOTIFICATIONS permission (Android 13+)',
+          );
           final result = await Permission.notification.request();
-          
+
           if (result.isGranted) {
             appLogger.i('✅ Notification permission granted');
           } else if (result.isDenied) {
-            appLogger.w('⚠️ Notification permission denied - calls will not show notifications');
+            appLogger.w(
+              '⚠️ Notification permission denied - calls will not show notifications',
+            );
           } else if (result.isPermanentlyDenied) {
-            appLogger.w('⚠️ Notification permission permanently denied - user must enable in Settings');
+            appLogger.w(
+              '⚠️ Notification permission permanently denied - user must enable in Settings',
+            );
           }
         } else {
           appLogger.i('✅ Notification permission already granted');
         }
       }
-      
+
       // Android 17+ (API 37+): ACCESS_LOCAL_NETWORK permission for WebRTC/HMS
       if (sdkInt >= 37) {
         // This is part of NEARBY_DEVICES group, so we request nearbyWifiDevices
         final localNetworkStatus = await Permission.nearbyWifiDevices.status;
-        
+
         if (!localNetworkStatus.isGranted) {
-          appLogger.i('🌐 Requesting ACCESS_LOCAL_NETWORK permission (Android 17+)');
+          appLogger.i(
+            '🌐 Requesting ACCESS_LOCAL_NETWORK permission (Android 17+)',
+          );
           final result = await Permission.nearbyWifiDevices.request();
-          
+
           if (result.isGranted) {
             appLogger.i('✅ Local network permission granted');
           } else {
-            appLogger.w('⚠️ Local network permission denied - WebRTC connections may fail');
+            appLogger.w(
+              '⚠️ Local network permission denied - WebRTC connections may fail',
+            );
           }
         } else {
           appLogger.i('✅ Local network permission already granted');
         }
       }
-      
     } catch (e, stackTrace) {
       appLogger.e('❌ Error requesting critical permissions: $e');
       appLogger.e('Stack trace: $stackTrace');
@@ -227,7 +244,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final path = router.routerDelegate.currentConfiguration.uri.path;
     const shellRoots = ['/chats', '/status', '/bills', '/home', '/profile'];
 
-    appLogger.d('🔙 [BACK-BUTTON] Pressed. Current path: $path, canPop: ${router.canPop()}');
+    appLogger.d(
+      '🔙 [BACK-BUTTON] Pressed. Current path: $path, canPop: ${router.canPop()}',
+    );
 
     if (router.canPop()) {
       appLogger.d('🔙 [BACK-BUTTON] Popping navigation stack');
@@ -243,13 +262,21 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           title: const Text('Exit ZealChat?'),
           content: const Text('Are you sure you want to exit?'),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-            TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Exit')),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Exit'),
+            ),
           ],
         ),
       );
       if (shouldExit == true) {
-        appLogger.d('🔙 [BACK-BUTTON] User confirmed exit, calling SystemNavigator.pop()');
+        appLogger.d(
+          '🔙 [BACK-BUTTON] User confirmed exit, calling SystemNavigator.pop()',
+        );
         SystemNavigator.pop();
       } else {
         appLogger.d('🔙 [BACK-BUTTON] User cancelled exit');
@@ -259,7 +286,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     // CRITICAL FIX: Don't automatically exit if we're not at a shell root
     // This was causing the app to close when minimized from non-root screens
-    appLogger.w('🔙 [BACK-BUTTON] Not at a shell root and can\'t pop. Path: $path. Ignoring back button.');
+    appLogger.w(
+      '🔙 [BACK-BUTTON] Not at a shell root and can\'t pop. Path: $path. Ignoring back button.',
+    );
   }
 
   @override
@@ -274,7 +303,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         _watcher.stop();
       }
     });
-    
+
     // ✋ DISABLED: CallKit now handles ALL incoming calls (foreground, background, terminated)
     // The custom modal is no longer needed and causes race conditions
     // When user accepts from CallKit, CallKitEventHandler updates RTDB → app navigates to ActiveCallScreen
@@ -291,7 +320,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       );
     }
     */
-    
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
     final border = isDark ? AppColors.borderDark : AppColors.borderLight;
@@ -304,11 +333,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             if (!didPop) _handleBackButton(context);
           },
           child: Scaffold(
-            body: Column(
-              children: [
-                Expanded(child: widget.navigationShell),
-              ],
-            ),
+            body: Column(children: [Expanded(child: widget.navigationShell)]),
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 color: bg,
@@ -329,8 +354,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                     children: List.generate(_tabs.length, (i) {
                       final selected = _currentIndex == i;
                       final color = selected
-                          ? (isDark ? AppColors.primaryLight : AppColors.primary)
-                          : (isDark ? AppColors.textSecondaryDark : AppColors.textHint);
+                          ? (isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primary)
+                          : (isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textHint);
                       return Expanded(
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
@@ -341,7 +370,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                               AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 200),
                                 child: Icon(
-                                  selected ? _tabs[i].activeIcon : _tabs[i].icon,
+                                  selected
+                                      ? _tabs[i].activeIcon
+                                      : _tabs[i].icon,
                                   key: ValueKey(selected),
                                   color: color,
                                   size: 24,
@@ -352,7 +383,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                 _tabs[i].label,
                                 style: TextStyle(
                                   fontSize: 10,
-                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
                                   color: color,
                                   letterSpacing: 0.1,
                                 ),
@@ -379,7 +412,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             ),
           ),
         ),
-        
+
         // Minimized call overlay removed - LiveKit uses full-screen calls
       ],
     );
@@ -398,7 +431,7 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   List<String> _customTags = [];
-  
+
   // Multi-select mode
   bool _isSelectionMode = false;
   final Set<String> _selectedConversationIds = {};
@@ -421,7 +454,7 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     _searchController.dispose();
     super.dispose();
   }
-  
+
   void _enterSelectionMode(String conversationId) {
     setState(() {
       _isSelectionMode = true;
@@ -429,14 +462,14 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
       _selectedConversationIds.add(conversationId);
     });
   }
-  
+
   void _exitSelectionMode() {
     setState(() {
       _isSelectionMode = false;
       _selectedConversationIds.clear();
     });
   }
-  
+
   void _toggleSelection(String conversationId) {
     setState(() {
       if (_selectedConversationIds.contains(conversationId)) {
@@ -454,28 +487,32 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     // Mark all conversations as read
     final currentUid = ref.read(currentUserProvider)?.uid;
     if (currentUid == null) return;
-    
+
     print('🔔 [MainScreen] Marking all chats as read for user: $currentUid');
-    
+
     final conversationsAsync = ref.read(conversationsProvider);
     conversationsAsync.whenData((conversations) {
       int markedCount = 0;
       for (final conv in conversations) {
         if (conv.unreadCount > 0) {
-          print('🔔 [MainScreen] Marking conversation ${conv.id} as read (unread: ${conv.unreadCount})');
+          print(
+            '🔔 [MainScreen] Marking conversation ${conv.id} as read (unread: ${conv.unreadCount})',
+          );
           ref.read(chatRepositoryProvider).markRead(conv.id, currentUid);
           markedCount++;
         }
       }
       print('🔔 [MainScreen] Marked $markedCount conversations as read');
-      
+
       // Show confirmation
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(markedCount > 0 
-              ? 'Marked $markedCount chat${markedCount > 1 ? 's' : ''} as read'
-              : 'All chats already read'),
+            content: Text(
+              markedCount > 0
+                  ? 'Marked $markedCount chat${markedCount > 1 ? 's' : ''} as read'
+                  : 'All chats already read',
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -487,34 +524,40 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     // Navigate to new chat screen with group tab selected
     context.push('/chats/new?tab=1');
   }
-  
+
   Future<void> _tagSelectedConversations(bool isDark) async {
     if (_selectedConversationIds.isEmpty) return;
-    
-    await _showBulkTagDialog(context, _selectedConversationIds.toList(), isDark);
+
+    await _showBulkTagDialog(
+      context,
+      _selectedConversationIds.toList(),
+      isDark,
+    );
     _exitSelectionMode();
   }
-  
+
   Future<void> _markSelectedAsRead() async {
     final currentUid = ref.read(currentUserProvider)?.uid;
     if (currentUid == null) return;
-    
+
     for (final convId in _selectedConversationIds) {
       await ref.read(chatRepositoryProvider).markRead(convId, currentUid);
     }
-    
+
     _exitSelectionMode();
-    
+
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${_selectedConversationIds.length} chats marked as read'),
+          content: Text(
+            '${_selectedConversationIds.length} chats marked as read',
+          ),
           duration: const Duration(seconds: 2),
         ),
       );
     }
   }
-  
+
   Future<void> _deleteSelectedConversations(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -542,27 +585,36 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text('Delete', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         );
       },
     );
-    
+
     if (confirm == true) {
       final currentUid = ref.read(currentUserProvider)?.uid;
       if (currentUid == null) return;
-      
+
       for (final convId in _selectedConversationIds) {
-        await ref.read(chatRepositoryProvider).deleteConversation(convId, currentUid);
+        await ref
+            .read(chatRepositoryProvider)
+            .deleteConversation(convId, currentUid);
       }
-      
+
       _exitSelectionMode();
       ref.invalidate(conversationsProvider);
     }
   }
-  
-  Future<void> _showBulkTagDialog(BuildContext context, List<String> conversationIds, bool isDark) async {
+
+  Future<void> _showBulkTagDialog(
+    BuildContext context,
+    List<String> conversationIds,
+    bool isDark,
+  ) async {
     await showDialog(
       context: context,
       builder: (context) {
@@ -574,13 +626,17 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
               future: _getTagCounts(conversationIds),
               builder: (context, snapshot) {
                 final tagCounts = snapshot.data ?? {};
-                
+
                 return AlertDialog(
-                  backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+                  backgroundColor: isDark
+                      ? AppColors.surfaceDark
+                      : Colors.white,
                   title: Text(
                     'Tag ${conversationIds.length} Conversations',
                     style: TextStyle(
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimary,
                     ),
                   ),
                   content: SingleChildScrollView(
@@ -591,15 +647,19 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                           Text(
                             'No tags available. Create tags first.',
                             style: TextStyle(
-                              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                              color: isDark
+                                  ? AppColors.textSecondaryDark
+                                  : AppColors.textSecondary,
                             ),
                           )
                         else
                           ..._customTags.map((tag) {
                             final count = tagCounts[tag] ?? 0;
-                            final isFullyTagged = count == conversationIds.length;
-                            final isPartiallyTagged = count > 0 && count < conversationIds.length;
-                            
+                            final isFullyTagged =
+                                count == conversationIds.length;
+                            final isPartiallyTagged =
+                                count > 0 && count < conversationIds.length;
+
                             return CheckboxListTile(
                               title: Row(
                                 children: [
@@ -607,7 +667,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                                     child: Text(
                                       tag,
                                       style: TextStyle(
-                                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                                        color: isDark
+                                            ? AppColors.textPrimaryDark
+                                            : AppColors.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -615,7 +677,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                                     Text(
                                       '($count/${conversationIds.length})',
                                       style: TextStyle(
-                                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                                        color: isDark
+                                            ? AppColors.textSecondaryDark
+                                            : AppColors.textSecondary,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -628,12 +692,18 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                                 if (value == true) {
                                   // Add tag to all selected conversations
                                   for (final convId in conversationIds) {
-                                    await ConversationTagsService.addTagToConversation(convId, tag);
+                                    await ConversationTagsService.addTagToConversation(
+                                      convId,
+                                      tag,
+                                    );
                                   }
                                 } else {
                                   // Remove tag from all selected conversations
                                   for (final convId in conversationIds) {
-                                    await ConversationTagsService.removeTagFromConversation(convId, tag);
+                                    await ConversationTagsService.removeTagFromConversation(
+                                      convId,
+                                      tag,
+                                    );
                                   }
                                 }
                                 // Refresh the dialog to show updated counts
@@ -663,15 +733,15 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
         );
       },
     );
-    
+
     // Tags will update automatically via stream listener in ConversationTile
     // No need to call setState() here
   }
-  
+
   // Helper to count how many conversations have each tag
   Future<Map<String, int>> _getTagCounts(List<String> conversationIds) async {
     final Map<String, int> counts = {};
-    
+
     for (final tag in _customTags) {
       int count = 0;
       for (final convId in conversationIds) {
@@ -682,7 +752,7 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
       }
       counts[tag] = count;
     }
-    
+
     return counts;
   }
 
@@ -694,7 +764,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     return Scaffold(
       backgroundColor: isDark ? AppColors.bgDark : AppColors.bgLight,
       appBar: AppBar(
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        backgroundColor: isDark
+            ? AppColors.surfaceDark
+            : AppColors.surfaceLight,
         leading: _isSelectionMode
             ? IconButton(
                 icon: const Icon(Icons.close_rounded),
@@ -707,7 +779,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
-                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                  color: isDark
+                      ? AppColors.textPrimaryDark
+                      : AppColors.textPrimary,
                 ),
               )
             : Text(
@@ -716,7 +790,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                   fontWeight: FontWeight.w800,
                   fontSize: 22,
                   letterSpacing: -0.5,
-                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                  color: isDark
+                      ? AppColors.textPrimaryDark
+                      : AppColors.textPrimary,
                 ),
               ),
         actions: _isSelectionMode
@@ -744,7 +820,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                 PopupMenuButton<String>(
                   icon: Icon(
                     Icons.more_vert_rounded,
-                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                    color: isDark
+                        ? AppColors.textPrimaryDark
+                        : AppColors.textPrimary,
                   ),
                   onSelected: (value) {
                     if (value == 'mark_all_read') {
@@ -752,7 +830,9 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                     } else if (value == 'new_group') {
                       _createNewGroup();
                     } else if (value == 'edit_tags') {
-                      context.push('/chats/tags').then((_) => _loadCustomTags());
+                      context
+                          .push('/chats/tags')
+                          .then((_) => _loadCustomTags());
                     }
                   },
                   itemBuilder: (context) => [
@@ -763,13 +843,17 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                           Icon(
                             Icons.done_all_rounded,
                             size: 20,
-                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                            color: isDark
+                                ? AppColors.textPrimaryDark
+                                : AppColors.textPrimary,
                           ),
                           const SizedBox(width: 12),
                           Text(
                             'Mark all as read',
                             style: TextStyle(
-                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                              color: isDark
+                                  ? AppColors.textPrimaryDark
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -782,13 +866,17 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                           Icon(
                             Icons.group_add_rounded,
                             size: 20,
-                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                            color: isDark
+                                ? AppColors.textPrimaryDark
+                                : AppColors.textPrimary,
                           ),
                           const SizedBox(width: 12),
                           Text(
                             'New group',
                             style: TextStyle(
-                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                              color: isDark
+                                  ? AppColors.textPrimaryDark
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -801,13 +889,17 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                           Icon(
                             Icons.label_outline_rounded,
                             size: 20,
-                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                            color: isDark
+                                ? AppColors.textPrimaryDark
+                                : AppColors.textPrimary,
                           ),
                           const SizedBox(width: 12),
                           Text(
                             'Edit tags',
                             style: TextStyle(
-                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                              color: isDark
+                                  ? AppColors.textPrimaryDark
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -848,22 +940,30 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                   setState(() => _searchQuery = value.toLowerCase());
                 },
                 style: TextStyle(
-                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                  color: isDark
+                      ? AppColors.textPrimaryDark
+                      : AppColors.textPrimary,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Search conversations...',
                   hintStyle: TextStyle(
-                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondary,
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondary,
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
                           icon: Icon(
                             Icons.clear_rounded,
-                            color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondary,
                           ),
                           onPressed: () {
                             _searchController.clear();
@@ -919,20 +1019,24 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                       isDark: isDark,
                     ),
                     // Custom tags
-                    ..._customTags.map((tag) => Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: _FilterChip(
-                        label: tag,
-                        selected: _filter == tag,
-                        onTap: () => setState(() => _filter = tag),
-                        isDark: isDark,
+                    ..._customTags.map(
+                      (tag) => Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: _FilterChip(
+                          label: tag,
+                          selected: _filter == tag,
+                          onTap: () => setState(() => _filter = tag),
+                          isDark: isDark,
+                        ),
                       ),
-                    )),
+                    ),
                     // Add tag button
                     const SizedBox(width: 8),
                     InkWell(
                       onTap: () {
-                        context.push('/chats/tags').then((_) => _loadCustomTags());
+                        context
+                            .push('/chats/tags')
+                            .then((_) => _loadCustomTags());
                       },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
@@ -1001,7 +1105,7 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     if (_searchQuery.isNotEmpty) {
       return 'No conversations found for "$_searchQuery"';
     }
-    
+
     switch (filter) {
       case 'unread':
         return 'No unread messages';
@@ -1014,7 +1118,10 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     }
   }
 
-  Widget _buildConversationList(List<Conversation> allConversations, bool isDark) {
+  Widget _buildConversationList(
+    List<Conversation> allConversations,
+    bool isDark,
+  ) {
     return FutureBuilder<List<Conversation>>(
       future: _filterConversations(allConversations),
       builder: (context, snapshot) {
@@ -1028,7 +1135,7 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
         conversations.sort((a, b) {
           if (a.isPinned && !b.isPinned) return -1;
           if (!a.isPinned && b.isPinned) return 1;
-          
+
           final aTime = a.lastMessageAt ?? a.updatedAt;
           final bTime = b.lastMessageAt ?? b.updatedAt;
           return bTime.compareTo(aTime);
@@ -1042,14 +1149,19 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
                 Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 64,
-                  color: (isDark ? AppColors.textSecondaryDark : AppColors.textSecondary)
-                      .withValues(alpha: 0.5),
+                  color:
+                      (isDark
+                              ? AppColors.textSecondaryDark
+                              : AppColors.textSecondary)
+                          .withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   _getEmptyMessage(_filter),
                   style: TextStyle(
-                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondary,
                     fontSize: 16,
                   ),
                 ),
@@ -1063,7 +1175,7 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
           itemCount: conversations.length,
           itemBuilder: (context, index) {
             final conv = conversations[index];
-            
+
             return ConversationTile(
               conversation: conv,
               isDark: isDark,
@@ -1090,18 +1202,21 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
     );
   }
 
-  Future<List<Conversation>> _filterConversations(List<Conversation> allConversations) async {
+  Future<List<Conversation>> _filterConversations(
+    List<Conversation> allConversations,
+  ) async {
     var conversations = allConversations;
-    
+
     // Apply search query filter
     if (_searchQuery.isNotEmpty) {
       conversations = conversations.where((c) {
         final name = c.displayName.toLowerCase();
         final lastMessage = (c.lastMessageContent ?? '').toLowerCase();
-        return name.contains(_searchQuery) || lastMessage.contains(_searchQuery);
+        return name.contains(_searchQuery) ||
+            lastMessage.contains(_searchQuery);
       }).toList();
     }
-    
+
     // Apply filter
     if (_filter == 'unread') {
       conversations = conversations.where((c) => c.unreadCount > 0).toList();
@@ -1111,16 +1226,20 @@ class _ChatsTabWrapperState extends ConsumerState<_ChatsTabWrapper> {
       conversations = conversations.where((c) => c.isBlocked).toList();
     } else if (_filter == 'all') {
       // Show all non-archived, non-blocked conversations
-      conversations = conversations.where((c) => !c.isArchived && !c.isBlocked).toList();
+      conversations = conversations
+          .where((c) => !c.isArchived && !c.isBlocked)
+          .toList();
     } else if (_customTags.contains(_filter)) {
       // Filter by custom tag
-      final taggedConvIds = await ConversationTagsService.getConversationsWithTag(_filter);
-      conversations = conversations.where((c) => taggedConvIds.contains(c.id)).toList();
+      final taggedConvIds =
+          await ConversationTagsService.getConversationsWithTag(_filter);
+      conversations = conversations
+          .where((c) => taggedConvIds.contains(c.id))
+          .toList();
     }
 
     return conversations;
   }
-
 }
 
 class _FilterChip extends StatelessWidget {
@@ -1145,7 +1264,9 @@ class _FilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? AppColors.primary
-              : (isDark ? AppColors.cardDark : Colors.white.withValues(alpha: 0.7)),
+              : (isDark
+                    ? AppColors.cardDark
+                    : Colors.white.withValues(alpha: 0.7)),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected
@@ -1173,7 +1294,11 @@ class _TabItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
-  const _TabItem({required this.icon, required this.activeIcon, required this.label});
+  const _TabItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
 }
 
 class _HomeTabScreen extends ConsumerWidget {
@@ -1205,14 +1330,18 @@ class _HomeTabScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: PinnedAnnouncementBanner(
-                  recipientFilter: null, // Show all announcements (all_users topic)
+                  recipientFilter:
+                      null, // Show all announcements (all_users topic)
                 ),
               ),
             ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                child: _SectionHeader(title: 'Categories', onSeeAll: () => context.push('/home')),
+                child: _SectionHeader(
+                  title: 'Categories',
+                  onSeeAll: () => context.push('/home'),
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -1222,7 +1351,9 @@ class _HomeTabScreen extends ConsumerWidget {
                   loading: () => const _ShimmerRow(itemWidth: 72, height: 96),
                   error: (e, _) {
                     appLogger.e('Categories error', error: e);
-                    return _InlineError(onRetry: () => ref.invalidate(categoriesAsyncProvider));
+                    return _InlineError(
+                      onRetry: () => ref.invalidate(categoriesAsyncProvider),
+                    );
                   },
                   data: (cats) => ListView.builder(
                     scrollDirection: Axis.horizontal,
@@ -1249,9 +1380,76 @@ class _HomeTabScreen extends ConsumerWidget {
                   loading: () => const _ShimmerRow(itemWidth: 200, height: 168),
                   error: (e, _) {
                     appLogger.e('Merchants error', error: e);
-                    return _InlineError(onRetry: () => ref.invalidate(approvedMerchantsProvider));
+                    return _InlineError(
+                      onRetry: () => ref.invalidate(approvedMerchantsProvider),
+                    );
                   },
                   data: (merchants) {
+                    // Featured merchants only
+                    final featured = merchants
+                        .where((m) => m.isFeatured)
+                        .toList();
+                    print(
+                      '🟢 HOME TAB: Featured merchants: ${featured.length} out of ${merchants.length} total',
+                    );
+                    for (final m in featured) {
+                      print(
+                        '   Featured: ${m.businessName} (id: ${m.id}, rating: ${m.rating})',
+                      );
+                    }
+                    if (featured.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'No featured merchants yet',
+                          style: TextStyle(
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: featured.length,
+                      itemBuilder: (_, i) =>
+                          _MerchantCard(merchant: featured[i]),
+                    );
+                  },
+                ),
+              ),
+            ),
+            // All Merchants Section
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+                child: _SectionHeader(
+                  title: 'All Merchants',
+                  onSeeAll: () => context.push('/merchants'),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 168,
+                child: merchantsAsync.when(
+                  loading: () => const _ShimmerRow(itemWidth: 200, height: 168),
+                  error: (e, _) {
+                    appLogger.e('All Merchants error', error: e);
+                    return _InlineError(
+                      onRetry: () => ref.invalidate(approvedMerchantsProvider),
+                    );
+                  },
+                  data: (merchants) {
+                    print(
+                      '🔵 HOME TAB: All merchants loaded: ${merchants.length}',
+                    );
+                    for (final m in merchants) {
+                      print(
+                        '   Merchant: ${m.businessName} (id: ${m.id}, isFeatured: ${m.isFeatured}, rating: ${m.rating})',
+                      );
+                    }
                     // Sort: featured first, then by rating (descending)
                     final sorted = [...merchants]
                       ..sort((a, b) {
@@ -1285,7 +1483,9 @@ class _HomeTabScreen extends ConsumerWidget {
                   loading: () => const _ShimmerRow(itemWidth: 160, height: 220),
                   error: (e, _) {
                     appLogger.e('Products error', error: e);
-                    return _InlineError(onRetry: () => ref.invalidate(allActiveProductsProvider));
+                    return _InlineError(
+                      onRetry: () => ref.invalidate(allActiveProductsProvider),
+                    );
                   },
                   data: (products) {
                     // Sort: featured first, then by rating (descending)
@@ -1351,7 +1551,11 @@ class _HomeAppBar extends ConsumerWidget {
                   return const Center(
                     child: Text(
                       'Z',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
                     ),
                   );
                 },
@@ -1366,7 +1570,9 @@ class _HomeAppBar extends ConsumerWidget {
                 'Good ${_greeting()},',
                 style: TextStyle(
                   fontSize: 11,
-                  color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                  color: isDark
+                      ? AppColors.textSecondaryDark
+                      : AppColors.textSecondary,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -1375,7 +1581,9 @@ class _HomeAppBar extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                  color: isDark
+                      ? AppColors.textPrimaryDark
+                      : AppColors.textPrimary,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -1396,7 +1604,9 @@ class _HomeAppBar extends ConsumerWidget {
             IconButton(
               icon: Icon(
                 Icons.notifications_none_rounded,
-                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                color: isDark
+                    ? AppColors.textPrimaryDark
+                    : AppColors.textPrimary,
               ),
               onPressed: () => context.push('/notifications'),
             ),
@@ -1410,7 +1620,10 @@ class _HomeAppBar extends ConsumerWidget {
                     color: AppColors.danger,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  constraints: const BoxConstraints(
+                    minWidth: 16,
+                    minHeight: 16,
+                  ),
                   child: Text(
                     unread > 9 ? '9+' : '$unread',
                     style: const TextStyle(
@@ -1494,7 +1707,9 @@ class _CategoryPill extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isDark ? AppColors.cardDark : AppColors.primarySurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
+                border: Border.all(
+                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                ),
               ),
               child: category.iconUrl != null
                   ? ClipRRect(
@@ -1505,14 +1720,18 @@ class _CategoryPill extends StatelessWidget {
                         errorWidget: (_, __, ___) => Icon(
                           Icons.category_rounded,
                           size: 26,
-                          color: isDark ? AppColors.primaryLight : AppColors.primary,
+                          color: isDark
+                              ? AppColors.primaryLight
+                              : AppColors.primary,
                         ),
                       ),
                     )
                   : Icon(
                       Icons.category_rounded,
                       size: 26,
-                      color: isDark ? AppColors.primaryLight : AppColors.primary,
+                      color: isDark
+                          ? AppColors.primaryLight
+                          : AppColors.primary,
                     ),
             ),
             const SizedBox(height: 6),
@@ -1521,7 +1740,9 @@ class _CategoryPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1549,21 +1770,28 @@ class _MerchantCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isDark ? AppColors.cardDark : AppColors.cardLight,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
-          boxShadow: isDark ? AppColors.cardShadowDark : AppColors.cardShadowLight,
+          border: Border.all(
+            color: isDark ? AppColors.borderDark : AppColors.borderLight,
+          ),
+          boxShadow: isDark
+              ? AppColors.cardShadowDark
+              : AppColors.cardShadowLight,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(15),
+              ),
               child: merchant.businessBannerUrl != null
                   ? CachedNetworkImage(
                       imageUrl: merchant.businessBannerUrl!,
                       height: 90,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => _MerchantBannerPlaceholder(isDark: isDark),
+                      errorWidget: (_, __, ___) =>
+                          _MerchantBannerPlaceholder(isDark: isDark),
                     )
                   : _MerchantBannerPlaceholder(isDark: isDark),
             ),
@@ -1573,7 +1801,9 @@ class _MerchantCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor: isDark ? AppColors.borderDark : AppColors.primarySurface,
+                    backgroundColor: isDark
+                        ? AppColors.borderDark
+                        : AppColors.primarySurface,
                     backgroundImage: merchant.businessLogoUrl != null
                         ? NetworkImage(merchant.businessLogoUrl!)
                         : null,
@@ -1581,7 +1811,9 @@ class _MerchantCard extends StatelessWidget {
                         ? Icon(
                             Icons.store_rounded,
                             size: 14,
-                            color: isDark ? AppColors.primaryLight : AppColors.primary,
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primary,
                           )
                         : null,
                   ),
@@ -1595,14 +1827,20 @@ class _MerchantCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                            color: isDark
+                                ? AppColors.textPrimaryDark
+                                : AppColors.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Row(
                           children: [
-                            const Icon(Icons.star_rounded, size: 12, color: AppColors.warning),
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 12,
+                              color: AppColors.warning,
+                            ),
                             const SizedBox(width: 2),
                             Text(
                               merchant.rating.toStringAsFixed(1),
@@ -1638,8 +1876,12 @@ class _MerchantBannerPlaceholder extends StatelessWidget {
       height: 90,
       decoration: BoxDecoration(
         gradient: isDark
-            ? const LinearGradient(colors: [AppColors.cardDark, AppColors.borderDark])
-            : const LinearGradient(colors: [AppColors.primarySurface, AppColors.borderLight]),
+            ? const LinearGradient(
+                colors: [AppColors.cardDark, AppColors.borderDark],
+              )
+            : const LinearGradient(
+                colors: [AppColors.primarySurface, AppColors.borderLight],
+              ),
       ),
       child: Center(
         child: Icon(
@@ -1668,21 +1910,28 @@ class _ProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isDark ? AppColors.cardDark : AppColors.cardLight,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
-          boxShadow: isDark ? AppColors.cardShadowDark : AppColors.cardShadowLight,
+          border: Border.all(
+            color: isDark ? AppColors.borderDark : AppColors.borderLight,
+          ),
+          boxShadow: isDark
+              ? AppColors.cardShadowDark
+              : AppColors.cardShadowLight,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(15),
+              ),
               child: imageUrl != null
                   ? CachedNetworkImage(
                       imageUrl: imageUrl,
                       height: 120,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => _ProductImagePlaceholder(isDark: isDark),
+                      errorWidget: (_, __, ___) =>
+                          _ProductImagePlaceholder(isDark: isDark),
                     )
                   : _ProductImagePlaceholder(isDark: isDark),
             ),
@@ -1696,7 +1945,9 @@ class _ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimary,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -1707,7 +1958,9 @@ class _ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? AppColors.primaryLight : AppColors.primary,
+                      color: isDark
+                          ? AppColors.primaryLight
+                          : AppColors.primary,
                     ),
                   ),
                 ],
@@ -1759,7 +2012,10 @@ class _ShimmerRow extends StatelessWidget {
           width: itemWidth,
           height: height,
           margin: const EdgeInsets.only(right: 12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
     );
@@ -1804,10 +2060,7 @@ class _ProfileTabScreen extends ConsumerWidget {
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: _ProfileHeader(
-                profileAsync: profileAsync,
-                isDark: isDark,
-              ),
+              child: _ProfileHeader(profileAsync: profileAsync, isDark: isDark),
             ),
             SliverToBoxAdapter(
               child: Padding(
@@ -1934,10 +2187,7 @@ class _ProfileHeader extends StatelessWidget {
   final AsyncValue<UserProfile?> profileAsync;
   final bool isDark;
 
-  const _ProfileHeader({
-    required this.profileAsync,
-    required this.isDark,
-  });
+  const _ProfileHeader({required this.profileAsync, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -1965,17 +2215,27 @@ class _ProfileHeader extends StatelessWidget {
               return _ProfileHeaderSkeleton(isDark: isDark);
             },
             error: (e, stack) {
-              appLogger.e('❌ [ProfileHeader] Error loading profile: $e', error: e, stackTrace: stack);
+              appLogger.e(
+                '❌ [ProfileHeader] Error loading profile: $e',
+                error: e,
+                stackTrace: stack,
+              );
               return Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline, size: 48, color: AppColors.danger),
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: AppColors.danger,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Failed to load profile',
                       style: TextStyle(
-                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                        color: isDark
+                            ? AppColors.textPrimaryDark
+                            : AppColors.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1984,7 +2244,9 @@ class _ProfileHeader extends StatelessWidget {
                     Text(
                       e.toString(),
                       style: TextStyle(
-                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                        color: isDark
+                            ? AppColors.textSecondaryDark
+                            : AppColors.textSecondary,
                         fontSize: 12,
                       ),
                       textAlign: TextAlign.center,
@@ -1994,9 +2256,13 @@ class _ProfileHeader extends StatelessWidget {
               );
             },
             data: (profile) {
-              appLogger.d('📊 [ProfileHeader] Profile data received: ${profile != null ? profile.fullName : 'NULL'}');
+              appLogger.d(
+                '📊 [ProfileHeader] Profile data received: ${profile != null ? profile.fullName : 'NULL'}',
+              );
               if (profile == null) {
-                appLogger.w('⚠️ [ProfileHeader] Profile is null - showing KYC prompt');
+                appLogger.w(
+                  '⚠️ [ProfileHeader] Profile is null - showing KYC prompt',
+                );
                 return Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -2006,7 +2272,9 @@ class _ProfileHeader extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: (isDark ? AppColors.primary : AppColors.primary).withValues(alpha: 0.1),
+                            color:
+                                (isDark ? AppColors.primary : AppColors.primary)
+                                    .withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -2019,7 +2287,9 @@ class _ProfileHeader extends StatelessWidget {
                         Text(
                           'Complete Your Profile',
                           style: TextStyle(
-                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                            color: isDark
+                                ? AppColors.textPrimaryDark
+                                : AppColors.textPrimary,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
@@ -2028,7 +2298,9 @@ class _ProfileHeader extends StatelessWidget {
                         Text(
                           'Please complete your profile to continue using ZealChat',
                           style: TextStyle(
-                            color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondary,
                             fontSize: 14,
                           ),
                           textAlign: TextAlign.center,
@@ -2067,13 +2339,17 @@ class _ProfileHeader extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isDark ? AppColors.primaryLight : AppColors.primary,
+                              color: isDark
+                                  ? AppColors.primaryLight
+                                  : AppColors.primary,
                               width: 2.5,
                             ),
                           ),
                           child: CircleAvatar(
                             radius: 44,
-                            backgroundColor: isDark ? AppColors.cardDark : AppColors.primarySurface,
+                            backgroundColor: isDark
+                                ? AppColors.cardDark
+                                : AppColors.primarySurface,
                             backgroundImage: profile.avatarUrl != null
                                 ? CachedNetworkImageProvider(profile.avatarUrl!)
                                 : null,
@@ -2085,7 +2361,9 @@ class _ProfileHeader extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 34,
                                       fontWeight: FontWeight.w700,
-                                      color: isDark ? AppColors.primaryLight : AppColors.primary,
+                                      color: isDark
+                                          ? AppColors.primaryLight
+                                          : AppColors.primary,
                                     ),
                                   )
                                 : null,
@@ -2094,14 +2372,22 @@ class _ProfileHeader extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.primaryLight : AppColors.primary,
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primary,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isDark ? AppColors.bgDark : AppColors.bgLight,
+                              color: isDark
+                                  ? AppColors.bgDark
+                                  : AppColors.bgLight,
                               width: 2,
                             ),
                           ),
-                          child: const Icon(Icons.edit_rounded, size: 12, color: Colors.white),
+                          child: const Icon(
+                            Icons.edit_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
                         ),
                       ],
                     ),
@@ -2112,7 +2398,9 @@ class _ProfileHeader extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimary,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -2121,22 +2409,31 @@ class _ProfileHeader extends StatelessWidget {
                     '@${profile.username}',
                     style: TextStyle(
                       fontSize: 14,
-                      color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+                      color: isDark
+                          ? AppColors.textSecondaryDark
+                          : AppColors.textSecondary,
                     ),
                   ),
                   if (profile.isMerchant) ...[
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: (isDark ? AppColors.primaryLight : AppColors.primary).withValues(
-                          alpha: 0.12,
-                        ),
+                        color:
+                            (isDark
+                                    ? AppColors.primaryLight
+                                    : AppColors.primary)
+                                .withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: (isDark ? AppColors.primaryLight : AppColors.primary).withValues(
-                            alpha: 0.3,
-                          ),
+                          color:
+                              (isDark
+                                      ? AppColors.primaryLight
+                                      : AppColors.primary)
+                                  .withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
@@ -2145,7 +2442,9 @@ class _ProfileHeader extends StatelessWidget {
                           Icon(
                             Icons.verified_rounded,
                             size: 13,
-                            color: isDark ? AppColors.primaryLight : AppColors.primary,
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primary,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -2153,7 +2452,9 @@ class _ProfileHeader extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? AppColors.primaryLight : AppColors.primary,
+                              color: isDark
+                                  ? AppColors.primaryLight
+                                  : AppColors.primary,
                             ),
                           ),
                         ],
@@ -2186,13 +2487,19 @@ class _ProfileHeaderSkeleton extends StatelessWidget {
           Container(
             height: 20,
             width: 140,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+            ),
           ),
           const SizedBox(height: 8),
           Container(
             height: 14,
             width: 90,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+            ),
           ),
         ],
       ),
@@ -2205,7 +2512,11 @@ class _MenuSection extends StatelessWidget {
   final List<_MenuItem> items;
   final bool isDark;
 
-  const _MenuSection({required this.title, required this.items, required this.isDark});
+  const _MenuSection({
+    required this.title,
+    required this.items,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2219,7 +2530,9 @@ class _MenuSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondary,
               letterSpacing: 0.8,
             ),
           ),
@@ -2228,7 +2541,9 @@ class _MenuSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: isDark ? AppColors.cardDark : AppColors.cardLight,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
+            border: Border.all(
+              color: isDark ? AppColors.borderDark : AppColors.borderLight,
+            ),
           ),
           child: Column(
             children: List.generate(items.length, (i) {
@@ -2243,7 +2558,10 @@ class _MenuSection extends StatelessWidget {
                       bottom: isLast ? const Radius.circular(16) : Radius.zero,
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       child: Row(
                         children: [
                           Container(
@@ -2258,7 +2576,9 @@ class _MenuSection extends StatelessWidget {
                             child: Icon(
                               item.icon,
                               size: 18,
-                              color: isDark ? AppColors.primaryLight : AppColors.primary,
+                              color: isDark
+                                  ? AppColors.primaryLight
+                                  : AppColors.primary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -2268,14 +2588,18 @@ class _MenuSection extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+                                color: isDark
+                                    ? AppColors.textPrimaryDark
+                                    : AppColors.textPrimary,
                               ),
                             ),
                           ),
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 18,
-                            color: isDark ? AppColors.textSecondaryDark : AppColors.textHint,
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textHint,
                           ),
                         ],
                       ),
@@ -2284,7 +2608,9 @@ class _MenuSection extends StatelessWidget {
                   if (!isLast)
                     Divider(
                       height: 1,
-                      color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                      color: isDark
+                          ? AppColors.borderDark
+                          : AppColors.borderLight,
                       indent: 64,
                     ),
                 ],
@@ -2301,7 +2627,11 @@ class _MenuItem {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _MenuItem({required this.icon, required this.label, required this.onTap});
+  const _MenuItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 }
 
 class _MerchantMenuSection extends ConsumerWidget {
@@ -2380,7 +2710,8 @@ class _MerchantMenuSection extends ConsumerWidget {
                 _MenuItem(
                   icon: Icons.pending_outlined,
                   label: 'Application Pending',
-                  onTap: () => context.push('/profile/merchant/application-status'),
+                  onTap: () =>
+                      context.push('/profile/merchant/application-status'),
                 ),
               ],
             );
@@ -2395,7 +2726,8 @@ class _MerchantMenuSection extends ConsumerWidget {
                 _MenuItem(
                   icon: Icons.storefront_outlined,
                   label: 'Application Status',
-                  onTap: () => context.push('/profile/merchant/application-status'),
+                  onTap: () =>
+                      context.push('/profile/merchant/application-status'),
                 ),
               ],
             );
@@ -2443,7 +2775,10 @@ class _AdminMenuSection extends ConsumerWidget {
 
   Future<bool> _checkIfAdmin(String uid) async {
     try {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
       return doc.data()?['is_admin'] ?? false;
     } catch (e) {
       return false;
@@ -2470,7 +2805,9 @@ class _SignOutButton extends ConsumerWidget {
           foregroundColor: AppColors.danger,
           side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
           padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
     );

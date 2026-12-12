@@ -100,6 +100,7 @@ class ProductService {
     return _firestore
         .collection('products')
         .where('merchant_id', isEqualTo: merchantId)
+        .where('is_active', isEqualTo: true)
         .orderBy('created_at', descending: true)
         .snapshots()
         .map((snapshot) => snapshot.docs

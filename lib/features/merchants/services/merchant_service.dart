@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../../core/services/fcm_service.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/constants/firebase_constants.dart';
 import '../../../../core/services/firebase_storage_service.dart';
@@ -12,6 +13,7 @@ import '../../products/models/product.dart';
 class MerchantService {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final FCMService _fcmService = FCMService();
 
   MerchantService({FirebaseFirestore? firestore, FirebaseAuth? auth})
     : _firestore = firestore ?? FirebaseFirestore.instance,
@@ -185,6 +187,13 @@ class MerchantService {
     // Set created_at only for new merchants
     if (isNewMerchant) {
       data['created_at'] = FieldValue.serverTimestamp();
+      // Set default values for new merchants
+      data['rating'] = 0.0;
+      data['total_products'] = 0;
+      data['total_orders'] = 0;
+      data['response_rate'] = 0.0;
+      data['is_featured'] = false;
+      data['is_vacation_mode'] = false;
     }
 
     if (isVacationMode != null) data['is_vacation_mode'] = isVacationMode;
@@ -391,7 +400,44 @@ class MerchantService {
 
     appLogger.i('Created product');
     final snapshot = await doc.get();
-    return Product.fromJson({...snapshot.data()!, 'id': doc.id});
+    final product = Product.fromJson({...snapshot.data()!, 'id': doc.id});
+
+    // Send FCM notification to merchant's followers
+    await _sendNewProductNotification(merchantId, product);
+
+    return product;
+  }
+
+  Future<void> _sendNewProductNotification(
+    String merchantId,
+    Product product,
+  ) async {
+    try {
+      final topic = 'merchant_$merchantId';
+      final merchantDoc = await _firestore
+          .collection(FirebaseConstants.merchantsCollection)
+          .doc(merchantId)
+          .get();
+      final merchantName =
+          merchantDoc.data()?['store_name'] as String? ?? 'A store you follow';
+
+      // Send via FCM topic
+      await _fcmService.sendToTopic(
+        topic: topic,
+        title: '🛍️ New Product from $merchantName',
+        body: '${product.name} - ₦${product.price.toStringAsFixed(2)}',
+        data: {
+          'type': 'new_product',
+          'product_id': product.id,
+          'merchant_id': merchantId,
+          'click_action': 'OPEN_PRODUCT',
+        },
+      );
+
+      appLogger.i('Sent new product notification to topic: $topic');
+    } catch (e) {
+      appLogger.e('Error sending new product notification', error: e);
+    }
   }
 
   Future<Product> updateProduct({

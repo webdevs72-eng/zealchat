@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/admin_models.dart';
 import '../providers/admin_providers.dart';
 
@@ -968,6 +969,8 @@ class AdminDashboardHomeScreen extends ConsumerWidget {
               Colors.deepOrange,
               () => context.push('/admin/merchants'),
             ),
+            // Frozen Orders with real-time count badge
+            _buildFrozenOrdersActionCard(context, ref),
             _buildActionCard(
               context,
               'Error Logging',
@@ -982,9 +985,100 @@ class AdminDashboardHomeScreen extends ConsumerWidget {
               Colors.teal,
               () => context.push('/admin/categories'),
             ),
+            _buildActionCard(
+              context,
+              'API Settings',
+              Icons.api,
+              Colors.deepPurple,
+              () => context.push('/admin/api-settings'),
+            ),
           ],
         ),
       ],
+    );
+  }
+
+  /// Build frozen orders action card with real-time count badge
+  Widget _buildFrozenOrdersActionCard(BuildContext context, WidgetRef ref) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('orders')
+          .where('status', isEqualTo: 'frozen')
+          .snapshots(),
+      builder: (context, snapshot) {
+        final frozenCount = snapshot.hasData ? snapshot.data!.docs.length : 0;
+
+        return Card(
+          child: InkWell(
+            onTap: () => context.push('/admin/frozen-orders'),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(Icons.ac_unit, color: Colors.cyan, size: 32),
+                      if (frozenCount > 0)
+                        Positioned(
+                          right: -8,
+                          top: -8,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 20,
+                              minHeight: 20,
+                            ),
+                            child: Center(
+                              child: Text(
+                                frozenCount > 99 ? '99+' : frozenCount.toString(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Frozen Orders',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (frozenCount > 0)
+                          Text(
+                            'Needs attention',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.red[700],
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

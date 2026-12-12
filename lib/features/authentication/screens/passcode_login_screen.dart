@@ -62,15 +62,21 @@ class _PasscodeLoginScreenState extends ConsumerState<PasscodeLoginScreen> {
     });
 
     try {
+      // Log the original phone number from IntlPhoneField
+      appLogger.i('🔍 [LOGIN] Original phone from field: $_phoneNumber');
+      
       // Normalize phone number (handles 08107760478 vs 8107760478)
-      final normalizedPhone = PhoneUtils.toE164(_phoneNumber!);
-      appLogger.i('Signing in with normalized phone: $normalizedPhone (original: $_phoneNumber)');
+      final normalizedPhone = PhoneUtils.normalize(_phoneNumber!);
+      appLogger.i('🔍 [LOGIN] After normalize: $normalizedPhone');
+      
+      final e164Phone = PhoneUtils.toE164(normalizedPhone);
+      appLogger.i('🔍 [LOGIN] Final E.164 format: $e164Phone');
 
       // Query users by normalized phone number with timeout
-      appLogger.i('Querying Firestore for user...');
+      appLogger.i('Querying Firestore for user with phone_number: $e164Phone');
       final usersQuery = await _firestore
           .collection('users')
-          .where('phone_number', isEqualTo: normalizedPhone)
+          .where('phone_number', isEqualTo: e164Phone)
           .limit(1)
           .get()
           .timeout(
@@ -84,8 +90,74 @@ class _PasscodeLoginScreenState extends ConsumerState<PasscodeLoginScreen> {
       appLogger.i('Query completed. Found ${usersQuery.docs.length} users');
 
       if (usersQuery.docs.isEmpty) {
-        setState(() => _errorMessage = 'No account found with this phone number');
-        return;
+        // Try alternative format: Maybe phone was stored without country code
+        appLogger.w('No user found with E.164 format, trying without country code...');
+        final usersQueryAlt = await _firestore
+            .collection('users')
+            .where('phone_number', isEqualTo: normalizedPhone)
+            .limit(1)
+            .get()
+            .timeout(const Duration(seconds: 10));
+        
+        if (usersQueryAlt.docs.isEmpty) {
+          setState(() => _errorMessage = 'No account found with this phone number. Original: $_phoneNumber, Normalized: $normalizedPhone, E.164: $e164Phone');
+          return;
+        } else {
+          // Found with alternative format
+          appLogger.i('✅ Found user with alternative format: $normalizedPhone');
+          final userDoc = usersQueryAlt.docs.first;
+          final userData = userDoc.data();
+          final storedPasscodeHash = userData['passcode_hash'] as String?;
+          final email = userData['email'] as String?;
+
+          if (storedPasscodeHash == null) {
+            setState(() => _errorMessage = 'Account not properly set up. Please register again.');
+            return;
+          }
+
+          // Verify passcode
+          final enteredPasscodeHash = _hashPasscode(_passcodeController.text);
+          if (enteredPasscodeHash != storedPasscodeHash) {
+            setState(() => _errorMessage = 'Incorrect passcode');
+            return;
+          }
+
+          appLogger.i('✅ Passcode verified, signing in...');
+
+          // Sign in with email and passcode
+          if (email == null) {
+            setState(() => _errorMessage = 'Account email not found. Please contact support.');
+            return;
+          }
+
+          try {
+            await _auth.signInWithEmailAndPassword(
+              email: email,
+              password: _passcodeController.text,
+            );
+            
+            appLogger.i('✅ Signed in successfully');
+            
+            final user = _auth.currentUser;
+            if (user != null) {
+              await AuthPersistenceService.saveAuthState(user);
+            }
+
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('✅ Signed in successfully!'),
+                  backgroundColor: Colors.green,
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            }
+            return;
+          } on FirebaseAuthException catch (authError) {
+            _handleAuthError(authError);
+            return;
+          }
+        }
       }
 
       final userDoc = usersQuery.docs.first;
@@ -128,37 +200,8 @@ class _PasscodeLoginScreenState extends ConsumerState<PasscodeLoginScreen> {
           await AuthPersistenceService.saveAuthState(user);
         }
       } on FirebaseAuthException catch (authError) {
-        appLogger.e('Firebase Auth error: ${authError.code} - ${authError.message}');
-        
-        // If wrong-password, the Firebase Auth password is out of sync with passcode
-        if (authError.code == 'wrong-password' || authError.code == 'invalid-credential') {
-          // Update Firebase Auth password to match passcode
-          appLogger.w('Password mismatch detected, attempting to sync Firebase Auth password...');
-          
-          try {
-            // We can't update password without current password, so we need to use a workaround
-            // For now, show a clear error message
-            setState(() => _errorMessage = 
-              'Your account needs password synchronization. Please use "Forgot Passcode" to reset.');
-            return;
-          } catch (updateError) {
-            appLogger.e('Failed to sync password: $updateError');
-            setState(() => _errorMessage = 'Authentication error. Please contact support.');
-            return;
-          }
-        } else if (authError.code == 'user-not-found') {
-          setState(() => _errorMessage = 'Firebase Auth account not found. Please register again.');
-          return;
-        } else if (authError.code == 'user-disabled') {
-          setState(() => _errorMessage = 'Your account has been disabled. Please contact support.');
-          return;
-        } else if (authError.code == 'too-many-requests') {
-          setState(() => _errorMessage = 'Too many failed attempts. Please try again later.');
-          return;
-        } else {
-          setState(() => _errorMessage = 'Sign in failed: ${authError.message}');
-          return;
-        }
+        _handleAuthError(authError);
+        return;
       }
 
       if (mounted) {
@@ -178,6 +221,27 @@ class _PasscodeLoginScreenState extends ConsumerState<PasscodeLoginScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  void _handleAuthError(FirebaseAuthException authError) {
+    appLogger.e('Firebase Auth error: ${authError.code} - ${authError.message}');
+    
+    // If wrong-password, the Firebase Auth password is out of sync with passcode
+    if (authError.code == 'wrong-password' || authError.code == 'invalid-credential') {
+      // Update Firebase Auth password to match passcode
+      appLogger.w('Password mismatch detected, attempting to sync Firebase Auth password...');
+      
+      setState(() => _errorMessage = 
+        'Your account needs password synchronization. Please use "Forgot Passcode" to reset.');
+    } else if (authError.code == 'user-not-found') {
+      setState(() => _errorMessage = 'Firebase Auth account not found. Please register again.');
+    } else if (authError.code == 'user-disabled') {
+      setState(() => _errorMessage = 'Your account has been disabled. Please contact support.');
+    } else if (authError.code == 'too-many-requests') {
+      setState(() => _errorMessage = 'Too many failed attempts. Please try again later.');
+    } else {
+      setState(() => _errorMessage = 'Sign in failed: ${authError.message}');
     }
   }
 

@@ -1,0 +1,23 @@
+# CRITICAL: Deploy confirmDelivery Function NOW
+
+## Why Customer Completed Order But Merchant Got Nothing:
+
+The confirmDelivery Cloud Function was NEVER DEPLOYED!
+
+Look at the logs:
+- ✅ acceptOrder called
+- ✅ updateOrderStatus called (preparing)
+- ✅ updateOrderStatus called (shipped)
+- ❌ confirmDelivery NEVER called!
+
+## Deploy Command:
+cd functions
+firebase deploy --only functions:confirmDelivery
+
+## After Deployment:
+Test the full flow again and check logs for:
+"CONFIRM DELIVERY" messages
+
+## Also: Merchant Wallet Screen is Placeholder
+The screen shows hardcoded ₦0.00 - no real Firestore logic.
+Need to implement actual wallet reading from merchant_wallets collection.

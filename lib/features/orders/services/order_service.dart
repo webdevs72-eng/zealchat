@@ -58,46 +58,6 @@ class OrderService {
     }
   }
 
-  Future<order_model.Order> createOrder({
-    required String userId,
-    required String merchantId,
-    required String productId,
-    required int quantity,
-    required double unitPrice,
-    required double totalAmount,
-    double deliveryFee = 0.0,
-    String? customerNotes,
-    String? shippingAddressId,
-    String? couponId,
-    double discountAmount = 0.0,
-  }) async {
-    appLogger.i('Creating order');
-    try {
-      final orderData = {
-        'user_id': userId,
-        'merchant_id': merchantId,
-        'product_id': productId,
-        'quantity': quantity,
-        'unit_price': unitPrice,
-        'total_amount': totalAmount,
-        'delivery_fee': deliveryFee,
-        'customer_notes': customerNotes,
-        'shipping_address_id': shippingAddressId,
-        'coupon_id': couponId,
-        'discount_amount': discountAmount,
-        'status': 'pending',
-        'created_at': FieldValue.serverTimestamp(),
-        'updated_at': FieldValue.serverTimestamp(),
-      };
-
-      final docRef = await _firestore.collection('orders').add(orderData);
-      final doc = await docRef.get();
-      return order_model.Order.fromJson({...doc.data() as Map<String, dynamic>, 'id': doc.id});
-    } catch (e) {
-      appLogger.e('Error creating order', error: e);
-      rethrow;
-    }
-  }
 
   Future<order_model.Order> updateOrderStatus(String orderId, order_model.OrderStatus status) async {
     appLogger.i('Updating order status to ${status.toJson()} for order: $orderId');

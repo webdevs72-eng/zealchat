@@ -1,482 +1,665 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:shimmer/shimmer.dart';
-import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/constants/app_theme.dart';
-import '../../../core/utils/logger.dart';
-import '../../../core/utils/navigation_helper.dart';
-import '../../authentication/providers/auth_providers.dart';
 import '../models/merchant.dart';
-import '../providers/merchant_providers.dart';
-import '../widgets/reviews_section.dart';
-import '../../products/models/product.dart';
-import '../../products/providers/product_providers.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/utils/navigation_helper.dart';
+import '../../../core/constants/firebase_constants.dart';
 import '../../follows/providers/follow_providers.dart';
+import '../../products/providers/product_providers.dart';
+import '../../reviews/providers/review_providers.dart';
+import '../../products/models/product.dart';
 
 class MerchantStoreScreen extends ConsumerWidget {
-  final String merchantId;
+  final Merchant merchant;
 
-  const MerchantStoreScreen({super.key, required this.merchantId});
+  const MerchantStoreScreen({super.key, required this.merchant});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final merchantAsync = ref.watch(merchantByIdProvider(merchantId));
-    final productsAsync = ref.watch(merchantProductsProvider(merchantId));
+    final followAction = ref.watch(followToggleProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: merchantAsync.when(
-          loading: () => const Text('Store'),
-          error: (error, stack) => const Text('Store'),
-          data: (merchant) => Text(merchant.businessName),
-        ),
+        title: Text(merchant.businessName),
+        backgroundColor: AppTheme.primaryColor,
+        foregroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
-            NavigationHelper.goBack(context);
-          },
+          onPressed: () => NavigationHelper.goBack(context),
         ),
       ),
-      body: merchantAsync.when(
-        loading: () => _buildLoadingShimmer(),
-        error: (error, stack) {
-          appLogger.e('Merchant loading error', error: error, stackTrace: stack);
-          return _buildErrorWidget(
-            context,
-            'Oops! We couldn\'t load this store',
-            () => ref.invalidate(merchantByIdProvider(merchantId)),
-          );
-        },
-        data: (merchant) => _buildStoreContent(context, ref, merchant, productsAsync),
-      ),
-    );
-  }
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Banner
+                if (merchant.businessBannerUrl != null)
+                  Image.network(
+                    merchant.businessBannerUrl!,
+                    width: double.infinity,
+                    height: 200,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox(height: 200),
+                  )
+                else
+                  Container(
+                    height: 200,
+                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                    child: const Center(
+                      child: Icon(Icons.store, size: 64, color: Colors.grey),
+                    ),
+                  ),
+                const SizedBox(height: 16),
 
-  Widget _buildLoadingShimmer() {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
-            child: Container(
-              height: 200,
-              width: double.infinity,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorWidget(BuildContext context, String title, VoidCallback onRetry) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.grey[50],
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 48,
-              color: Colors.grey[400],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey[700],
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStoreContent(
-    BuildContext context,
-    WidgetRef ref,
-    Merchant merchant,
-    AsyncValue<List<Product>> productsAsync,
-  ) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(merchantByIdProvider(merchantId));
-        ref.invalidate(merchantProductsProvider(merchantId));
-      },
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Banner
-            Container(
-              height: 200,
-              width: double.infinity,
-              color: Colors.grey[200],
-              child: merchant.businessBannerUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: merchant.businessBannerUrl!,
-                      fit: BoxFit.cover,
-                      errorWidget: (context, url, error) => Icon(Icons.storefront, size: 80, color: Colors.grey[600]),
-                      placeholder: (context, url) => Icon(Icons.storefront, size: 80, color: Colors.grey[300]),
-                    )
-                  : Center(child: Icon(Icons.storefront, size: 80, color: Colors.grey[600])),
-            ),
-            const SizedBox(height: 16),
-            // Store Info
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Logo and Name
-                  Row(
+                // Store Info
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundImage: merchant.businessLogoUrl != null
-                            ? CachedNetworkImageProvider(merchant.businessLogoUrl!)
-                            : null,
-                        child: merchant.businessLogoUrl == null
-                            ? const Icon(Icons.storefront, size: 32)
-                            : null,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              merchant.businessName,
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor: AppTheme.primaryColor.withValues(
+                              alpha: 0.1,
                             ),
-                            const SizedBox(height: 4),
-                            Row(
+                            backgroundImage: merchant.businessLogoUrl != null
+                                ? NetworkImage(merchant.businessLogoUrl!)
+                                : null,
+                            child: merchant.businessLogoUrl == null
+                                ? Icon(
+                                    Icons.store,
+                                    size: 30,
+                                    color: AppTheme.primaryColor,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.star, size: 16, color: Colors.amber),
-                                const SizedBox(width: 4),
                                 Text(
-                                  '${merchant.rating.toStringAsFixed(1)} (${merchant.totalReviews} reviews)',
-                                  style: TextStyle(color: Colors.grey[600]),
+                                  merchant.businessName,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
+                                if (merchant.businessDescription != null)
+                                  Text(
+                                    merchant.businessDescription!,
+                                    style: TextStyle(color: Colors.grey[600]),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                               ],
+                            ),
+                          ),
+                          // Follow Button
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final followedIds = ref.watch(
+                                followedMerchantIdsProvider,
+                              );
+                              final isFollow = followedIds.contains(
+                                merchant.id,
+                              );
+                              final followState = ref.watch(
+                                followToggleProvider,
+                              );
+
+                              print(
+                                '🔵 [STORE UI] Merchant ID: ${merchant.id}, Followed IDs: $followedIds, isFollow: $isFollow, loading: ${followState.isLoading}',
+                              );
+
+                              return OutlinedButton.icon(
+                                onPressed: followState.isLoading
+                                    ? null
+                                    : () async {
+                                        print(
+                                          '🔔 [STORE UI] Follow button pressed, current isFollow: $isFollow',
+                                        );
+                                        
+                                        // Store the action type before toggling
+                                        final wasFollowing = isFollow;
+                                        
+                                        final notifier = ref.read(
+                                          followToggleProvider.notifier,
+                                        );
+                                        await notifier.toggle(merchant.id);
+                                        
+                                        // After toggle, the state is opposite of what it was
+                                        final nowFollowing = !wasFollowing;
+                                        
+                                        print(
+                                          '🔔 [STORE UI] Toggle complete, wasFollowing: $wasFollowing, nowFollowing: $nowFollowing',
+                                        );
+                                        
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                nowFollowing
+                                                    ? 'Following ${merchant.businessName}'
+                                                    : 'Unfollowed ${merchant.businessName}',
+                                              ),
+                                              duration: const Duration(
+                                                seconds: 1,
+                                              ),
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                icon: followState.isLoading
+                                    ? SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: isFollow
+                                              ? Colors.grey[600]
+                                              : AppTheme.primaryColor,
+                                        ),
+                                      )
+                                    : Icon(
+                                        isFollow
+                                            ? Icons.person_remove_alt_1_outlined
+                                            : Icons.person_add_alt_1_outlined,
+                                        size: 18,
+                                      ),
+                                label: Text(
+                                  isFollow ? 'Following' : 'Follow',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color: isFollow
+                                        ? Colors.grey[400]!
+                                        : AppTheme.primaryColor,
+                                  ),
+                                  foregroundColor: isFollow
+                                      ? Colors.grey[600]
+                                      : AppTheme.primaryColor,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.star,
+                              size: 16,
+                              color: Colors.amber,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${merchant.rating.toStringAsFixed(1)} (${merchant.totalReviews} reviews)',
+                              style: TextStyle(color: Colors.grey[600]),
                             ),
                           ],
                         ),
                       ),
-                      // Follow Button
-                      Consumer(
-                        builder: (context, ref, child) {
-                          final isFollowing =
-                              ref.watch(isFollowingMerchantProvider(merchant.id));
-                          final followState = ref.watch(followToggleProvider);
-                          final isFollow = isFollowing.valueOrNull ?? false;
-
-                          return OutlinedButton.icon(
-                            onPressed: followState.isLoading
-                                ? null
-                                : () async {
-                                    final notifier = ref
-                                        .read(followToggleProvider.notifier);
-                                    await notifier.toggle(merchant.id);
-                                    final nowFollowing = ref
-                                            .read(isFollowingMerchantProvider(
-                                                merchant.id))
-                                            .valueOrNull ??
-                                        false;
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(nowFollowing
-                                              ? 'Following ${merchant.businessName}'
-                                              : 'Unfollowed ${merchant.businessName}'),
-                                          duration:
-                                              const Duration(seconds: 1),
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
-                                    }
-                                  },
-                            icon: followState.isLoading
-                                ? SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: isFollow
-                                          ? Colors.grey[600]
-                                          : AppTheme.primaryColor,
-                                    ),
-                                  )
-                                : Icon(
-                                    isFollow
-                                        ? Icons.person_remove_alt_1_outlined
-                                        : Icons.person_add_alt_1_outlined,
-                                    size: 18,
-                                  ),
-                            label: Text(
-                              isFollow ? 'Following' : 'Follow',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(
-                                color: isFollow
-                                    ? Colors.grey[400]!
-                                    : AppTheme.primaryColor,
-                              ),
-                              foregroundColor: isFollow
-                                  ? Colors.grey[600]
-                                  : AppTheme.primaryColor,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  // Vacation Mode Banner
-                  if (merchant.isVacationMode)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.orange[50],
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.orange[200]!),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Store is on Vacation',
-                            style: TextStyle(
-                              color: Colors.orange[700],
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          if (merchant.vacationMessage != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(
-                                merchant.vacationMessage!,
-                                style: TextStyle(color: Colors.orange[600]),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                  // Description
-                  if (merchant.businessDescription != null)
-                    Text(
-                      merchant.businessDescription!,
-                      style: TextStyle(color: Colors.grey[700], fontSize: 16),
-                    ),
-                  const SizedBox(height: 24),
-                  // Products Section
-                  const Text(
+                ),
+                const SizedBox(height: 16),
+
+                // Products Section
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
                     'Products',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  productsAsync.when(
-                    loading: () => _buildProductsShimmer(),
-                    error: (error, stack) {
-                      appLogger.e('Products loading error', error: error, stackTrace: stack);
-                      return _buildErrorWidget(
-                        context,
-                        'Oops! We couldn\'t load the products',
-                        () => ref.invalidate(merchantProductsProvider(merchantId)),
-                      );
-                    },
-                    data: (products) {
-                      if (products.isEmpty) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Column(
-                              children: [
-                                Icon(Icons.inventory, size: 64, color: Colors.grey[300]),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'No products yet',
-                                  style: TextStyle(color: Colors.grey[600], fontSize: 16),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-                      return _buildProductsGrid(context, products);
-                    },
+                ),
+                const SizedBox(height: 12),
+                _ProductsList(merchantId: merchant.id),
+                const SizedBox(height: 24),
+
+                // Reviews Section
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'Reviews',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _ReviewsList(merchantId: merchant.id),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MerchantStoreScreenWrapper extends ConsumerWidget {
+  final String merchantId;
+
+  const MerchantStoreScreenWrapper({required this.merchantId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final merchantAsync = ref.watch(merchantByIdProvider(merchantId));
+
+    return merchantAsync.when(
+      loading: () => Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppTheme.primaryColor,
+          foregroundColor: Colors.white,
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (e, st) => Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppTheme.primaryColor,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              Text('Error loading store: $e'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () =>
+                    ref.invalidate(merchantByIdProvider(merchantId)),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      data: (merchant) {
+        if (merchant == null) {
+          return Scaffold(
+            appBar: AppBar(
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
+            ),
+            body: const Center(child: Text('Store not found')),
+          );
+        }
+        return MerchantStoreScreen(merchant: merchant);
+      },
+    );
+  }
+}
+
+final merchantByIdProvider = FutureProvider.family<Merchant?, String>((
+  ref,
+  merchantId,
+) async {
+  final doc = await FirebaseFirestore.instance
+      .collection(FirebaseConstants.merchantsCollection)
+      .doc(merchantId)
+      .get();
+  if (!doc.exists) return null;
+  return Merchant.fromJson({...doc.data()!, 'id': doc.id});
+});
+
+class _ProductsList extends ConsumerWidget {
+  final String merchantId;
+
+  const _ProductsList({required this.merchantId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final productsAsync = ref.watch(merchantProductsProvider(merchantId));
+
+    return productsAsync.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (e, st) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              Text('Error loading products: $e'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () =>
+                    ref.invalidate(merchantProductsProvider(merchantId)),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      data: (products) {
+        if (products.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.inventory_2_outlined,
+                    size: 64,
+                    color: Colors.grey,
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'No products yet',
+                    style: TextStyle(fontSize: 18, color: Colors.grey),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            // Reviews Section
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: ReviewsSection(
-                merchantId: merchantId,
-                userId: ref.watch(currentUserProvider)?.uid ?? '',
-                isDark: Theme.of(context).brightness == Brightness.dark,
+          );
+        }
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 0.75,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: products.length,
+          itemBuilder: (context, index) {
+            final product = products[index];
+            return _ProductCard(product: product);
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  final Product product;
+
+  const _ProductCard({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () => context.push('/product/${product.id}'),
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
+                  color: Colors.grey[100],
+                ),
+                child: product.images.isNotEmpty
+                    ? ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(12),
+                        ),
+                        child: Image.network(
+                          product.images.first,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.image,
+                            size: 48,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      )
+                    : const Icon(
+                        Icons.inventory_2,
+                        size: 48,
+                        color: Colors.grey,
+                      ),
               ),
             ),
-            const SizedBox(height: 24),
+            // Product Info
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '₦${product.price.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                  if (product.stockQuantity > 0) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '${product.stockQuantity} in stock',
+                      style: TextStyle(fontSize: 11, color: Colors.green[700]),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Out of stock',
+                      style: TextStyle(fontSize: 11, color: Colors.red[700]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildProductsShimmer() {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.7,
+class _ReviewsList extends ConsumerWidget {
+  final String merchantId;
+
+  const _ReviewsList({required this.merchantId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reviewsAsync = ref.watch(merchantStoreReviewsProvider(merchantId));
+
+    return reviewsAsync.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: CircularProgressIndicator(),
+        ),
       ),
-      itemCount: 4,
-      itemBuilder: (context, index) {
-        return Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
+      error: (e, st) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              Text('Error loading reviews: $e'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () =>
+                    ref.invalidate(merchantStoreReviewsProvider(merchantId)),
+                child: const Text('Retry'),
+              ),
+            ],
           ),
+        ),
+      ),
+      data: (reviews) {
+        if (reviews.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.rate_review_outlined,
+                    size: 64,
+                    color: Colors.grey,
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'No reviews yet',
+                    style: TextStyle(fontSize: 18, color: Colors.grey),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Be the first to review this store!',
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: reviews.length,
+          itemBuilder: (context, index) {
+            final review = reviews[index];
+            return _ReviewCard(review: review);
+          },
         );
       },
     );
   }
+}
 
-  Widget _buildProductsGrid(BuildContext context, List<Product> products) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.7,
-      ),
-      itemCount: products.length,
-      itemBuilder: (context, index) {
-        final product = products[index];
-        final imageUrl = product.images.isNotEmpty ? product.images.first : null;
-        return InkWell(
-          onTap: () => context.push('/product/${product.id}'),
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+class _ReviewCard extends StatelessWidget {
+  final dynamic review;
+
+  const _ReviewCard({required this.review});
+
+  @override
+  Widget build(BuildContext context) {
+    final rating = review.rating ?? 0;
+    final comment = review.comment ?? '';
+    final userName = review.userName ?? 'Anonymous';
+    final createdAt = review.createdAt;
+    final formattedDate = createdAt != null
+        ? '${createdAt.day}/${createdAt.month}/${createdAt.year}'
+        : '';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                // Product Image
-                Container(
-                  height: 140,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(12),
-                      topRight: Radius.circular(12),
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  child: Text(
+                    userName.isNotEmpty ? userName[0].toUpperCase() : '?',
+                    style: TextStyle(
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
                     ),
-                    color: Colors.grey[200],
                   ),
-                  child: imageUrl != null
-                      ? ClipRRect(
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(12),
-                            topRight: Radius.circular(12),
-                          ),
-                          child: CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            errorWidget: (context, url, error) => Icon(Icons.shopping_bag, size: 40, color: Colors.grey[600]),
-                            placeholder: (context, url) => Icon(Icons.shopping_bag, size: 40, color: Colors.grey[300]),
-                          ),
-                        )
-                      : Center(child: Icon(Icons.shopping_bag, size: 40, color: Colors.grey[600])),
                 ),
-                // Product Info
-                Padding(
-                  padding: const EdgeInsets.all(8),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        product.name,
+                        userName,
                         style: const TextStyle(
+                          fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '₦${NumberFormat.currency(
-                          symbol: '',
-                          decimalDigits: 2,
-                        ).format(product.price)}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.bold,
                         ),
                       ),
+                      if (formattedDate.isNotEmpty)
+                        Text(
+                          formattedDate,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey[600],
+                          ),
+                        ),
                     ],
+                  ),
+                ),
+                Row(
+                  children: List.generate(
+                    5,
+                    (index) => Icon(
+                      index < rating ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                      size: 16,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-        );
-      },
+            if (comment.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(comment, style: const TextStyle(fontSize: 13)),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

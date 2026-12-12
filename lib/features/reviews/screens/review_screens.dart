@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/constants/app_theme.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../../merchants/providers/merchant_providers.dart';
@@ -85,6 +86,12 @@ class _ReviewFormScreenState extends ConsumerState<ReviewFormScreen> {
     final submitState = ref.watch(createReviewProvider);
     final isLoading = submitState is AsyncLoading;
     
+    // Check if user already reviewed this order
+    final user = ref.watch(currentUserProvider);
+    final existingReviewAsync = user != null
+        ? ref.watch(userReviewForOrderProvider((user.uid, widget.orderId)))
+        : const AsyncValue.data(null);
+    
     // Fetch product details to show in the form
     final productAsync = ref.watch(productByIdProvider(widget.productId));
 
@@ -94,12 +101,79 @@ class _ReviewFormScreenState extends ConsumerState<ReviewFormScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
       ),
-      body: productAsync.when(
+      body: existingReviewAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Text('Failed to load product: $error'),
+        error: (error, stack) => productAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => Center(
+            child: Text('Failed to load product: $error'),
+          ),
+          data: (product) => _buildReviewForm(product, isLoading),
         ),
-        data: (product) => SingleChildScrollView(
+        data: (existingReview) {
+          // If review already exists, show message
+          if (existingReview != null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline,
+                      size: 80,
+                      color: Colors.green,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Review Already Submitted',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'You have already submitted a review for this order.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Colors.grey[600],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: () => context.pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 12,
+                        ),
+                      ),
+                      child: const Text('Go Back'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          // No existing review, show form
+          return productAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => Center(
+              child: Text('Failed to load product: $error'),
+            ),
+            data: (product) => _buildReviewForm(product, isLoading),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildReviewForm(dynamic product, bool isLoading) {
+    return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(
             key: _formKey,
@@ -280,9 +354,7 @@ class _ReviewFormScreenState extends ConsumerState<ReviewFormScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 
   String _ratingLabel(int rating) {
@@ -604,7 +676,7 @@ class MerchantStoreReviewsScreen extends ConsumerWidget {
     if (merchant == null) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Store Reviews'),
+          title: const Text('Store Reviews & Stats'),
           backgroundColor: AppTheme.primaryColor,
           foregroundColor: Colors.white,
         ),
@@ -616,154 +688,350 @@ class MerchantStoreReviewsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Store Reviews'),
+        title: const Text('Store Reviews & Stats'),
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(merchantStoreReviewsProvider(merchant.id));
+          ref.invalidate(currentMerchantProvider);
         },
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Store Rating Summary
-            Container(
+        child: StreamBuilder<DocumentSnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('merchants')
+              .doc(merchant.id)
+              .snapshots(),
+          builder: (context, snapshot) {
+            final merchantData = snapshot.data?.data() as Map<String, dynamic>?;
+            final stats = merchantData?['stats'] as Map<String, dynamic>?;
+
+            return ListView(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+              children: [
+                // Store Rating Summary
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withValues(alpha: 0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Row(
+                  child: Column(
                     children: [
-                      Expanded(
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  merchant.rating.toStringAsFixed(1),
+                                  style: const TextStyle(
+                                    fontSize: 48,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: List.generate(5, (i) {
+                                    return Icon(
+                                      i < merchant.rating.round()
+                                          ? Icons.star
+                                          : Icons.star_border,
+                                      color: Colors.amber,
+                                      size: 20,
+                                    );
+                                  }),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${merchant.totalReviews} ${merchant.totalReviews == 1 ? 'review' : 'reviews'}',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Performance Stats Section
+                if (stats != null) ...[
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Performance Metrics',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  // Order Stats
+                  _buildStatsGrid([
+                    _StatItem(
+                      icon: Icons.shopping_cart,
+                      label: 'Total Orders',
+                      value: '${stats['total_orders'] ?? 0}',
+                      color: Colors.blue,
+                    ),
+                    _StatItem(
+                      icon: Icons.check_circle,
+                      label: 'Completed',
+                      value: '${stats['orders_completed'] ?? 0}',
+                      color: Colors.green,
+                    ),
+                    _StatItem(
+                      icon: Icons.thumb_up,
+                      label: 'Accepted',
+                      value: '${stats['orders_accepted'] ?? 0}',
+                      color: Colors.teal,
+                    ),
+                    _StatItem(
+                      icon: Icons.cancel,
+                      label: 'Rejected',
+                      value: '${stats['orders_rejected'] ?? 0}',
+                      color: Colors.red,
+                    ),
+                  ]),
+
+                  const SizedBox(height: 16),
+                  
+                  // Performance Rates
+                  _buildStatsGrid([
+                    _StatItem(
+                      icon: Icons.trending_up,
+                      label: 'Acceptance Rate',
+                      value: '${(stats['acceptance_rate'] ?? 0).toStringAsFixed(1)}%',
+                      color: Colors.green,
+                    ),
+                    _StatItem(
+                      icon: Icons.check_circle_outline,
+                      label: 'Completion Rate',
+                      value: '${(stats['completion_rate'] ?? 0).toStringAsFixed(1)}%',
+                      color: Colors.blue,
+                    ),
+                    _StatItem(
+                      icon: Icons.speed,
+                      label: 'Responsiveness',
+                      value: '${stats['responsiveness_score'] ?? 0}',
+                      color: Colors.purple,
+                    ),
+                    _StatItem(
+                      icon: Icons.timer,
+                      label: 'Avg Response',
+                      value: _formatResponseTime(stats['avg_response_time'] as int? ?? 0),
+                      color: Colors.orange,
+                    ),
+                  ]),
+
+                  const SizedBox(height: 16),
+                  
+                  // Financial Stats
+                  _buildStatsGrid([
+                    _StatItem(
+                      icon: Icons.attach_money,
+                      label: 'Total Revenue',
+                      value: '₦${(stats['total_revenue'] ?? 0).toStringAsFixed(2)}',
+                      color: Colors.green,
+                    ),
+                    _StatItem(
+                      icon: Icons.shopping_bag,
+                      label: 'Avg Order Value',
+                      value: '₦${(stats['avg_order_value'] ?? 0).toStringAsFixed(2)}',
+                      color: Colors.indigo,
+                    ),
+                    _StatItem(
+                      icon: Icons.star,
+                      label: 'Rank Score',
+                      value: '${stats['rank_score'] ?? 0}',
+                      color: Colors.amber,
+                    ),
+                    _StatItem(
+                      icon: Icons.warning,
+                      label: 'Auto Rejects',
+                      value: '${stats['auto_rejections'] ?? 0}',
+                      color: Colors.deepOrange,
+                    ),
+                  ]),
+                ],
+
+                const SizedBox(height: 24),
+                const Text(
+                  'Customer Reviews',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                storeReviewsAsync.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (e, __) => Center(
+                    child: Column(
+                      children: [
+                        Icon(Icons.error_outline, size: 48, color: Colors.grey[400]),
+                        const SizedBox(height: 16),
+                        Text('Error loading reviews: $e'),
+                      ],
+                    ),
+                  ),
+                  data: (reviews) {
+                    if (reviews.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.all(48),
                         child: Column(
                           children: [
+                            Icon(Icons.rate_review_outlined,
+                                size: 64, color: Colors.grey[400]),
+                            const SizedBox(height: 16),
                             Text(
-                              merchant.rating.toStringAsFixed(1),
-                              style: const TextStyle(
-                                fontSize: 48,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(5, (i) {
-                                return Icon(
-                                  i < merchant.rating.round()
-                                      ? Icons.star
-                                      : Icons.star_border,
-                                  color: Colors.amber,
-                                  size: 20,
-                                );
-                              }),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${merchant.totalReviews} ${merchant.totalReviews == 1 ? 'review' : 'reviews'}',
+                              'No reviews yet',
                               style: TextStyle(
+                                fontSize: 16,
                                 color: Colors.grey[600],
-                                fontSize: 12,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Customer Reviews',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            storeReviewsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, __) => Center(
-                child: Column(
-                  children: [
-                    Icon(Icons.error_outline, size: 48, color: Colors.grey[400]),
-                    const SizedBox(height: 16),
-                    Text('Error loading reviews: $e'),
-                  ],
+                      );
+                    }
+                    return Column(
+                      children: reviews
+                          .map((reviewData) {
+                            // Convert to a display-friendly format
+                            final rating = reviewData['rating'] as int;
+                            final comment = reviewData['comment'] as String?;
+                            final createdAtValue = reviewData['created_at'];
+                            DateTime createdAt;
+                            
+                            if (createdAtValue == null) {
+                              createdAt = DateTime.now();
+                            } else if (createdAtValue is DateTime) {
+                              createdAt = createdAtValue;
+                            } else if (createdAtValue is String) {
+                              try {
+                                createdAt = DateTime.parse(createdAtValue);
+                              } catch (e) {
+                                createdAt = DateTime.now();
+                              }
+                            } else {
+                              createdAt = DateTime.now();
+                            }
+                            
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _StoreReviewCard(
+                                rating: rating,
+                                comment: comment,
+                                createdAt: createdAt,
+                              ),
+                            );
+                          })
+                          .toList(),
+                    );
+                  },
                 ),
-              ),
-              data: (reviews) {
-                if (reviews.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(48),
-                    child: Column(
-                      children: [
-                        Icon(Icons.rate_review_outlined,
-                            size: 64, color: Colors.grey[400]),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No reviews yet',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                return Column(
-                  children: reviews
-                      .map((reviewData) {
-                        // Convert to a display-friendly format
-                        final rating = reviewData['rating'] as int;
-                        final comment = reviewData['comment'] as String?;
-                        final createdAtValue = reviewData['created_at'];
-                        DateTime createdAt;
-                        
-                        if (createdAtValue == null) {
-                          createdAt = DateTime.now();
-                        } else if (createdAtValue is DateTime) {
-                          createdAt = createdAtValue;
-                        } else if (createdAtValue is String) {
-                          try {
-                            createdAt = DateTime.parse(createdAtValue);
-                          } catch (e) {
-                            createdAt = DateTime.now();
-                          }
-                        } else {
-                          createdAt = DateTime.now();
-                        }
-                        
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _StoreReviewCard(
-                            rating: rating,
-                            comment: comment,
-                            createdAt: createdAt,
-                          ),
-                        );
-                      })
-                      .toList(),
-                );
-              },
-            ),
-          ],
+              ],
+            );
+          }
         ),
       ),
     );
   }
+
+  Widget _buildStatsGrid(List<_StatItem> items) {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.5,
+      children: items.map((item) => _buildStatCard(item)).toList(),
+    );
+  }
+
+  Widget _buildStatCard(_StatItem item) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(item.icon, color: item.color, size: 28),
+          const SizedBox(height: 8),
+          Text(
+            item.value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: item.color,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            item.label,
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.grey[600],
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatResponseTime(int seconds) {
+    if (seconds < 60) {
+      return '${seconds}s';
+    } else if (seconds < 3600) {
+      final minutes = (seconds / 60).round();
+      return '${minutes}m';
+    } else {
+      final hours = (seconds / 3600).toStringAsFixed(1);
+      return '${hours}h';
+    }
+  }
+}
+
+class _StatItem {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  _StatItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 }
 
 // Store Review Card Widget

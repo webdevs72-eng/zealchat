@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../repositories/admin_repository.dart';
 import '../providers/admin_providers.dart';
+import '../../../core/utils/logger.dart';
 
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -22,6 +24,7 @@ class _NotificationSettingsScreenState
   bool _vtuBalanceNotificationsEnabled = true; // VTU Naija low balance alerts
   bool _userRegistrationNotificationsEnabled = true; // New user signup alerts
   bool _merchantApplicationNotificationsEnabled = true; // Merchant application alerts
+  bool _orderNotificationsEnabled = false; // Order notifications
 
   @override
   void initState() {
@@ -52,7 +55,12 @@ class _NotificationSettingsScreenState
               settings['user_registration_notifications_enabled'] ?? true; // Default true
           _merchantApplicationNotificationsEnabled =
               settings['merchant_application_notifications_enabled'] ?? true; // Default true
+          _orderNotificationsEnabled =
+              settings['receive_order_notifications'] ?? false;
         });
+        
+        // Ensure topic subscription matches current setting
+        await _syncTopicSubscription();
       }
     } catch (e) {
       if (mounted) {
@@ -66,11 +74,36 @@ class _NotificationSettingsScreenState
     }
   }
 
+  /// Sync FCM topic subscription with current settings on load
+  Future<void> _syncTopicSubscription() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      const topicName = 'admin_order_notifications';
+      
+      if (_orderNotificationsEnabled) {
+        await messaging.subscribeToTopic(topicName);
+        appLogger.i('✅ [Admin] Synced - subscribed to topic: $topicName');
+        print('✅ [Admin] Synced - subscribed to FCM topic: $topicName');
+      } else {
+        await messaging.unsubscribeFromTopic(topicName);
+        appLogger.i('✅ [Admin] Synced - unsubscribed from topic: $topicName');
+        print('✅ [Admin] Synced - unsubscribed from FCM topic: $topicName');
+      }
+    } catch (e) {
+      appLogger.e('⚠️ [Admin] Error syncing topic subscription: $e');
+      print('⚠️ [Admin] Error syncing FCM topic subscription: $e');
+    }
+  }
+
   Future<void> _saveSettings() async {
     setState(() => _isLoading = true);
 
     try {
       final repository = ref.read(adminRepositoryProvider);
+      
+      // Handle order notifications topic subscription
+      final previousOrderNotificationsState = _orderNotificationsEnabled;
+      
       await repository.updateNotificationSettings({
         'deposit_notifications_enabled': _depositNotificationsEnabled,
         'failed_deposit_notifications_enabled': _failedDepositNotificationsEnabled,
@@ -80,7 +113,11 @@ class _NotificationSettingsScreenState
         'vtu_balance_notifications_enabled': _vtuBalanceNotificationsEnabled,
         'user_registration_notifications_enabled': _userRegistrationNotificationsEnabled,
         'merchant_application_notifications_enabled': _merchantApplicationNotificationsEnabled,
+        'receive_order_notifications': _orderNotificationsEnabled,
       });
+      
+      // Subscribe or unsubscribe from FCM topic for order notifications
+      await _handleOrderNotificationTopicSubscription();
 
       if (mounted) {
         setState(() => _isLoading = false);
@@ -101,6 +138,30 @@ class _NotificationSettingsScreenState
           ),
         );
       }
+    }
+  }
+
+  /// Handle FCM topic subscription for order notifications
+  Future<void> _handleOrderNotificationTopicSubscription() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      const topicName = 'admin_order_notifications';
+      
+      if (_orderNotificationsEnabled) {
+        // Subscribe to topic
+        await messaging.subscribeToTopic(topicName);
+        appLogger.i('✅ [Admin] Subscribed to topic: $topicName');
+        print('✅ [Admin] Subscribed to FCM topic: $topicName');
+      } else {
+        // Unsubscribe from topic
+        await messaging.unsubscribeFromTopic(topicName);
+        appLogger.i('❌ [Admin] Unsubscribed from topic: $topicName');
+        print('❌ [Admin] Unsubscribed from FCM topic: $topicName');
+      }
+    } catch (e) {
+      appLogger.e('⚠️ [Admin] Error managing topic subscription: $e');
+      print('⚠️ [Admin] Error managing FCM topic subscription: $e');
+      // Don't throw - settings were saved, just log the error
     }
   }
 
@@ -263,6 +324,20 @@ class _NotificationSettingsScreenState
                     });
                   },
                 ),
+                const Divider(),
+                SwitchListTile(
+                  secondary: const Icon(Icons.shopping_bag_outlined),
+                  title: const Text('Order Notifications'),
+                  subtitle: const Text(
+                    'Get notified when customers place orders on the marketplace',
+                  ),
+                  value: _orderNotificationsEnabled,
+                  onChanged: (value) {
+                    setState(() {
+                      _orderNotificationsEnabled = value;
+                    });
+                  },
+                ),
               ],
             ),
           ),
@@ -302,6 +377,7 @@ class _NotificationSettingsScreenState
                     '• VTU balance alerts notify you hourly when VTU.ng balance is low\n'
                     '• User registration notifications alert you when new users sign up\n'
                     '• Merchant application notifications alert you when users apply to become merchants\n'
+                    '• Order notifications alert you when customers place orders on the marketplace\n'
                     '• You can turn notifications on or off at any time',
                     style: TextStyle(height: 1.5),
                   ),

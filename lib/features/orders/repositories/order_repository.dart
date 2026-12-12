@@ -18,33 +18,6 @@ class OrderRepository {
     return await _orderService.fetchOrderById(id);
   }
 
-  Future<Order> createOrder({
-    required String userId,
-    required String merchantId,
-    required String productId,
-    required int quantity,
-    required double unitPrice,
-    required double totalAmount,
-    double deliveryFee = 0.0,
-    String? customerNotes,
-    String? shippingAddressId,
-    String? couponId,
-    double discountAmount = 0.0,
-  }) async {
-    return await _orderService.createOrder(
-      userId: userId,
-      merchantId: merchantId,
-      productId: productId,
-      quantity: quantity,
-      unitPrice: unitPrice,
-      totalAmount: totalAmount,
-      deliveryFee: deliveryFee,
-      customerNotes: customerNotes,
-      shippingAddressId: shippingAddressId,
-      couponId: couponId,
-      discountAmount: discountAmount,
-    );
-  }
 
   Future<Order> updateOrderStatus(String orderId, OrderStatus status) async {
     return await _orderService.updateOrderStatus(orderId, status);

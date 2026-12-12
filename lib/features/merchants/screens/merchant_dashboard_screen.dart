@@ -9,10 +9,10 @@ import '../providers/merchant_providers.dart';
 import '../models/merchant.dart';
 import '../../products/providers/product_providers.dart';
 import '../../products/models/product.dart';
-import '../../wallet/providers/wallet_providers.dart';
 import '../../authentication/providers/auth_providers.dart';
-import '../../orders/models/order.dart';
+import '../../orders/models/order.dart' as order_model;
 import '../../orders/screens/merchant_orders_screen.dart';
+import 'merchant_wallet_screen.dart';
 
 class MerchantDashboardScreen extends ConsumerWidget {
   const MerchantDashboardScreen({super.key});
@@ -27,7 +27,7 @@ class MerchantDashboardScreen extends ConsumerWidget {
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (e, s) {
-        print('[MERCHANT DASHBOARD] Error loading merchant: $e');
+        // Error loading merchant - removed print statement
         return Scaffold(
           appBar: AppBar(title: const Text('Merchant Dashboard')),
           body: Center(
@@ -57,7 +57,7 @@ class MerchantDashboardScreen extends ConsumerWidget {
       data: (merchant) {
         // If no merchant, show error
         if (merchant == null) {
-          print('[MERCHANT DASHBOARD] No merchant found');
+          // No merchant found - removed print statement
           return Scaffold(
             appBar: AppBar(title: const Text('Merchant Dashboard')),
             body: Center(
@@ -84,9 +84,7 @@ class MerchantDashboardScreen extends ConsumerWidget {
 
         // If merchant not approved, show status
         if (merchant.status != MerchantStatus.approved) {
-          print(
-            '[MERCHANT DASHBOARD] Access denied - status: ${merchant.status}',
-          );
+          // Access denied - removed print statement
           return Scaffold(
             appBar: AppBar(title: const Text('Merchant Dashboard')),
             body: Center(
@@ -214,30 +212,40 @@ class _MerchantDashboardContentState
               ),
               const SizedBox(height: 16),
               // Dashboard Stats
-              Row(
-                children: [
-                  Expanded(
-                    child: const _StatCard(
-                      icon: Icons.trending_up,
-                      title: 'Merchant Earnings',
-                      value: '₦0.00', // Wallet integration removed
-                      color: Colors.green,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _StatCard(
-                      icon: Icons.inventory,
-                      title: 'Products',
-                      value: productsAsync.when(
-                        data: (products) => products.length.toString(),
-                        loading: () => '...',
-                        error: (e, s) => '0',
+              Consumer(
+                builder: (context, ref, _) {
+                  final walletAsync = ref.watch(merchantWalletProvider);
+                  final wallet = walletAsync.valueOrNull;
+                  final totalEarnings = (wallet?['total_earnings'] ?? 0.0) as num;
+                  
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.trending_up,
+                          title: 'Total Earnings',
+                          value: '₦${totalEarnings.toStringAsFixed(2)}',
+                          color: Colors.green,
+                          onTap: () => context.push('/profile/merchant/wallet'),
+                        ),
                       ),
-                      color: Colors.blue,
-                    ),
-                  ),
-                ],
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.inventory,
+                          title: 'Products',
+                          value: productsAsync.when(
+                            data: (products) => products.length.toString(),
+                            loading: () => '...',
+                            error: (e, s) => '0',
+                          ),
+                          color: Colors.blue,
+                          onTap: () => context.push('/profile/merchant/products'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 16),
               Consumer(
@@ -247,9 +255,9 @@ class _MerchantDashboardContentState
                   final pending = orders
                       .where(
                         (o) =>
-                            o.status == OrderStatus.paid ||
-                            o.status == OrderStatus.accepted ||
-                            o.status == OrderStatus.preparing,
+                            o.status == order_model.OrderStatus.paid ||
+                            o.status == order_model.OrderStatus.accepted ||
+                            o.status == order_model.OrderStatus.preparing,
                       )
                       .length;
                   return Row(
@@ -260,6 +268,7 @@ class _MerchantDashboardContentState
                           title: 'Orders',
                           value: orders.length.toString(),
                           color: Colors.orange,
+                          onTap: () => context.push('/profile/merchant/orders'),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -269,6 +278,7 @@ class _MerchantDashboardContentState
                           title: 'Pending',
                           value: pending.toString(),
                           color: Colors.purple,
+                          onTap: () => context.push('/profile/merchant/orders'),
                         ),
                       ),
                     ],
@@ -444,7 +454,7 @@ class _MerchantDashboardContentState
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.pop(ctx);
-                      context.push('/profile/merchant/store/reviews');
+                      context.push('/profile/merchant/reviews');
                     },
                     icon: const Icon(Icons.rate_review),
                     label: const Text('View All Reviews'),
@@ -474,30 +484,36 @@ class _StatCard extends StatelessWidget {
   final String title;
   final String value;
   final Color color;
+  final VoidCallback? onTap;
 
   const _StatCard({
     required this.icon,
     required this.title,
     required this.value,
     required this.color,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Icon(icon, size: 40, color: color),
-            const SizedBox(height: 8),
-            Text(title, style: TextStyle(color: Colors.grey[600])),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              Icon(icon, size: 40, color: color),
+              const SizedBox(height: 8),
+              Text(title, style: TextStyle(color: Colors.grey[600])),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
         ),
       ),
     );

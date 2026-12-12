@@ -41,8 +41,11 @@ class ReviewService {
           }
         }
         
-        final review = Review.fromJson({...reviewData, 'id': doc.id})
-            .copyWith(userName: userName, userAvatar: userAvatar);
+        final review = Review.fromJson({
+          ..._convertTimestampsToStrings(reviewData),
+          'id': doc.id,
+          'merchant_id': merchantId,
+        }).copyWith(userName: userName, userAvatar: userAvatar);
         reviews.add(review);
       }
       
@@ -106,7 +109,11 @@ class ReviewService {
       if (snapshot.docs.isEmpty) return null;
       
       final doc = snapshot.docs.first;
-      return Review.fromJson({...doc.data(), 'id': doc.id});
+      return Review.fromJson({
+        ..._convertTimestampsToStrings(doc.data()),
+        'id': doc.id,
+        'merchant_id': merchantId,
+      });
     } catch (_) {
       return null;
     }
@@ -122,16 +129,22 @@ class ReviewService {
     String? comment,
   }) async {
     try {
-      final reviewData = {
+      final reviewData = <String, dynamic>{
         'user_id': userId,
         'order_id': orderId,
         'rating': rating,
-        'title': title,
-        'comment': comment,
         'is_verified_purchase': true,
         'created_at': FieldValue.serverTimestamp(),
         'updated_at': FieldValue.serverTimestamp(),
       };
+      
+      // Only add optional fields if they're not null
+      if (title != null && title.isNotEmpty) {
+        reviewData['title'] = title;
+      }
+      if (comment != null && comment.isNotEmpty) {
+        reviewData['comment'] = comment;
+      }
 
       final docRef = await _firestore
           .collection('merchants')
@@ -145,7 +158,15 @@ class ReviewService {
       final doc = await docRef.get();
       final data = doc.data();
       if (data == null) throw Exception('Failed to retrieve review after creation');
-      return Review.fromJson({...data, 'id': doc.id});
+      
+      // Convert Firestore Timestamps to DateTime strings
+      final jsonData = _convertTimestampsToStrings(data);
+      
+      return Review.fromJson({
+        ...jsonData,
+        'id': doc.id,
+        'merchant_id': merchantId,
+      });
     } catch (e) {
       throw Exception('Failed to create review: $e');
     }
@@ -187,7 +208,15 @@ class ReviewService {
 
       final data = doc.data();
       if (data == null) throw Exception('Failed to retrieve review after update');
-      return Review.fromJson({...data, 'id': doc.id});
+      
+      // Convert Firestore Timestamps to DateTime strings
+      final jsonData = _convertTimestampsToStrings(data);
+      
+      return Review.fromJson({
+        ...jsonData,
+        'id': doc.id,
+        'merchant_id': merchantId,
+      });
     } catch (e) {
       throw Exception('Failed to update review: $e');
     }
@@ -273,5 +302,22 @@ class ReviewService {
     } catch (_) {
       // Silent fail for rating update
     }
+  }
+
+  /// Helper method to convert Firestore Timestamps to ISO8601 strings
+  Map<String, dynamic> _convertTimestampsToStrings(Map<String, dynamic> data) {
+    final result = <String, dynamic>{...data};
+    
+    // Convert created_at
+    if (result['created_at'] is Timestamp) {
+      result['created_at'] = (result['created_at'] as Timestamp).toDate().toIso8601String();
+    }
+    
+    // Convert updated_at
+    if (result['updated_at'] is Timestamp) {
+      result['updated_at'] = (result['updated_at'] as Timestamp).toDate().toIso8601String();
+    }
+    
+    return result;
   }
 }

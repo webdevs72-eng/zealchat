@@ -1,0 +1,29 @@
+# Deployment Commands for Order System Fixes
+
+## Step 1: Regenerate Order Model JSON Serialization
+# This creates the .g.dart file for the Order model with the new preparingAt field
+dart run build_runner build --delete-conflicting-outputs
+
+## Step 2: Deploy Cloud Function
+# Deploy the updateOrderStatus function with the merchant name fix
+cd functions
+firebase deploy --only functions:updateOrderStatus
+cd ..
+
+## Step 3: Test Everything
+# Run the app and test:
+# 1. Place an order → check FCM notifications
+# 2. Accept order → check real-time update + FCM
+# 3. Mark preparing → check timeline + FCM (no "undefined")
+# 4. Check countdown timer on merchant screen
+# 5. Try to cancel as customer (only works if paid/accepted)
+# 6. Check new beautiful timeline on customer screen
+
+## If you get timeout errors during deployment:
+# Try deploying one at a time:
+cd functions
+firebase deploy --only functions:updateOrderStatus
+# If still timing out, wait a few minutes and try again
+
+## To check if function deployed successfully:
+firebase functions:log --only updateOrderStatus --limit 5

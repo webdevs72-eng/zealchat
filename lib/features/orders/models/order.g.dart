@@ -30,6 +30,9 @@ Order _$OrderFromJson(Map<String, dynamic> json) => Order(
   acceptedAt: json['accepted_at'] == null
       ? null
       : DateTime.parse(json['accepted_at'] as String),
+  preparingAt: json['preparing_at'] == null
+      ? null
+      : DateTime.parse(json['preparing_at'] as String),
   shippedAt: json['shipped_at'] == null
       ? null
       : DateTime.parse(json['shipped_at'] as String),
@@ -53,6 +56,11 @@ Order _$OrderFromJson(Map<String, dynamic> json) => Order(
   refundedAt: json['refunded_at'] == null
       ? null
       : DateTime.parse(json['refunded_at'] as String),
+  frozenAt: json['frozen_at'] == null
+      ? null
+      : DateTime.parse(json['frozen_at'] as String),
+  frozenReason: json['frozen_reason'] as String?,
+  deliveryTimeframe: json['delivery_timeframe'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
   updatedAt: DateTime.parse(json['updated_at'] as String),
 );
@@ -75,6 +83,7 @@ Map<String, dynamic> _$OrderToJson(Order instance) => <String, dynamic>{
   'tracking_number': instance.trackingNumber,
   'paid_at': instance.paidAt?.toIso8601String(),
   'accepted_at': instance.acceptedAt?.toIso8601String(),
+  'preparing_at': instance.preparingAt?.toIso8601String(),
   'shipped_at': instance.shippedAt?.toIso8601String(),
   'estimated_delivery_date': instance.estimatedDeliveryDate?.toIso8601String(),
   'auto_complete_date': instance.autoCompleteDate?.toIso8601String(),
@@ -84,6 +93,9 @@ Map<String, dynamic> _$OrderToJson(Order instance) => <String, dynamic>{
   'cancelled_by': instance.cancelledBy,
   'cancellation_reason': instance.cancellationReason,
   'refunded_at': instance.refundedAt?.toIso8601String(),
+  'frozen_at': instance.frozenAt?.toIso8601String(),
+  'frozen_reason': instance.frozenReason,
+  'delivery_timeframe': instance.deliveryTimeframe,
   'created_at': instance.createdAt.toIso8601String(),
   'updated_at': instance.updatedAt.toIso8601String(),
 };

@@ -1,16 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:json_annotation/json_annotation.dart';
-
-part 'merchant_follow.g.dart';
-
-@JsonSerializable()
 class MerchantFollow {
   final String id;
-  @JsonKey(name: 'user_id')
   final String userId;
-  @JsonKey(name: 'merchant_id')
   final String merchantId;
-  @JsonKey(name: 'followed_at')
   final DateTime followedAt;
 
   MerchantFollow({
@@ -20,8 +13,31 @@ class MerchantFollow {
     required this.followedAt,
   });
 
-  factory MerchantFollow.fromJson(Map<String, dynamic> json) =>
-      _$MerchantFollowFromJson(json);
+  factory MerchantFollow.fromJson(Map<String, dynamic> json) {
+    final followedAtValue = json['followed_at'];
+    DateTime followedAt;
+    if (followedAtValue is Timestamp) {
+      followedAt = followedAtValue.toDate();
+    } else if (followedAtValue is String) {
+      followedAt = DateTime.parse(followedAtValue);
+    } else {
+      followedAt = DateTime.now();
+    }
 
-  Map<String, dynamic> toJson() => _$MerchantFollowToJson(this);
+    return MerchantFollow(
+      id: json['id'] as String,
+      userId: json['user_id'] as String,
+      merchantId: json['merchant_id'] as String,
+      followedAt: followedAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'merchant_id': merchantId,
+      'followed_at': Timestamp.fromDate(followedAt),
+    };
+  }
 }

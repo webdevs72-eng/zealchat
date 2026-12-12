@@ -342,7 +342,8 @@ class ProductDetailsScreen extends ConsumerWidget {
   }
 
   Widget _buildMerchantInfo(BuildContext context, WidgetRef ref, Merchant merchant) {
-    final isFollowing = ref.watch(isFollowingMerchantProvider(merchant.id));
+    final followedIds = ref.watch(followedMerchantIdsProvider);
+    final isFollow = followedIds.contains(merchant.id);
     final followState = ref.watch(followToggleProvider);
 
     return Container(
@@ -400,7 +401,9 @@ class ProductDetailsScreen extends ConsumerWidget {
                 height: 32,
                 child: Consumer(
                   builder: (context, ref, child) {
-                    final isFollow = isFollowing.valueOrNull ?? false;
+                    final followedIds = ref.watch(followedMerchantIdsProvider);
+                    final isFollow = followedIds.contains(merchant.id);
+                    final followState = ref.watch(followToggleProvider);
                     return OutlinedButton(
                       onPressed: followState.isLoading
                           ? null
@@ -408,11 +411,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                               final notifier =
                                   ref.read(followToggleProvider.notifier);
                               await notifier.toggle(merchant.id);
-                              final nowFollowing = ref
-                                      .read(isFollowingMerchantProvider(
-                                          merchant.id))
-                                      .valueOrNull ??
-                                  false;
+                              final nowFollowing = !isFollow;
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
