@@ -5,8 +5,8 @@
  * This is called during user onboarding
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { createCustomer } from '../helpers/payscribeClient';
 
 interface CreateCustomerRequest {
@@ -23,32 +23,34 @@ interface CreateCustomerResponse {
   error?: string;
 }
 
-export const createPayscribeCustomer = functions.https.onCall(
-  async (data: CreateCustomerRequest, context): Promise<CreateCustomerResponse> => {
-    try {
-      // ========================================================================
-      // STEP 1: Validate Authentication
-      // ========================================================================
-      if (!context.auth) {
-        throw new functions.https.HttpsError(
-          'unauthenticated',
-          'User must be authenticated'
-        );
-      }
+export const createPayscribeCustomer = async (
+  data: CreateCustomerRequest,
+  context: CallableContext
+): Promise<CreateCustomerResponse> => {
+  try {
+    // ========================================================================
+    // STEP 1: Validate Authentication
+    // ========================================================================
+    if (!context.auth) {
+      throw new HttpsError(
+        'unauthenticated',
+        'User must be authenticated'
+      );
+    }
 
-      const userId = context.auth.uid;
+    const userId = context.auth.uid;
 
-      console.log(`👤 Creating Payscribe customer for user: ${userId}`);
+    console.log(`👤 Creating Payscribe customer for user: ${userId}`);
 
-      // ========================================================================
-      // STEP 2: Validate Input
-      // ========================================================================
-      if (!data.first_name || !data.last_name || !data.email || !data.phone) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'First name, last name, email, and phone are required'
-        );
-      }
+    // ========================================================================
+    // STEP 2: Validate Input
+    // ========================================================================
+    if (!data.first_name || !data.last_name || !data.email || !data.phone) {
+      throw new HttpsError(
+        'invalid-argument',
+        'First name, last name, email, and phone are required'
+      );
+    }
 
       // ========================================================================
       // STEP 3: Check if Customer Already Exists
@@ -104,22 +106,21 @@ export const createPayscribeCustomer = functions.https.onCall(
 
       console.log(`💾 Saved customer ID to user document`);
 
-      return {
-        success: true,
-        customer_id: response.customer_id,
-        tier: 'tier0',
-      };
-    } catch (error: any) {
-      console.error('❌ Error creating Payscribe customer:', error);
+    return {
+      success: true,
+      customer_id: response.customer_id,
+      tier: 'tier0',
+    };
+  } catch (error: any) {
+    console.error('❌ Error creating Payscribe customer:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        error.message || 'Failed to create customer'
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      error.message || 'Failed to create customer'
+    );
   }
-);
+};

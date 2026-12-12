@@ -4,8 +4,8 @@
  * Callable function to fetch customer's virtual account information
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { getCustomerDetails } from '../helpers/payscribeClient';
 
 interface GetVirtualAccountResponse {
@@ -22,35 +22,37 @@ interface GetVirtualAccountResponse {
   error?: string;
 }
 
-export const getVirtualAccountDetails = functions.https.onCall(
-  async (data: any, context): Promise<GetVirtualAccountResponse> => {
-    try {
-      // ========================================================================
-      // STEP 1: Validate Authentication
-      // ========================================================================
-      if (!context.auth) {
-        throw new functions.https.HttpsError(
-          'unauthenticated',
-          'User must be authenticated'
-        );
-      }
+export const getVirtualAccountDetails = async (
+  data: any,
+  context: CallableContext
+): Promise<GetVirtualAccountResponse> => {
+  try {
+    // ========================================================================
+    // STEP 1: Validate Authentication
+    // ========================================================================
+    if (!context.auth) {
+      throw new HttpsError(
+        'unauthenticated',
+        'User must be authenticated'
+      );
+    }
 
-      const userId = context.auth.uid;
+    const userId = context.auth.uid;
 
-      console.log(`🔍 Fetching virtual account for user: ${userId}`);
+    console.log(`🔍 Fetching virtual account for user: ${userId}`);
 
-      // ========================================================================
-      // STEP 2: Get User Document
-      // ========================================================================
-      const db = admin.firestore();
-      const userDoc = await db.collection('users').doc(userId).get();
+    // ========================================================================
+    // STEP 2: Get User Document
+    // ========================================================================
+    const db = admin.firestore();
+    const userDoc = await db.collection('users').doc(userId).get();
 
-      if (!userDoc.exists) {
-        throw new functions.https.HttpsError(
-          'not-found',
-          'User not found'
-        );
-      }
+    if (!userDoc.exists) {
+      throw new HttpsError(
+        'not-found',
+        'User not found'
+      );
+    }
 
       const userData = userDoc.data()!;
       const customerId = userData.payscribe_customer_id;
@@ -128,19 +130,18 @@ export const getVirtualAccountDetails = functions.https.onCall(
           currency: virtualAccount.currency,
           status: virtualAccount.status,
         },
-        tier,
-      };
-    } catch (error: any) {
-      console.error('❌ Error fetching virtual account:', error);
+      tier,
+    };
+  } catch (error: any) {
+    console.error('❌ Error fetching virtual account:', error);
 
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        error.message || 'Failed to fetch virtual account'
-      );
+    if (error instanceof HttpsError) {
+      throw error;
     }
+
+    throw new HttpsError(
+      'internal',
+      error.message || 'Failed to fetch virtual account'
+    );
   }
-);
+};

@@ -8,8 +8,8 @@
  * firebase functions:call migrateExistingTier1Users
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { getCustomerDetails, createVirtualAccount } from '../helpers/payscribeClient';
 
 interface MigrationResult {
@@ -20,33 +20,30 @@ interface MigrationResult {
   errors: Array<{ user_id: string; error: string }>;
 }
 
-export const migrateExistingTier1Users = functions
-  .runWith({
-    timeoutSeconds: 540, // 9 minutes
-    memory: '1GB',
-  })
-  .https.onCall(
-    async (data, context): Promise<MigrationResult> => {
-      // ========================================================================
-      // STEP 1: Validate Authorization (Admin Only)
-      // ========================================================================
-      if (!context.auth) {
-        throw new functions.https.HttpsError(
-          'unauthenticated',
-          'User must be authenticated'
-        );
-      }
+export const migrateExistingTier1Users = async (
+  data: any,
+  context: CallableContext
+): Promise<MigrationResult> => {
+  // ========================================================================
+  // STEP 1: Validate Authorization (Admin Only)
+  // ========================================================================
+  if (!context.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'User must be authenticated'
+    );
+  }
 
-      const userId = context.auth.uid;
+  const userId = context.auth.uid;
 
-      // Check if user is admin
-      const adminDoc = await admin.firestore().collection('admins').doc(userId).get();
-      if (!adminDoc.exists) {
-        throw new functions.https.HttpsError(
-          'permission-denied',
-          'Only admins can run migrations'
-        );
-      }
+  // Check if user is admin
+  const adminDoc = await admin.firestore().collection('admins').doc(userId).get();
+  if (!adminDoc.exists) {
+    throw new HttpsError(
+      'permission-denied',
+      'Only admins can run migrations'
+    );
+  }
 
       console.log(`🔧 Starting Tier 1 virtual account migration by admin: ${userId}`);
 
@@ -145,17 +142,13 @@ export const migrateExistingTier1Users = functions
         await new Promise(resolve => setTimeout(resolve, 500));
       }
 
-      // ========================================================================
-      // STEP 4: Return Results
-      // ========================================================================
-      console.log('🎉 Migration complete!');
-      console.log(`📊 Results:`);
-      console.log(`   Total Tier 1 users: ${result.total_tier1_users}`);
-      console.log(`   Already had accounts: ${result.users_with_accounts}`);
-      console.log(`   Missing accounts: ${result.users_without_accounts}`);
-      console.log(`   Accounts created/updated: ${result.accounts_created}`);
-      console.log(`   Errors: ${result.errors.length}`);
+  console.log('🎉 Migration complete!');
+  console.log(`📊 Results:`);
+  console.log(`   Total Tier 1 users: ${result.total_tier1_users}`);
+  console.log(`   Already had accounts: ${result.users_with_accounts}`);
+  console.log(`   Missing accounts: ${result.users_without_accounts}`);
+  console.log(`   Accounts created/updated: ${result.accounts_created}`);
+  console.log(`   Errors: ${result.errors.length}`);
 
-      return result;
-    }
-  );
+  return result;
+};

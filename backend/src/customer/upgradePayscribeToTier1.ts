@@ -5,8 +5,8 @@
  * Enables virtual account access
  */
 
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { CallableContext, HttpsError } from '../types/callable.types';
 import { upgradeToTier1, getCustomerDetails } from '../helpers/payscribeClient';
 import { notifyAdmins } from '../helpers/adminNotificationHelper';
 import { getPayscribeSDK, handleSDKError } from '../helpers/payscribeSDK';
@@ -36,55 +36,54 @@ interface UpgradeToTier1Response {
   error?: string;
 }
 
-export const upgradePayscribeToTier1 = functions.https.onCall(
-  async (data: UpgradeToTier1Request, context): Promise<UpgradeToTier1Response> => {
-    try {
-      // ========================================================================
-      // STEP 1: Validate Authentication
-      // ========================================================================
-      if (!context.auth) {
-        throw new functions.https.HttpsError(
-          'unauthenticated',
-          'User must be authenticated'
-        );
-      }
+export const upgradePayscribeToTier1 = async (
+  data: UpgradeToTier1Request,
+  context: CallableContext
+): Promise<UpgradeToTier1Response> => {
+  try {
+    // ========================================================================
+    // STEP 1: Validate Authentication
+    // ========================================================================
+    if (!context.auth) {
+      throw new HttpsError(
+        'unauthenticated',
+        'User must be authenticated'
+      );
+    }
 
-      const userId = context.auth.uid;
+    const userId = context.auth.uid;
 
-      console.log(`⬆️ Upgrading user to Tier-1: ${userId}`);
+    console.log(`⬆️ Upgrading user to Tier-1: ${userId}`);
 
-      // ========================================================================
-      // STEP 2: Validate Input
-      // ========================================================================
-      if (!data.dob || !data.address || !data.identification_type || !data.identification_number) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'DOB, address, identification type, and identification number are required'
-        );
-      }
+    // ========================================================================
+    // STEP 2: Validate Input
+    // ========================================================================
+    if (!data.dob || !data.address || !data.identification_type || !data.identification_number) {
+      throw new HttpsError(
+        'invalid-argument',
+        'DOB, address, identification type, and identification number are required'
+      );
+    }
 
-      // Validate age (must be 18+)
-      const dobDate = new Date(data.dob);
-      const age = Math.floor((Date.now() - dobDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
-      if (age < 18) {
-        throw new functions.https.HttpsError(
-          'failed-precondition',
-          'User must be at least 18 years old'
-        );
-      }
+    // Validate age (must be 18+)
+    const dobDate = new Date(data.dob);
+    const age = Math.floor((Date.now() - dobDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+    if (age < 18) {
+      throw new HttpsError(
+        'failed-precondition',
+        'User must be at least 18 years old'
+      );
+    }
 
-      // ========================================================================
-      // STEP 3: Get Customer ID
-      // ========================================================================
-      const db = admin.firestore();
-      const userDoc = await db.collection('users').doc(userId).get();
+    const db = admin.firestore();
+    const userDoc = await db.collection('users').doc(userId).get();
 
-      if (!userDoc.exists || !userDoc.data()?.payscribe_customer_id) {
-        throw new functions.https.HttpsError(
-          'failed-precondition',
-          'Customer must be created first (Tier-0)'
-        );
-      }
+    if (!userDoc.exists || !userDoc.data()?.payscribe_customer_id) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Customer must be created first (Tier-0)'
+      );
+    }
 
       const customerId = userDoc.data()!.payscribe_customer_id;
       const currentTier = userDoc.data()!.payscribe_tier;
@@ -294,28 +293,27 @@ export const upgradePayscribeToTier1 = functions.https.onCall(
         virtual_account: virtualAccount ? {
           account_number: virtualAccount.account,
           bank: virtualAccount.bank,
-          account_name: `${customerDetails.first_name} ${customerDetails.last_name}`,
-        } : undefined,
-      };
-    } catch (error: any) {
-      console.error('❌ Error upgrading to Tier-1:', error);
+      account_name: `${customerDetails.first_name} ${customerDetails.last_name}`,
+    } : undefined,
+  };
+} catch (error: any) {
+  console.error('❌ Error upgrading to Tier-1:', error);
 
-      // Check if it's a Payscribe validation error (e.g., invalid BVN)
-      if (error.message.includes('BVN') || error.message.includes('verification')) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          `KYC verification failed: ${error.message}`
-        );
-      }
-
-      if (error instanceof functions.https.HttpsError) {
-        throw error;
-      }
-
-      throw new functions.https.HttpsError(
-        'internal',
-        error.message || 'Failed to upgrade to Tier-1'
-      );
-    }
+  // Check if it's a Payscribe validation error (e.g., invalid BVN)
+  if (error.message.includes('BVN') || error.message.includes('verification')) {
+    throw new HttpsError(
+      'invalid-argument',
+      `KYC verification failed: ${error.message}`
+    );
   }
-);
+
+  if (error instanceof HttpsError) {
+    throw error;
+  }
+
+  throw new HttpsError(
+    'internal',
+    error.message || 'Failed to upgrade to Tier-1'
+  );
+}
+};
