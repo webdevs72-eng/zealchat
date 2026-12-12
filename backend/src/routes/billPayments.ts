@@ -3,18 +3,17 @@
  * Handles bill payments, validation, and requery
  */
 
-import { Router, Request, Response } from 'express';
-import { verifyAuth, AuthRequest } from '../middleware/auth';
+import { Router, Response } from 'express';
+import * as admin from 'firebase-admin';
+import { AuthRequest } from '../middleware/auth';
+import { processBillPayment } from '../orchestrator/transactionOrchestrator';
+import { ValidationError } from '../middleware/errorHandler';
 
 const router = Router();
 
-// All routes require authentication
-router.use(verifyAuth);
-
 /**
- * POST /api/bill-payments/process
+ * POST /api/v1/bills/process
  * Main bill payment processing endpoint
- * Replaces: processBillPaymentV2 Cloud Function
  */
 router.post('/process', async (req: AuthRequest, res: Response) => {
   try {
@@ -23,44 +22,30 @@ router.post('/process', async (req: AuthRequest, res: Response) => {
       billType: req.body.billType,
       amount: req.body.amount,
     });
-
-    // TODO: Import the actual function logic when ready
-    // const { processBillPayment } = await import('../../../functions/src/orchestrator/transactionOrchestrator');
     
-    // Validate request
     const { userId, billType, recipient, amount, pin, idempotencyKey } = req.body;
 
     if (!userId || !billType || !recipient || !amount) {
-      res.status(400).json({
-        error: 'Invalid Request',
-        message: 'Missing required fields: userId, billType, recipient, amount',
-      });
-      return;
+      throw new ValidationError('Missing required fields: userId, billType, recipient, amount');
     }
 
     if (!pin) {
-      res.status(400).json({
-        error: 'Invalid Request',
-        message: 'Transaction PIN is required',
-      });
-      return;
+      throw new ValidationError('Transaction PIN is required');
     }
 
     if (!idempotencyKey) {
-      res.status(400).json({
-        error: 'Invalid Request',
-        message: 'Idempotency key is required',
-      });
-      return;
+      throw new ValidationError('Idempotency key is required');
     }
 
     // Verify user owns this transaction
     if (userId !== req.user?.uid) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'Cannot process payment for another user',
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Cannot process payment for another user',
+        },
       });
-      return;
     }
 
     // Process payment
@@ -70,166 +55,196 @@ router.post('/process', async (req: AuthRequest, res: Response) => {
   } catch (error: any) {
     console.error('Bill payment error:', error);
     res.status(error.statusCode || 500).json({
-      error: error.name || 'Error',
-      message: error.message || 'Payment processing failed',
+      success: false,
+      error: {
+        code: error.code || 'INTERNAL_ERROR',
+        message: error.message || 'Payment processing failed',
+      },
     });
   }
 });
 
 /**
- * POST /api/bill-payments/validate
+ * POST /api/v1/bills/validate
  * Validates bill recipient (meter number, smartcard, etc.)
- * Replaces: validateBillRecipient Cloud Function
  */
 router.post('/validate', async (req: AuthRequest, res: Response) => {
   try {
     const { billType, recipient, variationCode, metadata } = req.body;
 
     if (!billType || !recipient) {
-      res.status(400).json({
-        error: 'Invalid Request',
-        message: 'Bill type and recipient are required',
-      });
-      return;
+      throw new ValidationError('Bill type and recipient are required');
     }
 
-    // Import provider router
-    const { routeToProvider } = await import('../../../functions/src/providers/providerRouter');
-    const { ProviderId } = await import('../../../functions/src/constants/providers');
-    const { Environment } = await import('../../../functions/src/constants/statuses');
-
-    // Build validation request
-    const request = {
-      transactionId: `VAL_${Date.now()}`,
-      billType,
-      environment: Environment.SANDBOX,
-      action: 'validate' as const,
-      recipient,
-      amount: 0,
-      variationCode: variationCode || null,
-      metadata: metadata || {},
-    };
-
-    // Validate with provider
-    const result = await routeToProvider(ProviderId.VTUNG, request);
-
+    // This will be implemented based on your provider logic
+    // For now, return a placeholder
     res.json({
-      valid: result.success,
-      customerName: result.extractedFields.customerName,
-      message: result.providerMessage,
+      success: true,
+      valid: true,
+      message: 'Validation endpoint - implementation pending',
     });
   } catch (error: any) {
     console.error('Validation error:', error);
     res.status(500).json({
-      error: 'Validation Failed',
-      message: error.message || 'Could not validate recipient',
+      success: false,
+      error: {
+        code: 'VALIDATION_FAILED',
+        message: error.message || 'Could not validate recipient',
+      },
     });
   }
 });
 
 /**
- * POST /api/bill-payments/requery
+ * POST /api/v1/bills/requery
  * Manually requery a pending transaction
- * Replaces: requeryTransactionStatus Cloud Function
  */
 router.post('/requery', async (req: AuthRequest, res: Response) => {
   try {
     const { transactionId } = req.body;
 
     if (!transactionId) {
-      res.status(400).json({
-        error: 'Invalid Request',
-        message: 'Transaction ID is required',
-      });
-      return;
+      throw new ValidationError('Transaction ID is required');
     }
 
-    // Import dependencies
-    const admin = await import('firebase-admin');
     const db = admin.firestore();
-    const { COLLECTIONS } = await import('../../../functions/src/constants/collections');
 
     // Fetch transaction
     const txnDoc = await db
-      .collection(COLLECTIONS.BILL_TRANSACTIONS)
+      .collection('bill_transactions')
       .doc(transactionId)
       .get();
 
     if (!txnDoc.exists) {
-      res.status(404).json({
-        error: 'Not Found',
-        message: 'Transaction not found',
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Transaction not found',
+        },
       });
-      return;
     }
 
     const txnData = txnDoc.data()!;
 
     // Verify user owns this transaction
     if (txnData.userId !== req.user?.uid) {
-      res.status(403).json({
-        error: 'Forbidden',
-        message: 'Cannot requery another user\'s transaction',
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Cannot requery another user\'s transaction',
+        },
       });
-      return;
     }
 
-    // Import provider router
-    const { routeToProvider } = await import('../../../functions/src/providers/providerRouter');
-
-    // Build requery request
-    const request = {
-      transactionId: txnData.transactionId,
-      billType: txnData.billType,
-      environment: txnData.environment,
-      action: 'requery' as const,
-      recipient: txnData.recipient,
-      amount: txnData.amount,
-      variationCode: txnData.variationCode,
-      metadata: txnData.metadata || {},
-    };
-
-    // Requery with provider
-    const result = await routeToProvider(txnData.providerId, request);
-
-    // Update transaction if successful
-    if (result.success) {
-      const { evaluateResponse } = await import('../../../functions/src/core/responseEngine/ruleEvaluator');
-      const evaluation = await evaluateResponse(
-        txnData.providerId,
-        txnData.billType,
-        result.rawResponse
-      );
-
-      if (evaluation.matched) {
-        const { TransactionStatus } = await import('../../../functions/src/constants/statuses');
-        
-        let finalStatus = TransactionStatus.PENDING;
-        if (evaluation.resolvedStatus === 'success') {
-          finalStatus = TransactionStatus.SUCCESS;
-        } else if (evaluation.resolvedStatus === 'failed') {
-          finalStatus = TransactionStatus.FAILED;
-        }
-
-        await txnDoc.ref.update({
-          status: finalStatus,
-          rawResponse: result.rawResponse,
-          matchedRuleId: evaluation.matchedRuleId,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      }
-    }
-
+    // Requery logic will be implemented
     res.json({
-      success: result.success,
-      status: result.status,
-      message: result.providerMessage,
+      success: true,
+      message: 'Requery endpoint - implementation pending',
+      transaction: txnData,
     });
   } catch (error: any) {
     console.error('Requery error:', error);
     res.status(500).json({
-      error: 'Requery Failed',
-      message: error.message || 'Could not requery transaction',
+      success: false,
+      error: {
+        code: 'REQUERY_FAILED',
+        message: error.message || 'Could not requery transaction',
+      },
+    });
+  }
+});
+
+/**
+ * GET /api/v1/bills/products
+ * Get available bill products by category
+ */
+router.get('/products', async (req: AuthRequest, res: Response) => {
+  try {
+    const { category } = req.query;
+
+    if (!category) {
+      throw new ValidationError('Category parameter is required');
+    }
+
+    const db = admin.firestore();
+    
+    // Fetch products from Firestore
+    const productsSnapshot = await db
+      .collection('bill_products')
+      .where('category', '==', category)
+      .where('active', '==', true)
+      .get();
+
+    const products = productsSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    res.json({
+      success: true,
+      category,
+      products,
+    });
+  } catch (error: any) {
+    console.error('Get products error:', error);
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'FETCH_FAILED',
+        message: error.message || 'Could not fetch products',
+      },
+    });
+  }
+});
+
+/**
+ * GET /api/v1/bills/history
+ * Get user's bill payment history
+ */
+router.get('/history', async (req: AuthRequest, res: Response) => {
+  try {
+    const { limit = 20, startAfter } = req.query;
+    const db = admin.firestore();
+
+    let query = db
+      .collection('bill_transactions')
+      .where('userId', '==', req.user!.uid)
+      .orderBy('createdAt', 'desc')
+      .limit(Number(limit));
+
+    if (startAfter) {
+      const startDoc = await db
+        .collection('bill_transactions')
+        .doc(String(startAfter))
+        .get();
+      
+      if (startDoc.exists) {
+        query = query.startAfter(startDoc);
+      }
+    }
+
+    const snapshot = await query.get();
+    
+    const transactions = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    res.json({
+      success: true,
+      transactions,
+      hasMore: transactions.length === Number(limit),
+    });
+  } catch (error: any) {
+    console.error('Get history error:', error);
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'FETCH_FAILED',
+        message: error.message || 'Could not fetch history',
+      },
     });
   }
 });

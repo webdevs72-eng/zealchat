@@ -4,7 +4,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { auth } from '../config/firebase';
+import * as admin from 'firebase-admin';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -15,6 +15,12 @@ export interface AuthRequest extends Request {
     [key: string]: any;
   };
 }
+
+/**
+ * Main authentication middleware (alias for verifyAuth)
+ * Use this in app.ts route declarations
+ */
+export const authenticateToken = verifyAuth;
 
 /**
  * Middleware to verify Firebase ID token
@@ -47,7 +53,7 @@ export async function verifyAuth(
     }
 
     // Verify token with Firebase
-    const decodedToken = await auth.verifyIdToken(token);
+    const decodedToken = await admin.auth().verifyIdToken(token);
     
     // Attach user info to request
     req.user = {
@@ -82,7 +88,7 @@ export async function optionalAuth(
 
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split('Bearer ')[1];
-      const decodedToken = await auth.verifyIdToken(token);
+      const decodedToken = await admin.auth().verifyIdToken(token);
       req.user = {
         uid: decodedToken.uid,
         email: decodedToken.email,

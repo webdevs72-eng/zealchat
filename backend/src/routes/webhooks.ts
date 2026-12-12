@@ -4,31 +4,35 @@
  */
 
 import { Router, Request, Response } from 'express';
+import { unifiedWebhook } from '../webhooks/masterWebhook';
 
 const router = Router();
 
 /**
- * POST /api/webhooks/unified
+ * POST /webhooks/unified
  * Unified webhook endpoint - routes to appropriate handler
  */
 router.post('/unified', async (req: Request, res: Response) => {
   try {
-    console.log('📡 Unified webhook received');
+    console.log('📡 Unified webhook received:', {
+      body: req.body,
+      headers: req.headers,
+    });
     
-    // Import the master webhook handler
-    const { unifiedWebhook } = await import('../../../functions/src/webhooks/masterWebhook');
-    
-    // The existing webhook logic can be reused
-    // For now, acknowledge receipt
-    res.json({ received: true, timestamp: Date.now() });
+    await unifiedWebhook(req as any, res as any);
   } catch (error: any) {
     console.error('Webhook error:', error);
-    res.status(500).json({ error: error.message });
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        success: false,
+        error: error.message 
+      });
+    }
   }
 });
 
 /**
- * POST /api/webhooks/payscribe
+ * POST /webhooks/payscribe
  * Payscribe webhook endpoint
  */
 router.post('/payscribe', async (req: Request, res: Response) => {
@@ -36,20 +40,22 @@ router.post('/payscribe', async (req: Request, res: Response) => {
     console.log('📡 Payscribe webhook received');
     
     // Import Payscribe webhook handler
-    const { payscribeWebhookHandler } = await import('../../../functions/src/webhooks/handlers/payscribeHandler');
+    const { payscribeWebhookHandler } = await import('../webhooks/handlers/payscribeHandler');
     
-    // Call the handler
     await payscribeWebhookHandler(req as any, res as any);
   } catch (error: any) {
     console.error('Payscribe webhook error:', error);
     if (!res.headersSent) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ 
+        success: false,
+        error: error.message 
+      });
     }
   }
 });
 
 /**
- * POST /api/webhooks/strowallet
+ * POST /webhooks/strowallet
  * StroWallet webhook endpoint
  */
 router.post('/strowallet', async (req: Request, res: Response) => {
@@ -57,14 +63,37 @@ router.post('/strowallet', async (req: Request, res: Response) => {
     console.log('📡 StroWallet webhook received');
     
     // Import StroWallet webhook handler
-    const { strowalletWebhookHandler } = await import('../../../functions/src/webhooks/handlers/strowalletHandler');
+    const { strowalletWebhookHandler } = await import('../webhooks/handlers/strowalletHandler');
     
-    // Call the handler
     await strowalletWebhookHandler(req as any, res as any);
   } catch (error: any) {
     console.error('StroWallet webhook error:', error);
     if (!res.headersSent) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ 
+        success: false,
+        error: error.message 
+      });
+    }
+  }
+});
+
+/**
+ * POST /webhooks/payscribe/virtual-account
+ * Payscribe Virtual Account webhook (deposits)
+ */
+router.post('/payscribe/virtual-account', async (req: Request, res: Response) => {
+  try {
+    console.log('📡 Payscribe Virtual Account webhook received');
+    
+    const { payscribeVirtualAccountWebhook } = await import('../checkout/payscribeVirtualAccountWebhook');
+    await payscribeVirtualAccountWebhook(req as any, res as any);
+  } catch (error: any) {
+    console.error('Payscribe VA webhook error:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        success: false,
+        error: error.message 
+      });
     }
   }
 });
