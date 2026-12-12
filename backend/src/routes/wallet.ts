@@ -1,9 +1,27 @@
+/**
+ * Wallet Routes
+ * Wallet operations - chat transfers, merchant withdrawals
+ */
+
 import { Router } from 'express';
+import { convertCallableToExpress } from '../utils/convertCallable';
+
+// Import wallet functions
+import { chatTransfer } from '../wallet/chatTransfer';
+import { merchantWithdrawToWallet } from '../wallet/merchantWithdrawToWallet';
+
 const router = Router();
 
-// TODO: Implement wallet routes
-router.get('/', (req, res) => {
-  res.json({ message: 'wallet routes - coming soon' });
-});
+/**
+ * POST /api/v1/wallet/chat-transfer
+ * Transfer funds to another user via chat
+ */
+router.post('/chat-transfer', convertCallableToExpress(chatTransfer));
+
+/**
+ * POST /api/v1/wallet/merchant-withdraw
+ * Merchant withdrawal to main wallet
+ */
+router.post('/merchant-withdraw', convertCallableToExpress(merchantWithdrawToWallet));
 
 export default router;

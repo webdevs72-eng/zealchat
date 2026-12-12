@@ -30,7 +30,16 @@ if (!admin.apps.length) {
 
 // Import routes (will create these progressively)
 import billPaymentRoutes from './routes/billPayments';
+import billPaymentCallableRoutes from './routes/billPaymentsCallable';
 import pinRoutes from './routes/pin';
+import adminRoutes from './routes/admin';
+import transferRoutes from './routes/transfer';
+import walletRoutes from './routes/wallet';
+import zealPointsRoutes from './routes/zealPoints';
+import callsRoutes from './routes/calls';
+import checkoutRoutes from './routes/checkout';
+import notificationsRoutes from './routes/notifications';
+import customerRoutes from './routes/customer';
 import webhookRoutes from './routes/webhooks';
 
 // Import middleware
@@ -64,9 +73,18 @@ app.get('/health', (req, res) => {
   });
 });
 
-// API v1 routes
+// API v1 routes (all require authentication)
 app.use('/api/v1/bills', authenticateToken, billPaymentRoutes);
+app.use('/api/v1/billpayments-callable', authenticateToken, billPaymentCallableRoutes);
 app.use('/api/v1/pin', authenticateToken, pinRoutes);
+app.use('/api/v1/admin', authenticateToken, adminRoutes);
+app.use('/api/v1/transfer', authenticateToken, transferRoutes);
+app.use('/api/v1/wallet', authenticateToken, walletRoutes);
+app.use('/api/v1/zealpoints', authenticateToken, zealPointsRoutes);
+app.use('/api/v1/calls', authenticateToken, callsRoutes);
+app.use('/api/v1/checkout', authenticateToken, checkoutRoutes);
+app.use('/api/v1/notifications', authenticateToken, notificationsRoutes);
+app.use('/api/v1/customer', authenticateToken, customerRoutes);
 
 // Webhooks (no auth required - validated internally)
 app.use('/webhooks', webhookRoutes);
