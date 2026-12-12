@@ -14,7 +14,13 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "removeComments": true
+    "removeComments": true,
+    "baseUrl": ".",
+    "paths": {
+      "firebase-functions": ["./src/firebase-functions-mock.ts"],
+      "firebase-functions/*": ["./src/firebase-functions-mock.ts"],
+      "firebase-functions/v2": ["./src/firebase-functions-mock.ts"]
+    }
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
