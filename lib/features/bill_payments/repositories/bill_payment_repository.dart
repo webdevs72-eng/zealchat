@@ -33,10 +33,9 @@ class BillPaymentRepository {
   /// Get all bill categories
   Future<List<BillCategoryInfo>> getBillCategories() async {
     try {
-      final callable = _functions.httpsCallable('getBillCategories');
-      final result = await callable.call();
+      final result = await _api.call('bills/getBillCategories');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       if (data['success'] == true) {
         final categories = data['categories'] as List;
         return categories
@@ -57,13 +56,12 @@ class BillPaymentRepository {
     String? provider,
   }) async {
     try {
-      final callable = _functions.httpsCallable('getBillProducts');
-      final result = await callable.call({
+      final result = await _api.call('bills/getBillProducts', data: {
         'category': category.name,
         if (provider != null) 'provider': provider,
       });
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       if (data['success'] == true) {
         final products = data['products'] as List;
         return products
@@ -80,10 +78,9 @@ class BillPaymentRepository {
   /// Get specific bill product by ID
   Future<BillProduct> getBillProductById(String productId) async {
     try {
-      final callable = _functions.httpsCallable('getBillProductById');
-      final result = await callable.call({'product_id': productId});
+      final result = await _api.call('bills/getBillProductById', data: {'product_id': productId});
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       if (data['success'] == true) {
         return BillProduct.fromJson(
             Map<String, dynamic>.from(data['product']));
@@ -98,10 +95,9 @@ class BillPaymentRepository {
   /// Manually trigger product sync (admin/testing)
   Future<void> syncBillCategories() async {
     try {
-      final callable = _functions.httpsCallable('syncBillCategoriesManual');
-      final result = await callable.call();
+      final result = await _api.call('bills/syncBillCategoriesManual');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       if (data['success'] != true) {
         throw Exception(data['message'] ?? 'Sync failed');
       }
@@ -122,8 +118,7 @@ class BillPaymentRepository {
     MeterType? meterType, // Required for electricity
   }) async {
     try {
-      final callable = _functions.httpsCallable('validateBillCustomer');
-      final result = await callable.call({
+      final result = await _api.call('bills/validateBillCustomer', data: {
         'category': category.name,
         'provider': provider,
         'customer_id': customerId,
@@ -131,7 +126,7 @@ class BillPaymentRepository {
       });
 
       return CustomerValidationResult.fromJson(
-          Map<String, dynamic>.from(result.data));
+          Map<String, dynamic>.from(result));
     } catch (e) {
       return CustomerValidationResult(
         success: false,
@@ -176,21 +171,20 @@ class BillPaymentRepository {
       appLogger.i('     zealpoints_to_use: ${zealPointsToUse ?? 'null'}');
       appLogger.i('   }');
       
-      appLogger.i('🔌 [REPOSITORY] Getting Cloud Function callable...');
-      final callable = _functions.httpsCallable('purchaseAirtime');
-      appLogger.i('✅ [REPOSITORY] Callable obtained');
+      appLogger.i('🔌 [REPOSITORY] Calling Railway API...');
+      appLogger.i('✅ [REPOSITORY] API client ready');
       
-      appLogger.i('📡 [REPOSITORY] Calling Cloud Function "purchaseAirtime"...');
+      appLogger.i('📡 [REPOSITORY] Calling "purchaseAirtime"...');
       appLogger.i('⏳ [REPOSITORY] Waiting for response...');
       
-      final result = await callable.call(payload);
+      final result = await _api.call('bills/purchaseAirtime', data: payload);
       
-      appLogger.i('📨 [REPOSITORY] Cloud Function response received!');
+      appLogger.i('📨 [REPOSITORY] Railway API response received!');
       appLogger.i('📄 [REPOSITORY] Raw response data:');
-      appLogger.i('   Type: ${result.data.runtimeType}');
-      appLogger.i('   Data: ${result.data}');
+      appLogger.i('   Type: ${result.runtimeType}');
+      appLogger.i('   Data: $result');
 
-      final parsedResult = PurchaseResult.fromJson(Map<String, dynamic>.from(result.data));
+      final parsedResult = PurchaseResult.fromJson(Map<String, dynamic>.from(result));
       
       appLogger.i('✅ [REPOSITORY] Response parsed successfully:');
       appLogger.i('   success: ${parsedResult.success}');
@@ -228,15 +222,14 @@ class BillPaymentRepository {
     required double amount,
   }) async {
     try {
-      final callable = _functions.httpsCallable('purchaseData');
-      final result = await callable.call({
+      final result = await _api.call('bills/purchaseData', data: {
         'phone': phone,
         'service_id': serviceId.apiId,
         'variation_code': variationCode,
         'amount': amount,
       });
 
-      return PurchaseResult.fromJson(Map<String, dynamic>.from(result.data));
+      return PurchaseResult.fromJson(Map<String, dynamic>.from(result));
     } catch (e) {
       return PurchaseResult(
         success: false,
@@ -254,8 +247,7 @@ class BillPaymentRepository {
     required String phone,
   }) async {
     try {
-      final callable = _functions.httpsCallable('purchaseCableTV');
-      final result = await callable.call({
+      final result = await _api.call('bills/purchaseCableTV', data: {
         'smartcard_number': smartcardNumber,
         'service_id': serviceId.id,
         'variation_code': variationCode,
@@ -263,7 +255,7 @@ class BillPaymentRepository {
         'phone': phone,
       });
 
-      return PurchaseResult.fromJson(Map<String, dynamic>.from(result.data));
+      return PurchaseResult.fromJson(Map<String, dynamic>.from(result));
     } catch (e) {
       return PurchaseResult(
         success: false,
@@ -281,8 +273,7 @@ class BillPaymentRepository {
     required String phone,
   }) async {
     try {
-      final callable = _functions.httpsCallable('purchaseElectricity');
-      final result = await callable.call({
+      final result = await _api.call('bills/purchaseElectricity', data: {
         'meter_number': meterNumber,
         'service_id': serviceId.apiId,
         'meter_type': meterType.id,
@@ -290,7 +281,7 @@ class BillPaymentRepository {
         'phone': phone,
       });
 
-      return PurchaseResult.fromJson(Map<String, dynamic>.from(result.data));
+      return PurchaseResult.fromJson(Map<String, dynamic>.from(result));
     } catch (e) {
       return PurchaseResult(
         success: false,
@@ -363,10 +354,9 @@ class BillPaymentRepository {
   /// Get wallet balance from Cloud Function
   Future<double> getWalletBalance() async {
     try {
-      final callable = _functions.httpsCallable('getWalletBalance');
-      final result = await callable.call();
+      final result = await _api.call('bills/getWalletBalance');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       if (data['success'] == true) {
         return (data['balance'] as num).toDouble();
       }

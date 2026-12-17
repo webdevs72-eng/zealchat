@@ -25,9 +25,7 @@ class BillRepository {
     double? zealPointsToUse,
   }) async {
     try {
-      final callable = _functions.httpsCallable('purchaseAirtime');
-      
-      final result = await callable.call({
+      final result = await _api.call('bills/purchaseAirtime', data: {
         'phone': phone,
         'amount': amount,
         'network': network.name.toUpperCase(),
@@ -36,7 +34,7 @@ class BillRepository {
       });
 
       // Convert response data
-      final data = result.data;
+      final data = result;
       if (data is Map) {
         final responseMap = Map<String, dynamic>.from(data);
         return PurchaseResult.fromMap(responseMap);
