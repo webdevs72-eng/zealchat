@@ -14,81 +14,92 @@ const VTU_BASE_URL = 'https://vtu.ng/wp-json';
 const LOW_BALANCE_THRESHOLD = 5000;
 
 /**
+ * Business logic for checking VTU balance
+ * Extracted for use in both scheduled functions and HTTP endpoints
+ */
+export async function checkVTUBalanceLogic(): Promise<void> {
+  try {
+    console.log('⏰ [SCHEDULED] Checking VTU Naija balance...');
+
+    // Get VTU token
+    const token = await getVTUToken();
+
+    // Call VTU.ng balance endpoint
+    const response = await axios.get(
+      `${VTU_BASE_URL}/api/v2/balance`,
+      {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    const balance = parseFloat(response.data.balance || response.data.data?.balance || '0');
+    const currency = response.data.currency || 'NGN';
+
+    console.log(`✅ VTU Naija Balance: ${currency} ${balance.toLocaleString()}`);
+
+    // Update system_health collection
+    await admin
+      .firestore()
+      .collection('system_health')
+      .doc('vtu_naija')
+      .set(
+        {
+          balance,
+          currency,
+          last_checked: admin.firestore.Timestamp.now(),
+          last_checked_by: 'system',
+          status: balance < LOW_BALANCE_THRESHOLD ? 'low' : 'healthy',
+        },
+        { merge: true }
+      );
+
+    // If balance is low, send notifications to admins
+    if (balance < LOW_BALANCE_THRESHOLD) {
+      console.warn(`⚠️ VTU Balance is low: ${currency} ${balance.toLocaleString()}`);
+      await sendLowBalanceNotifications(balance, currency);
+    } else {
+      console.log('✅ VTU Balance is healthy');
+    }
+  } catch (error: any) {
+    console.error('❌ Error checking VTU balance:', error);
+
+    // Log error
+    await admin
+      .firestore()
+      .collection('admin_activity_logs')
+      .add({
+        admin_id: 'system',
+        admin_email: 'system@zealchat.app',
+        action: 'scheduled_vtu_balance_check_error',
+        details: {
+          error: error.message,
+          stack: error.stack,
+        },
+        timestamp: admin.firestore.Timestamp.now(),
+      })
+      .catch(() => {
+        // Silently fail if logging fails
+      });
+
+    throw error; // Re-throw for HTTP endpoint error handling
+  }
+}
+
+/**
  * Scheduled function that runs every hour
  * Checks VTU balance and alerts admins if low
  */
 export const checkVTUBalanceScheduled = functions.pubsub
   .schedule('every 1 hours')
-  .timeZone('Africa/Lagos')
-  .onRun(async (context) => {
+  // .timeZone('Africa/Lagos') // Removed for Express compatibility
+  .onRun(async (context: any) => {
     try {
-      console.log('⏰ [SCHEDULED] Checking VTU Naija balance...');
-
-      // Get VTU token
-      const token = await getVTUToken();
-
-      // Call VTU.ng balance endpoint
-      const response = await axios.get(
-        `${VTU_BASE_URL}/api/v2/balance`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      const balance = parseFloat(response.data.balance || response.data.data?.balance || '0');
-      const currency = response.data.currency || 'NGN';
-
-      console.log(`✅ VTU Naija Balance: ${currency} ${balance.toLocaleString()}`);
-
-      // Update system_health collection
-      await admin
-        .firestore()
-        .collection('system_health')
-        .doc('vtu_naija')
-        .set(
-          {
-            balance,
-            currency,
-            last_checked: admin.firestore.Timestamp.now(),
-            last_checked_by: 'system',
-            status: balance < LOW_BALANCE_THRESHOLD ? 'low' : 'healthy',
-          },
-          { merge: true }
-        );
-
-      // If balance is low, send notifications to admins
-      if (balance < LOW_BALANCE_THRESHOLD) {
-        console.warn(`⚠️ VTU Balance is low: ${currency} ${balance.toLocaleString()}`);
-        await sendLowBalanceNotifications(balance, currency);
-      } else {
-        console.log('✅ VTU Balance is healthy');
-      }
-
+      await checkVTUBalanceLogic();
       return null;
-    } catch (error: any) {
-      console.error('❌ Error checking VTU balance:', error);
-
-      // Log error
-      await admin
-        .firestore()
-        .collection('admin_activity_logs')
-        .add({
-          admin_id: 'system',
-          admin_email: 'system@zealchat.app',
-          action: 'scheduled_vtu_balance_check_error',
-          details: {
-            error: error.message,
-            stack: error.stack,
-          },
-          timestamp: admin.firestore.Timestamp.now(),
-        })
-        .catch(() => {
-          // Silently fail if logging fails
-        });
-
+    } catch (error) {
       // Don't throw error - let the function succeed so it runs again
       return null;
     }

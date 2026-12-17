@@ -16,7 +16,7 @@ const db = admin.firestore();
  */
 export const onBillPaymentComplete = functions.firestore
   .document('bill_payment_transactions/{transactionId}')
-  .onUpdate(async (change, context) => {
+  .onUpdate(async (change: any, context: any) => {
     const before = change.before.data() as BillPaymentTransaction;
     const after = change.after.data() as BillPaymentTransaction;
     const transactionId = context.params.transactionId;
@@ -156,3 +156,4 @@ function getBillPaymentTitle(category: string): string {
       return '💰 Bill Payment';
   }
 }
+

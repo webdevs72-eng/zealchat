@@ -24,6 +24,8 @@ import * as crypto from 'crypto';
 import { TransactionStatus } from '../types/stroWallet.types';
 import { refundWallet } from '../helpers/transactionHelpers';
 import { awardPoints, updateDailyStats } from '../helpers/zealpointHelper';
+import { getPayscribeCredentials } from '../config/payscribeSecrets';
+import { Environment } from '../constants/statuses';
 
 const db = admin.firestore();
 
@@ -154,7 +156,9 @@ export async function payscribeWebhook(req: any, res: any): Promise<void> {
 
   try {
     // Get Payscribe secret key from environment
-    const secretKey = functions.config().payscribe?.secret_key;
+    // Use LIVE credentials for webhooks (they come from production)
+    const credentials = getPayscribeCredentials(Environment.LIVE);
+    const secretKey = credentials.secretKey;
     
     if (!secretKey) {
       console.error('❌ Payscribe secret key not configured');

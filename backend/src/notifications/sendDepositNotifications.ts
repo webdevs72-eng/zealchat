@@ -8,7 +8,7 @@ import * as admin from 'firebase-admin';
 export const onDepositSuccess = functions
   .firestore
   .document('checkout_transactions/{transactionId}')
-  .onWrite(async (change, context) => {
+  .onWrite(async (change: any, context: any) => {
     const after = change.after.exists ? change.after.data() : null;
     const before = change.before.exists ? change.before.data() : null;
 
@@ -138,7 +138,7 @@ export const onDepositSuccess = functions
 export const onDepositFailure = functions
   .firestore
   .document('checkout_transactions/{transactionId}')
-  .onWrite(async (change, context) => {
+  .onWrite(async (change: any, context: any) => {
     const after = change.after.exists ? change.after.data() : null;
     const before = change.before.exists ? change.before.data() : null;
 
@@ -259,3 +259,4 @@ export const onDepositFailure = functions
       console.error('❌ Error sending failed deposit notification:', error);
     }
   });
+

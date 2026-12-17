@@ -1,4 +1,3 @@
-import * as functions from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
 import { OrderStatus } from './types';
 
@@ -11,18 +10,15 @@ const db = admin.firestore();
  * 2. Merchant response countdown alerts (2h, 1h, 30m, 5m left)
  * 3. Delivery confirmation timeout (expected delivery + 24h grace period)
  * 4. Delivery reminders (every 6h after expected delivery)
+ * 
+ * NOTE: This was migrated from Firebase functions/v2 to Express REST API
+ * The business logic is now called from /api/cron/process-order-timeouts
  */
-export const processOrderTimeouts = functions.scheduler.onSchedule(
-  {
-    schedule: 'every 1 minutes',
-    timeZone: 'UTC',
-    region: 'europe-west1',
-  },
-  async (event) => {
-    const now = admin.firestore.Timestamp.now();
-    console.log(`⏰ [TIMEOUT PROCESSOR] Running at ${now.toDate().toISOString()}`);
+export async function processOrderTimeoutsLogic() {
+  const now = admin.firestore.Timestamp.now();
+  console.log(`⏰ [TIMEOUT PROCESSOR] Running at ${now.toDate().toISOString()}`);
 
-    try {
+  try {
       await Promise.all([
         processMerchantResponseTimeouts(now),
         processMerchantResponseAlerts(now),
@@ -35,8 +31,7 @@ export const processOrderTimeouts = functions.scheduler.onSchedule(
       console.error('❌ [TIMEOUT PROCESSOR] Error:', error);
       throw error;
     }
-  }
-);
+}
 
 /**
  * Auto-reject orders where merchant hasn't responded within 5 hours

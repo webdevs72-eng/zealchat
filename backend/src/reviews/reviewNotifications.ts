@@ -9,10 +9,10 @@ const messaging = admin.messaging();
  * Triggers on: products/{productId}/reviews/{reviewId} onCreate
  */
 export const onProductReviewCreated = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .firestore
   .document('products/{productId}/reviews/{reviewId}')
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     try {
       const reviewData = snap.data();
       const reviewId = context.params.reviewId;
@@ -147,10 +147,10 @@ export const onProductReviewCreated = functions
  * Triggers on: merchants/{merchantId}/reviews/{reviewId} onCreate
  */
 export const onStoreReviewCreated = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .firestore
   .document('merchants/{merchantId}/reviews/{reviewId}')
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     try {
       const reviewData = snap.data();
       const reviewId = context.params.reviewId;
@@ -268,3 +268,5 @@ export const onStoreReviewCreated = functions
       return null;
     }
   });
+
+

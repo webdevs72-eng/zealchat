@@ -54,8 +54,8 @@ export type WebhookProvider = 'payscribe' | 'strowallet' | 'vtung';
  * Webhook handler function signature
  */
 export type WebhookHandler = (
-  req: functions.https.Request,
-  res: functions.Response
+  req: any,
+  res: any
 ) => Promise<void>;
 
 /**
@@ -80,7 +80,7 @@ interface ProviderIdentification {
  * 3. Signature header patterns
  * 4. Payload structure
  */
-function identifyProvider(req: functions.https.Request): ProviderIdentification {
+function identifyProvider(req: any): ProviderIdentification {
   // Method 1: Explicit header (highest confidence)
   const explicitProvider = req.get('X-Webhook-Provider')?.toLowerCase();
   if (explicitProvider && ['payscribe', 'strowallet', 'vtung'].includes(explicitProvider)) {
@@ -167,7 +167,7 @@ function identifyProvider(req: functions.https.Request): ProviderIdentification 
  */
 async function logIncomingWebhook(
   provider: WebhookProvider | null,
-  req: functions.https.Request,
+  req: any,
   success: boolean,
   error?: string
 ): Promise<void> {

@@ -33,8 +33,8 @@ const db = admin.firestore();
  */
 export const syncBillCategories = functions.pubsub
   .schedule('0 2 * * *') // Run at 2 AM daily
-  .timeZone('Africa/Lagos') // Nigerian timezone
-  .onRun(async (context) => {
+  // .timeZone('Africa/Lagos') // Nigerian timezone - removed for Express compatibility
+  .onRun(async (context: any) => {
     console.log('Starting bill categories sync...');
 
     try {
@@ -227,7 +227,7 @@ async function updateCategoryInfo(): Promise<void> {
  * Manual trigger for syncing bill categories
  * Can be called via HTTP for testing or force sync
  */
-export const syncBillCategoriesManual = functions.https.onCall(async (data, context) => {
+export const syncBillCategoriesManual = functions.https.onCall(async (data: any, context: any) => {
   // Only allow authenticated admins
   if (!context.auth) {
     throw new functions.https.HttpsError(
@@ -280,3 +280,4 @@ export {
   syncCableTVPlans,
   updateCategoryInfo,
 };
+

@@ -75,6 +75,28 @@ export namespace pubsub {
   }
 }
 
+export namespace database {
+  export interface DataSnapshot {
+    exists(): boolean;
+    val(): any;
+    ref: any;
+  }
+
+  export interface Change {
+    before: DataSnapshot;
+    after: DataSnapshot;
+  }
+
+  export function ref(path: string) {
+    return {
+      onCreate: (handler: Function) => handler,
+      onUpdate: (handler: Function) => handler,
+      onDelete: (handler: Function) => handler,
+      onWrite: (handler: Function) => handler,
+    };
+  }
+}
+
 export namespace logger {
   export function log(...args: any[]) {
     console.log('[Firebase Functions Mock]', ...args);
@@ -93,12 +115,23 @@ export namespace logger {
   }
 }
 
+// Runtime configuration (memory, timeout, etc.)
+export function runWith(options: any) {
+  return {
+    https: {
+      onCall: https.onCall,
+    },
+  };
+}
+
 // Default export for star imports
 const functions = {
   https,
   firestore,
   pubsub,
+  database,
   logger,
+  runWith,
 };
 
 export default functions;

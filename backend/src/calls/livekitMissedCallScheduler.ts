@@ -17,7 +17,7 @@ const db = admin.firestore();
  * - Call has been ringing for more than 60 seconds
  */
 export const checkLiveKitMissedCalls = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .pubsub
   .schedule('every 1 minutes')
   .onRun(async () => {
@@ -137,3 +137,4 @@ async function sendMissedCallNotification(
     console.error(`❌ [MissedCallScheduler] Error sending missed call notification to ${userId}:`, error.message);
   }
 }
+

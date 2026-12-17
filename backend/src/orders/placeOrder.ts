@@ -44,7 +44,7 @@ interface PlaceOrderRequest {
  * @param pin - 4-digit PIN for authentication
  */
 export const placeOrder = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https
   .onCall(async (data: PlaceOrderRequest, context) => {
     // ============================================================================
@@ -312,3 +312,4 @@ export const placeOrder = functions
       );
     }
   });
+

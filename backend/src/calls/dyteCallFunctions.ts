@@ -28,7 +28,7 @@ const db = admin.firestore();
  */
 export const createDyteMeeting = functions.firestore
   .document("calls/{callId}")
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     const callData = snap.data();
     const callId = context.params.callId;
 
@@ -132,7 +132,7 @@ export const createDyteMeeting = functions.firestore
  */
 export const addParticipantToMeeting = functions.firestore
   .document("calls/{callId}")
-  .onUpdate(async (change, context) => {
+  .onUpdate(async (change: any, context: any) => {
     const before = change.before.data();
     const after = change.after.data();
     const callId = context.params.callId;
@@ -319,7 +319,7 @@ async function sendCallNotifications(callId: string, callData: any) {
  */
 export const handleCallEvents = functions.database
   .ref("/call_events/{callId}/{eventId}")
-  .onWrite(async (change, context) => {
+  .onWrite(async (change: any, context: any) => {
     if (!change.after.exists()) {
       return null;
     }

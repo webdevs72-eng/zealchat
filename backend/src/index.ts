@@ -18,12 +18,12 @@ admin.initializeApp();
  * Main entry point for bill payments from Flutter app
  */
 export const processBillPaymentV2 = functions
-  .region('us-central1')
+  // .region() removed for Express compatibility
   .runWith({
     timeoutSeconds: 300, // 5 minutes
     memory: '512MB',
   })
-  .https.onCall(async (data, context) => {
+  .https.onCall(async (data: any, context: any) => {
     try {
       // Verify authentication
       if (!context.auth) {
@@ -92,12 +92,12 @@ export const processBillPaymentV2 = functions
  * Pre-validates meter numbers, smartcard numbers, etc.
  */
 export const validateBillRecipient = functions
-  .region('us-central1')
+  // .region() removed for Express compatibility
   .runWith({
     timeoutSeconds: 60,
     memory: '256MB',
   })
-  .https.onCall(async (data, context) => {
+  .https.onCall(async (data: any, context: any) => {
     try {
       // Verify authentication
       if (!context.auth) {
@@ -166,12 +166,12 @@ export const validateBillRecipient = functions
  * Manually requery a pending transaction from the provider
  */
 export const requeryTransactionStatus = functions
-  .region('us-central1')
+  // .region() removed for Express compatibility
   .runWith({
     timeoutSeconds: 60,
     memory: '256MB',
   })
-  .https.onCall(async (data, context) => {
+  .https.onCall(async (data: any, context: any) => {
     try {
       // Verify authentication (admin only)
       if (!context.auth) {
@@ -280,10 +280,10 @@ export const requeryTransactionStatus = functions
  * Runs daily at 2 AM
  */
 export const scheduledCleanup = functions
-  .region('us-central1')
+  // .region() removed for Express compatibility
   .pubsub.schedule('0 2 * * *')
-  .timeZone('Africa/Lagos')
-  .onRun(async (context) => {
+  // .timeZone('Africa/Lagos') // Removed for Express
+  .onRun(async (context: any) => {
     console.log('Running scheduled cleanup...');
     
     try {
@@ -326,3 +326,5 @@ export { unifiedWebhook } from './webhooks/masterWebhook';
  * These redirect to the unified webhook system
  */
 export { payscribeWebhook, strowalletWebhook } from './webhooks/masterWebhook';
+
+

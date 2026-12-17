@@ -357,7 +357,7 @@ export async function processBillPayment(
         status: finalStatus,
         matchedRuleId: evaluation.matchedRuleId,
         needsReview: false,
-        completedAt: admin.firestore.FieldValue.serverTimestamp(),
+        completedAt: admin.firestore.FieldValue.serverTimestamp() as any,
       });
       
       // Handle success case

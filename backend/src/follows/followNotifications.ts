@@ -13,10 +13,10 @@ const RATE_LIMIT_SECONDS = 60; // Don't send another notification within 60 seco
  * Includes spam protection to prevent notification abuse
  */
 export const onMerchantFollowed = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .firestore
   .document('merchant_follows/{followId}')
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     try {
       const followData = snap.data();
       const userId = followData.user_id;
@@ -125,10 +125,10 @@ export const onMerchantFollowed = functions
  * Includes spam protection to prevent notification abuse
  */
 export const onMerchantUnfollowed = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .firestore
   .document('merchant_follows/{followId}')
-  .onDelete(async (snap, context) => {
+  .onDelete(async (snap: any, context: any) => {
     try {
       const followData = snap.data();
       const userId = followData.user_id;
@@ -236,10 +236,10 @@ export const onMerchantUnfollowed = functions
  * Sends FCM notification to followers about the new product
  */
 export const onProductCreated = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .firestore
   .document('products/{productId}')
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     try {
       const productData = snap.data();
       const productId = context.params.productId;
@@ -415,3 +415,5 @@ export const onProductCreated = functions
       return null;
     }
   });
+
+

@@ -20,7 +20,7 @@ const rtdb = admin.database();
 
 export const onMessageCreate = functions.firestore
   .document('conversations/{convId}/messages/{msgId}')
-  .onCreate(async (snapshot, context) => {
+  .onCreate(async (snapshot: any, context: any) => {
     const { convId, msgId } = context.params;
     const message = snapshot.data();
     
@@ -91,3 +91,4 @@ export const onMessageCreate = functions.firestore
       return null;
     }
   });
+

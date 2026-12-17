@@ -107,7 +107,7 @@ async function getVTUToken(): Promise<string> {
 /**
  * Test VTU.ng API endpoints
  */
-export const testVTUngAPI = functions.https.onCall(async (data, context) => {
+export const testVTUngAPI = functions.https.onCall(async (data: any, context: any) => {
   // Verify authentication
   if (!context.auth) {
     throw new functions.https.HttpsError(
@@ -282,3 +282,4 @@ export const testVTUngAPI = functions.https.onCall(async (data, context) => {
 export default {
   testVTUngAPI,
 };
+

@@ -14,7 +14,7 @@ import * as admin from 'firebase-admin';
  */
 export const onUserRegistration = functions.firestore
   .document('users/{userId}')
-  .onCreate(async (snapshot, context) => {
+  .onCreate(async (snapshot: any, context: any) => {
     try {
       const userId = context.params.userId;
       const userData = snapshot.data();
@@ -165,3 +165,4 @@ export const onUserRegistration = functions.firestore
   });
 
 export default onUserRegistration;
+

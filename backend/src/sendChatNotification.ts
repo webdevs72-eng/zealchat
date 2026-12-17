@@ -16,7 +16,7 @@ import * as admin from "firebase-admin";
  */
 export const sendChatMessageNotification = functions.firestore
   .document("conversations/{conversationId}/messages/{messageId}")
-  .onCreate(async (snapshot, context) => {
+  .onCreate(async (snapshot: any, context: any) => {
     const { conversationId, messageId } = context.params;
     const messageData = snapshot.data();
 
@@ -325,7 +325,7 @@ export const cleanupOldChatNotifications = functions.pubsub
  */
 export const sendChatNotificationOnUploadComplete = functions.firestore
   .document("conversations/{conversationId}/messages/{messageId}")
-  .onUpdate(async (change, context) => {
+  .onUpdate(async (change: any, context: any) => {
     const { conversationId, messageId } = context.params;
     const beforeData = change.before.data();
     const afterData = change.after.data();

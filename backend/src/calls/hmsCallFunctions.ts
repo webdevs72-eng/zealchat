@@ -136,7 +136,7 @@ async function createHMSRoom(
  */
 export const createHMSMeeting = functions.firestore
   .document("calls/{callId}")
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     const callData = snap.data();
     const callId = context.params.callId;
 
@@ -277,7 +277,7 @@ export const createHMSMeeting = functions.firestore
  * Callable function to generate a 100ms auth token on-demand
  * Used when a user needs to rejoin or when token expires
  */
-export const generateHMSAuthToken = functions.https.onCall(async (data, context) => {
+export const generateHMSAuthToken = functions.https.onCall(async (data: any, context: any) => {
   try {
     // Verify user is authenticated
     if (!context.auth) {
@@ -442,7 +442,7 @@ async function sendCallNotifications(callId: string, callData: any) {
  */
 export const handleHMSCallEvents = functions.database
   .ref("/call_events/{callId}/{eventId}")
-  .onWrite(async (change, context) => {
+  .onWrite(async (change: any, context: any) => {
     if (!change.after.exists()) {
       return null;
     }
@@ -631,3 +631,4 @@ async function sendMissedCallNotification(userId: string, callData: any) {
     console.error(`❌ Error sending missed call notification to ${userId}:`, error.message);
   }
 }
+

@@ -22,7 +22,7 @@ if (!admin.apps.length) {
  */
 export const onMerchantApplicationSubmitted = functions.firestore
   .document('merchants/{merchantId}')
-  .onWrite(async (change, context) => {
+  .onWrite(async (change: any, context: any) => {
     try {
       const merchantId = context.params.merchantId;
       const beforeData = change.before.data();
@@ -120,7 +120,7 @@ export const onMerchantApplicationSubmitted = functions.firestore
  */
 export const onMerchantApplicationReviewed = functions.firestore
   .document('merchants/{merchantId}')
-  .onUpdate(async (snapshot, context) => {
+  .onUpdate(async (snapshot: any, context: any) => {
     try {
       const merchantId = context.params.merchantId;
       const beforeData = snapshot.before.data();

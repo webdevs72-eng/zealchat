@@ -1,6 +1,9 @@
 /**
  * Firebase Secret Manager Configuration
  * 
+ * NOTE: Migrated to Express - secrets now loaded from environment variables
+ * See .env file for configuration
+ * 
  * All API credentials are stored securely in Firebase Secret Manager
  * 
  * Setup Instructions:
@@ -12,33 +15,39 @@
  * To delete: firebase functions:secrets:destroy SECRET_NAME
  */
 
-import { defineSecret } from 'firebase-functions/params';
+// import { defineSecret } from 'firebase-functions/params'; // Removed for Express compatibility
+
+// Mock secret objects for Express compatibility
+const createSecret = (name: string) => ({
+  value: () => process.env[name] || '',
+  name,
+});
 
 // ============================================================================
 // PAYSCRIBE CREDENTIALS
 // ============================================================================
 
 // Sandbox Environment
-export const PAYSCRIBE_SANDBOX_API_KEY = defineSecret('PAYSCRIBE_SANDBOX_API_KEY');
-export const PAYSCRIBE_SANDBOX_SECRET_KEY = defineSecret('PAYSCRIBE_SANDBOX_SECRET_KEY');
-export const PAYSCRIBE_SANDBOX_PUBLIC_KEY = defineSecret('PAYSCRIBE_SANDBOX_PUBLIC_KEY');
+export const PAYSCRIBE_SANDBOX_API_KEY = createSecret('PAYSCRIBE_SANDBOX_API_KEY');
+export const PAYSCRIBE_SANDBOX_SECRET_KEY = createSecret('PAYSCRIBE_SANDBOX_SECRET_KEY');
+export const PAYSCRIBE_SANDBOX_PUBLIC_KEY = createSecret('PAYSCRIBE_SANDBOX_PUBLIC_KEY');
 
 // Live Environment
-export const PAYSCRIBE_LIVE_API_KEY = defineSecret('PAYSCRIBE_LIVE_API_KEY');
-export const PAYSCRIBE_LIVE_SECRET_KEY = defineSecret('PAYSCRIBE_LIVE_SECRET_KEY');
-export const PAYSCRIBE_LIVE_PUBLIC_KEY = defineSecret('PAYSCRIBE_LIVE_PUBLIC_KEY');
+export const PAYSCRIBE_LIVE_API_KEY = createSecret('PAYSCRIBE_LIVE_API_KEY');
+export const PAYSCRIBE_LIVE_SECRET_KEY = createSecret('PAYSCRIBE_LIVE_SECRET_KEY');
+export const PAYSCRIBE_LIVE_PUBLIC_KEY = createSecret('PAYSCRIBE_LIVE_PUBLIC_KEY');
 
 // ============================================================================
 // VTU.NG CREDENTIALS
 // ============================================================================
 
 // Sandbox Environment
-export const VTUNG_SANDBOX_USERNAME = defineSecret('VTUNG_SANDBOX_USERNAME');
-export const VTUNG_SANDBOX_PASSWORD = defineSecret('VTUNG_SANDBOX_PASSWORD');
+export const VTUNG_SANDBOX_USERNAME = createSecret('VTUNG_SANDBOX_USERNAME');
+export const VTUNG_SANDBOX_PASSWORD = createSecret('VTUNG_SANDBOX_PASSWORD');
 
 // Live Environment
-export const VTUNG_LIVE_USERNAME = defineSecret('VTUNG_LIVE_USERNAME');
-export const VTUNG_LIVE_PASSWORD = defineSecret('VTUNG_LIVE_PASSWORD');
+export const VTUNG_LIVE_USERNAME = createSecret('VTUNG_LIVE_USERNAME');
+export const VTUNG_LIVE_PASSWORD = createSecret('VTUNG_LIVE_PASSWORD');
 
 /**
  * List of all secrets (for validation)

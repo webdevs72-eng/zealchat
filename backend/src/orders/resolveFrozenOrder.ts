@@ -19,10 +19,7 @@ interface ResolveFrozenOrderData {
  * - partial_refund: Partial refund to customer, rest to merchant
  */
 export const resolveFrozenOrder = functions.https.onCall(
-  {
-    region: 'europe-west1',
-  },
-  async (request) => {
+  async (request: any) => {
     const data = request.data as ResolveFrozenOrderData;
     const uid = request.auth?.uid;
 

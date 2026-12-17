@@ -11,7 +11,7 @@ import { getPayscribeConfig } from '../config/payscribe.config';
 /**
  * Test all betting endpoints
  */
-export const testBettingAPI = functions.https.onCall(async (data, context) => {
+export const testBettingAPI = functions.https.onCall(async (data: any, context: any) => {
   // Verify authentication (admin only for testing)
   if (!context.auth) {
     throw new functions.https.HttpsError(
@@ -171,3 +171,4 @@ export const testBettingAPI = functions.https.onCall(async (data, context) => {
 export default {
   testBettingAPI,
 };
+

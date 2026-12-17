@@ -110,7 +110,6 @@ function buildPayscribeRequest(
   credentials: ReturnType<typeof getPayscribeCredentials>
 ): { endpoint: string; payload: any } {
   const basePayload = {
-    merchant_id: credentials.merchantId,
     request_id: request.transactionId,
   };
   
@@ -256,9 +255,7 @@ export async function validatePayscribeCustomer(
     const credentials = getPayscribeCredentials(request.environment);
     
     let endpoint = '';
-    let payload: any = {
-      merchant_id: credentials.merchantId,
-    };
+    let payload: any = {};
     
     // Only certain bill types support validation
     switch (request.billType) {
@@ -349,7 +346,6 @@ export async function requeryPayscribeTransaction(
     const credentials = getPayscribeCredentials(request.environment);
     
     const payload = {
-      merchant_id: credentials.merchantId,
       request_id: request.transactionId,
     };
     

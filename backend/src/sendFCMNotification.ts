@@ -16,7 +16,7 @@ if (!admin.apps.length) {
 export const sendFCMNotification = functions
   .firestore
   .document('fcm_notifications/{notificationId}')
-  .onCreate(async (snapshot, context) => {
+  .onCreate(async (snapshot: any, context: any) => {
     const data = snapshot.data();
     
     try {
@@ -181,7 +181,7 @@ export const sendFCMNotification = functions
 export const sendFCMTopicNotification = functions
   .firestore
   .document('fcm_topic_notifications/{notificationId}')
-  .onCreate(async (snapshot, context) => {
+  .onCreate(async (snapshot: any, context: any) => {
     const data = snapshot.data();
     
     try {
@@ -256,8 +256,8 @@ export const sendFCMTopicNotification = functions
 export const cleanupOldNotifications = functions
   .pubsub
   .schedule('every 24 hours')
-  .timeZone('UTC')
-  .onRun(async (context) => {
+  // .timeZone('UTC') // Removed for Express compatibility
+  .onRun(async (context: any) => {
     console.log('🧹 Starting cleanup of old FCM notifications...');
     
     const oneWeekAgo = admin.firestore.Timestamp.fromDate(

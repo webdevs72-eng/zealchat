@@ -26,7 +26,7 @@ interface UpdateOrderStatusRequest {
  * 5. Send FCM to customer and merchant
  */
 export const updateOrderStatus = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https
   .onCall(async (data: UpdateOrderStatusRequest, context) => {
     // ============================================================================
@@ -138,7 +138,7 @@ export const updateOrderStatus = functions
 
       // Parse delivery timeframe and calculate deadline
       // Examples: "3-5 hours", "1-2 days", "2-3 days"
-      const timeframeMatch = data.deliveryTimeframe.match(/(\d+)-(\d+)\s+(hour|day)/i);
+      const timeframeMatch = data.deliveryTimeframe?.match(/(\d+)-(\d+)\s+(hour|day)/i);
       
       if (timeframeMatch) {
         const minTime = parseInt(timeframeMatch[1]);
@@ -283,3 +283,4 @@ export const updateOrderStatus = functions
       deliveryTimeframe: data.deliveryTimeframe || null,
     };
   });
+

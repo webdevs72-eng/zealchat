@@ -291,8 +291,8 @@ async function verifySingleTransaction(
  */
 export const verifyPendingTransactions = functions.pubsub
   .schedule('*/10 * * * *') // Every 10 minutes
-  .timeZone('Africa/Lagos')
-  .onRun(async (context) => {
+  // .timeZone('Africa/Lagos') // Nigerian timezone - removed for Express compatibility
+  .onRun(async (context: any) => {
     console.log('🔄 Starting pending transaction verification job');
 
     try {
@@ -425,3 +425,4 @@ export default {
   verifyPendingTransactions,
   manuallyVerifyTransaction,
 };
+

@@ -7,12 +7,12 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { AccessToken } from 'livekit-server-sdk';
-import { defineSecret } from 'firebase-functions/params';
+// import { defineSecret } from 'firebase-functions/params'; // Removed for Express compatibility
 
-// Define secrets
-const LIVEKIT_API_KEY = defineSecret('LIVEKIT_API_KEY');
-const LIVEKIT_API_SECRET = defineSecret('LIVEKIT_API_SECRET');
-const LIVEKIT_URL = defineSecret('LIVEKIT_URL');
+// Define secrets from environment variables
+const LIVEKIT_API_KEY = { value: () => process.env.LIVEKIT_API_KEY || '' };
+const LIVEKIT_API_SECRET = { value: () => process.env.LIVEKIT_API_SECRET || '' };
+const LIVEKIT_URL = { value: () => process.env.LIVEKIT_URL || '' };
 
 const db = admin.firestore();
 
@@ -38,7 +38,7 @@ interface JoinCallRequest {
  * Generate LiveKit access token for a participant
  */
 export const createLiveKitToken = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .runWith({
     secrets: [LIVEKIT_API_KEY, LIVEKIT_API_SECRET, LIVEKIT_URL],
   })
@@ -107,7 +107,7 @@ export const createLiveKitToken = functions
  * Create a new call and generate room
  */
 export const createCall = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .runWith({
     secrets: [LIVEKIT_API_KEY, LIVEKIT_API_SECRET, LIVEKIT_URL],
   })
@@ -233,7 +233,7 @@ export const createCall = functions
         }
       } else {
         // For group calls, notify all group members
-        const groupDoc = await db.collection('groups').doc(groupId).get();
+        const groupDoc = await db.collection('groups').doc(groupId!).get();
         const groupData = groupDoc.data();
 
         if (groupData?.members) {
@@ -303,7 +303,7 @@ export const createCall = functions
  * Join an existing call
  */
 export const joinCall = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .runWith({
     secrets: [LIVEKIT_API_KEY, LIVEKIT_API_SECRET, LIVEKIT_URL],
   })
@@ -414,7 +414,7 @@ export const joinCall = functions
  * End an active call
  */
 export const endCall = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https.onCall(async (data: { callId: string }, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
@@ -493,7 +493,7 @@ export const endCall = functions
  * Reject an incoming call
  */
 export const rejectCall = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https.onCall(async (data: { callId: string }, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
@@ -578,7 +578,7 @@ export const rejectCall = functions
  * Runs every 5 minutes to end calls that have been ringing for more than 2 minutes
  */
 export const cleanupStaleCalls = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .pubsub.schedule('every 5 minutes')
   .onRun(async (context) => {
     const now = admin.firestore.Timestamp.now();
@@ -623,7 +623,7 @@ export const cleanupStaleCalls = functions
  * This can be called when the app detects stale calls blocking new incoming calls
  */
 export const cleanupUserStaleCalls = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https.onCall(async (data: { userId?: string }, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
@@ -691,3 +691,4 @@ export const cleanupUserStaleCalls = functions
       );
     }
   });
+

@@ -57,11 +57,10 @@ export async function verifyAuth(
     
     // Attach user info to request
     req.user = {
-      uid: decodedToken.uid,
+      ...decodedToken,
       email: decodedToken.email,
       phoneNumber: decodedToken.phone_number,
       emailVerified: decodedToken.email_verified,
-      ...decodedToken,
     };
 
     next();
@@ -90,11 +89,10 @@ export async function optionalAuth(
       const token = authHeader.split('Bearer ')[1];
       const decodedToken = await admin.auth().verifyIdToken(token);
       req.user = {
-        uid: decodedToken.uid,
+        ...decodedToken,
         email: decodedToken.email,
         phoneNumber: decodedToken.phone_number,
         emailVerified: decodedToken.email_verified,
-        ...decodedToken,
       };
     }
 

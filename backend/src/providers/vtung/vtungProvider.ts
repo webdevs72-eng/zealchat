@@ -50,6 +50,9 @@ async function getAuthToken(environment: Environment): Promise<string> {
       // VTU.ng tokens typically expire in 1 hour, cache for 55 minutes
       tokenExpiry = Date.now() + (55 * 60 * 1000);
       
+      if (!cachedToken) {
+        throw new Error('Failed to obtain VTU.ng token');
+      }
       return cachedToken;
     }
     

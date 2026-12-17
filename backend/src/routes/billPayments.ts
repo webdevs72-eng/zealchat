@@ -49,6 +49,9 @@ router.post('/process', async (req: AuthRequest, res: Response) => {
     }
 
     // Process payment
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
     const result = await processBillPayment(req.body, req.user.uid);
 
     res.json(result);

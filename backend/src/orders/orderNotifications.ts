@@ -13,10 +13,10 @@ const messaging = admin.messaging();
  * 3. Admin (if enabled) - New order notification
  */
 export const onOrderCreated = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .firestore
   .document('orders/{orderId}')
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap: any, context: any) => {
     try {
       const orderId = context.params.orderId;
       const orderData = snap.data();
@@ -201,3 +201,5 @@ export const onOrderCreated = functions
       return null;
     }
   });
+
+

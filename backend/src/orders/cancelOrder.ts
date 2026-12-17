@@ -22,7 +22,7 @@ interface CancelOrderRequest {
  * 7. Send FCM to merchant, admin topic
  */
 export const cancelOrder = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https
   .onCall(async (data: CancelOrderRequest, context) => {
     // ============================================================================
@@ -241,3 +241,4 @@ export const cancelOrder = functions
       refundAmount: orderData.total_amount,
     };
   });
+

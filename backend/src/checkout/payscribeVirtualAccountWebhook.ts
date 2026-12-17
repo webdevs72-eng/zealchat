@@ -22,8 +22,8 @@ import { getPayscribeSDK } from '../helpers/payscribeSDK';
  * This fires when a bill payment is created and contains immediate status
  */
 async function handleBillCreatedEvent(
-  req: functions.https.Request,
-  res: functions.Response
+  req: any,
+  res: any
 ): Promise<void> {
   try {
     console.log('💳 Processing bills.created event');
@@ -234,8 +234,8 @@ async function handleBillCreatedEvent(
  * This fires when a bill payment status changes (success/failed/pending)
  */
 async function handleBillStatusEvent(
-  req: functions.https.Request,
-  res: functions.Response
+  req: any,
+  res: any
 ): Promise<void> {
   try {
     console.log('💳 Processing bills.status event');
@@ -414,8 +414,8 @@ async function handleBillStatusEvent(
  * This fires when a customer's tier is upgraded and virtual account is created
  */
 async function handleCustomerUpdateEvent(
-  req: functions.https.Request,
-  res: functions.Response
+  req: any,
+  res: any
 ): Promise<void> {
   try {
     console.log('👤 Processing customer.update event');

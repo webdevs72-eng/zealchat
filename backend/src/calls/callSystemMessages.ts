@@ -15,7 +15,7 @@ const db = admin.firestore();
  */
 export const onCallStatusChange = functions.firestore
   .document("calls/{callId}")
-  .onUpdate(async (change, context) => {
+  .onUpdate(async (change: any, context: any) => {
     const callId = context.params.callId;
     const beforeData = change.before.data();
     const afterData = change.after.data();

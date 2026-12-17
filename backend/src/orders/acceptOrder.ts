@@ -20,7 +20,7 @@ interface AcceptOrderRequest {
  * 6. Send FCM to customer and merchant
  */
 export const acceptOrder = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https
   .onCall(async (data: AcceptOrderRequest, context) => {
     // ============================================================================
@@ -190,3 +190,4 @@ export const acceptOrder = functions
       responseTime: responseTimeSeconds,
     };
   });
+

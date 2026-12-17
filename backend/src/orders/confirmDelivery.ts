@@ -23,7 +23,7 @@ interface ConfirmDeliveryRequest {
  * 9. Send FCM to customer, merchant, admin topic
  */
 export const confirmDelivery = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https
   .onCall(async (data: ConfirmDeliveryRequest, context) => {
     // ============================================================================
@@ -55,7 +55,7 @@ export const confirmDelivery = functions
     const orderRef = db.collection('orders').doc(data.orderId);
     
     let orderData: any;
-    let newMerchantBalance: number;
+    let newMerchantBalance: number = 0;
 
     try {
       await db.runTransaction(async (transaction) => {
@@ -340,3 +340,4 @@ export const confirmDelivery = functions
       message: 'Order completed successfully',
     };
   });
+

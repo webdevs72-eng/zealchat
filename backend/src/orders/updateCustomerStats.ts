@@ -11,13 +11,17 @@ const db = admin.firestore();
  * - late_confirmations, frozen_orders
  * - customer_rating (0-100 reliability score)
  * - is_problematic flag (true if rating < 50)
+ * 
+ * NOTE: This Firestore trigger won't work on Railway.
+ * TODO: Convert to webhook or scheduled function
  */
+/* DISABLED FOR RAILWAY - Firestore triggers not supported
 export const updateCustomerStats = functions.firestore.onDocumentWritten(
   {
     document: 'orders/{orderId}',
     region: 'europe-west1',
   },
-  async (event) => {
+  async (event: any) => {
     const beforeData = event.data?.before?.data();
     const afterData = event.data?.after?.data();
 
@@ -248,3 +252,5 @@ async function sendProblematicCustomerWarning(
     console.error(`❌ [CUSTOMER WARNING] Failed to send warning to ${customerId}:`, error);
   }
 }
+// End of disabled Firestore trigger - updateCustomerStats
+// */

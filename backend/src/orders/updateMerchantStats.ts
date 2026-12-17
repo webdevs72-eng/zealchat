@@ -11,13 +11,17 @@ const db = admin.firestore();
  * - avg_response_time, responsiveness_score
  * - total_revenue, avg_order_value
  * - rank_score (composite ranking)
+ * 
+ * NOTE: This Firestore trigger won't work on Railway.
+ * TODO: Convert to webhook or scheduled function
  */
+/* DISABLED FOR RAILWAY - Firestore triggers not supported
 export const updateMerchantStats = functions.firestore.onDocumentWritten(
   {
     document: 'orders/{orderId}',
     region: 'europe-west1',
   },
-  async (event) => {
+  async (event: any) => {
     const beforeData = event.data?.before?.data();
     const afterData = event.data?.after?.data();
 
@@ -210,3 +214,5 @@ async function recalculateMerchantStats(merchantId: string) {
     rankScore,
   });
 }
+// End of disabled Firestore trigger - updateMerchantStats
+// */

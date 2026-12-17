@@ -23,8 +23,8 @@ const storage = admin.storage().bucket();
 export const cleanupExpiredStatuses = functions
   .pubsub
   .schedule('0 * * * *')
-  .timeZone('UTC')
-  .onRun(async (context) => {
+  // .timeZone('UTC') // Removed for Express compatibility
+  .onRun(async (context: any) => {
     const startTime = Date.now();
     console.log('🧹 ═══════════════════════════════════════════════════════');
     console.log('🧹 Status Cleanup Started:', new Date().toISOString());
@@ -202,7 +202,7 @@ function extractMediaPath(mediaUrl: string): string | null {
  */
 export const manualStatusCleanup = functions
   .https
-  .onCall(async (data, context) => {
+  .onCall(async (data: any, context: any) => {
     // Verify authentication
     if (!context.auth) {
       throw new functions.https.HttpsError(
@@ -243,8 +243,8 @@ export const manualStatusCleanup = functions
 export const hardDeleteOldStatuses = functions
   .pubsub
   .schedule('0 2 * * *')
-  .timeZone('UTC')
-  .onRun(async (context) => {
+  // .timeZone('UTC') // Removed for Express compatibility
+  .onRun(async (context: any) => {
     console.log('🗑️ Hard delete old statuses started');
     
     try {
@@ -283,3 +283,4 @@ export const hardDeleteOldStatuses = functions
       return { success: false, error: error.message };
     }
   });
+

@@ -22,7 +22,7 @@ interface RejectOrderRequest {
  * 7. Send FCM to customer, merchant, admin topic
  */
 export const rejectOrder = functions
-  .region('europe-west1')
+  // .region() removed for Express compatibility
   .https
   .onCall(async (data: RejectOrderRequest, context) => {
     // ============================================================================
@@ -275,3 +275,4 @@ export const rejectOrder = functions
       responseTime: responseTimeSeconds,
     };
   });
+
