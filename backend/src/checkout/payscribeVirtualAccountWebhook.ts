@@ -536,9 +536,8 @@ async function handleCustomerUpdateEvent(
   }
 }
 
-export const payscribeVirtualAccountWebhook = functions.https.onRequest(
-  async (req, res): Promise<void> => {
-    const startTime = Date.now();
+export async function payscribeVirtualAccountWebhook(req: any, res: any): Promise<void> {
+  const startTime = Date.now();
 
     try {
       // ========================================================================
@@ -1026,5 +1025,4 @@ export const payscribeVirtualAccountWebhook = functions.https.onRequest(
       });
       return;
     }
-  }
-);
+}

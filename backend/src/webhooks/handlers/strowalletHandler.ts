@@ -275,12 +275,11 @@ async function logWebhook(
 // ============================================================================
 
 /**
- * StroWallet webhook handler (called by master webhook)
- * This is NOT a standalone endpoint - it's called by masterWebhook.ts
+ * StroWallet webhook handler (called by master webhook or Express route)
  */
 export async function strowalletWebhookHandler(
-  req: functions.https.Request,
-  res: functions.Response
+  req: any, // Express Request or Firebase Request
+  res: any  // Express Response or Firebase Response
 ): Promise<void> {
   console.log('═══════════════════════════════════════════════════════════');
   console.log('📥 STROWALLET WEBHOOK HANDLER');
@@ -398,13 +397,6 @@ export async function strowalletWebhookHandler(
 // EXPORTS
 // ============================================================================
 
-// Export handler function (for master webhook)
-// Note: Function is declared above as strowalletWebhookHandler
-
-// Legacy standalone endpoint (deprecated - use master webhook)
-export const strowalletWebhook = functions.https.onRequest(strowalletWebhookHandler);
-
 export default {
   strowalletWebhookHandler,
-  strowalletWebhook, // Legacy
 };

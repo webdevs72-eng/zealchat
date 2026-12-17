@@ -32,9 +32,8 @@ import { StroWalletWebhookPayload } from '../types/stroWallet.types';
  * Handle incoming webhooks from StroWallet
  * Processes deposit notifications and credits user wallets
  */
-export const stroWalletWebhook = functions.https.onRequest(
-  async (req, res): Promise<void> => {
-    const startTime = Date.now();
+export async function stroWalletWebhook(req: any, res: any): Promise<void> {
+  const startTime = Date.now();
 
     try {
       // ========================================================================
@@ -313,8 +312,7 @@ export const stroWalletWebhook = functions.https.onRequest(
       res.status(response.statusCode).send(response.body);
       return;
     }
-  }
-);
+}
 
 // ============================================================================
 // EXPORTS

@@ -222,13 +222,13 @@ const WEBHOOK_HANDLERS: Record<WebhookProvider, WebhookHandler> = {
 // ============================================================================
 
 /**
- * Unified webhook endpoint
+ * Unified webhook endpoint (Express-compatible)
  * 
  * Routes:
  * - POST /webhooks/unified
  * - POST /webhooks/unified/:provider
  */
-export const unifiedWebhook = functions.https.onRequest(async (req, res) => {
+export async function unifiedWebhook(req: any, res: any): Promise<void> {
   console.log('═══════════════════════════════════════════════════════════');
   console.log('📡 UNIFIED WEBHOOK RECEIVED');
   console.log('═══════════════════════════════════════════════════════════');
@@ -306,17 +306,16 @@ export const unifiedWebhook = functions.https.onRequest(async (req, res) => {
       });
     }
   }
-});
+}
 
 // ============================================================================
 // LEGACY ENDPOINTS (for backward compatibility)
 // ============================================================================
 
 /**
- * Legacy Payscribe endpoint
- * Redirects to unified webhook
+ * Legacy Payscribe endpoint - routes to unified webhook
  */
-export const payscribeWebhook = functions.https.onRequest(async (req, res) => {
+export async function payscribeWebhook(req: any, res: any): Promise<void> {
   console.log('⚠️ Legacy Payscribe endpoint called - routing to unified');
   
   // Add provider header
@@ -324,13 +323,12 @@ export const payscribeWebhook = functions.https.onRequest(async (req, res) => {
   
   // Route to unified handler
   await unifiedWebhook(req, res);
-});
+}
 
 /**
- * Legacy StroWallet endpoint
- * Redirects to unified webhook
+ * Legacy StroWallet endpoint - routes to unified webhook
  */
-export const strowalletWebhook = functions.https.onRequest(async (req, res) => {
+export async function strowalletWebhook(req: any, res: any): Promise<void> {
   console.log('⚠️ Legacy StroWallet endpoint called - routing to unified');
   
   // Add provider header
@@ -338,7 +336,7 @@ export const strowalletWebhook = functions.https.onRequest(async (req, res) => {
   
   // Route to unified handler
   await unifiedWebhook(req, res);
-});
+}
 
 // ============================================================================
 // EXPORTS

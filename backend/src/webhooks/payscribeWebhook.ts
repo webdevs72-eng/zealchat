@@ -136,10 +136,10 @@ async function sendStatusUpdateNotification(
 // ============================================================================
 
 /**
- * Payscribe Webhook Endpoint
+ * Payscribe Webhook Endpoint (Express-compatible)
  * POST /webhooks/payscribe
  */
-export const payscribeWebhook = functions.https.onRequest(async (req, res) => {
+export async function payscribeWebhook(req: any, res: any): Promise<void> {
   console.log('📥 Payscribe webhook received');
   console.log('Method:', req.method);
   console.log('Headers:', JSON.stringify(req.headers));
@@ -340,7 +340,7 @@ export const payscribeWebhook = functions.https.onRequest(async (req, res) => {
     console.error('❌ Error processing webhook:', error);
     res.status(500).send('Internal server error');
   }
-});
+}
 
 // ============================================================================
 // EXPORTS

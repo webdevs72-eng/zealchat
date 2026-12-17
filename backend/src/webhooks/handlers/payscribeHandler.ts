@@ -682,12 +682,11 @@ async function handleStatusUpdate(
 // ============================================================================
 
 /**
- * Payscribe webhook handler (called by master webhook)
- * This is NOT a standalone endpoint - it's called by masterWebhook.ts
+ * Payscribe webhook handler (called by master webhook or Express route)
  */
 export async function payscribeWebhookHandler(
-  req: functions.https.Request,
-  res: functions.Response
+  req: any, // Express Request or Firebase Request
+  res: any  // Express Response or Firebase Response
 ): Promise<void> {
   console.log('═══════════════════════════════════════════════════════════');
   console.log('📥 PAYSCRIBE WEBHOOK RECEIVED');
@@ -845,13 +844,6 @@ export async function payscribeWebhookHandler(
 // EXPORTS
 // ============================================================================
 
-// Export handler function (for master webhook)
-// Note: Function is declared above as payscribeWebhookHandler
-
-// Legacy standalone endpoint (deprecated - use master webhook)
-export const payscribeWebhookV2 = functions.https.onRequest(payscribeWebhookHandler);
-
 export default {
   payscribeWebhookHandler,
-  payscribeWebhookV2, // Legacy
 };

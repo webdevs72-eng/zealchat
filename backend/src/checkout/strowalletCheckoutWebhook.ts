@@ -15,9 +15,8 @@ import {
 } from '../helpers/checkoutHelpers';
 import { logAPIActivity } from '../helpers/apiLogger';
 
-export const strowalletCheckoutWebhook = functions.https.onRequest(
-  async (req, res): Promise<void> => {
-    const startTime = Date.now();
+export async function strowalletCheckoutWebhook(req: any, res: any): Promise<void> {
+  const startTime = Date.now();
 
     try {
       // ========================================================================
@@ -400,5 +399,4 @@ export const strowalletCheckoutWebhook = functions.https.onRequest(
       });
       return;
     }
-  }
-);
+}

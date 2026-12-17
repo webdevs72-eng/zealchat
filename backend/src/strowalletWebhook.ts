@@ -32,7 +32,7 @@ interface StroWalletWebhookPayload {
   narration?: string;
 }
 
-export const strowalletWebhook = functions.https.onRequest(async (req, res) => {
+export async function strowalletWebhook(req: any, res: any): Promise<void> {
   // Only accept POST requests
   if (req.method !== "POST") {
     console.warn("❌ Invalid method:", req.method);
@@ -176,4 +176,4 @@ export const strowalletWebhook = functions.https.onRequest(async (req, res) => {
       error: error instanceof Error ? error.message : "Internal server error" 
     });
   }
-});
+}
