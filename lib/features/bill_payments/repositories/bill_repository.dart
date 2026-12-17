@@ -1,5 +1,5 @@
 import 'package:uuid/uuid.dart';
-import 'package:cloud_functions/cloud_functions.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../models/bill_models.dart';
 import '../models/bill_payment_models.dart' hide PurchaseResult;
 import '../models/purchase_result.dart';
@@ -7,7 +7,7 @@ import '../services/strowallet_service.dart';
 
 class BillRepository {
   final StrowalletService _service;
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  final RailwayApiService _api = RailwayApiService();
   final _uuid = const Uuid();
 
   BillRepository(this._service);

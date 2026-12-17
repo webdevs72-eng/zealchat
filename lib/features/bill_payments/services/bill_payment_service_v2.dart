@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:math';
+import '../../../core/services/railway_api_service.dart';
 import '../constants/bill_types.dart';
 import '../constants/transaction_status.dart';
 
@@ -9,7 +9,7 @@ import '../constants/transaction_status.dart';
 /// 
 /// Uses the new refactored backend (Week 1-3)
 class BillPaymentServiceV2 {
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  final RailwayApiService _api = RailwayApiService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 

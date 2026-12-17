@@ -102,3 +102,26 @@ extension BillTypeExtension on BillType {
     }
   }
 }
+
+
+  /// Parse from string value
+  static BillType? fromString(String? value) {
+    if (value == null) return null;
+    switch (value.toLowerCase()) {
+      case 'airtime':
+        return BillType.airtime;
+      case 'data':
+        return BillType.data;
+      case 'power':
+      case 'electricity':
+        return BillType.power;
+      case 'tv':
+      case 'cable':
+        return BillType.tv;
+      case 'recharge_pin':
+      case 'rechargepin':
+        return BillType.rechargePin;
+      default:
+        return null;
+    }
+  }

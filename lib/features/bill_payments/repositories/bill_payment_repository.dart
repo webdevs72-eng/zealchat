@@ -1,25 +1,25 @@
-// Bill Payment Repository - Cloud Functions Integration
-// Handles all bill payment operations via Firebase Cloud Functions
+// Bill Payment Repository - Railway API Integration
+// Handles all bill payment operations via Railway Express API
 
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../../../core/utils/logger.dart';
 import '../models/bill_payment_models.dart';
 
 class BillPaymentRepository {
-  final FirebaseFunctions _functions;
+  final RailwayApiService _api;
   final firestore.FirebaseFirestore _firestore;
   final FirebaseDatabase _database;
   final FirebaseAuth _auth;
 
   BillPaymentRepository({
-    FirebaseFunctions? functions,
+    RailwayApiService? api,
     firestore.FirebaseFirestore? firestoreDb,
     FirebaseDatabase? database,
     FirebaseAuth? auth,
-  })  : _functions = functions ?? FirebaseFunctions.instance,
+  })  : _api = api ?? RailwayApiService(),
         _firestore = firestoreDb ?? firestore.FirebaseFirestore.instance,
         _database = database ?? FirebaseDatabase.instance,
         _auth = auth ?? FirebaseAuth.instance;
