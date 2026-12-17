@@ -110,23 +110,3 @@ extension TransactionStatusExtension on TransactionStatus {
     return this == TransactionStatus.initiated || this == TransactionStatus.pending;
   }
 }
-
-
-  /// Parse from string value
-  static TransactionStatus? fromString(String? value) {
-    if (value == null) return null;
-    switch (value.toLowerCase()) {
-      case 'initiated':
-        return TransactionStatus.initiated;
-      case 'pending':
-        return TransactionStatus.pending;
-      case 'success':
-      case 'successful':
-        return TransactionStatus.success;
-      case 'failed':
-      case 'failure':
-        return TransactionStatus.failed;
-      default:
-        return null;
-    }
-  }
