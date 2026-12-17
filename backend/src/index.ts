@@ -5,7 +5,7 @@
  */
 
 import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions';
+import * as functions from './firebase-functions-mock';
 import { processBillPayment } from './orchestrator/transactionOrchestrator';
 import { CreateTransactionRequest } from './types/transaction.types';
 

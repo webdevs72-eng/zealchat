@@ -30,7 +30,7 @@
  * ============================================================================
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 import { TransactionStatus } from '../../types/stroWallet.types';

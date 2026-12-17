@@ -5,7 +5,7 @@
  * based on their individual notification preferences
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import { BillPaymentTransaction, TransactionStatus } from '../types/stroWallet.types';
 

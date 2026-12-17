@@ -6,7 +6,7 @@
  * 2. When an admin approves/rejects a merchant application
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import { notifyAdmins } from '../helpers/adminNotificationHelper';
 

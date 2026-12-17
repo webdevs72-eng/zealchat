@@ -11,7 +11,7 @@
  * 4. Unrecognized response → Log and await admin review
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import {
   BillCategory,

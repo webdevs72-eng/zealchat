@@ -5,7 +5,7 @@
  * Sends push notifications to admins if balance is below ₦5,000
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import axios from 'axios';
 import { getVTUToken } from '../helpers/vtuNgClient';

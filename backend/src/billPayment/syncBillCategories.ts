@@ -5,7 +5,7 @@
  * bill products (data plans, cable TV packages) from StroWallet API
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import {
   getAllDataPlans,

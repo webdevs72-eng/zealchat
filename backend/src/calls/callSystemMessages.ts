@@ -5,7 +5,7 @@
  * in the chat conversation documenting call events
  */
 
-import * as functions from "firebase-functions";
+import * as functions from '../firebase-functions-mock';
 import * as admin from "firebase-admin";
 
 const db = admin.firestore();

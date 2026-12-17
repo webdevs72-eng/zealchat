@@ -5,7 +5,7 @@
  * to avoid CORS issues on web and handle authentication properly
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import axios from 'axios';
 import { logVirtualAccountCreation } from '../helpers/apiLogger';

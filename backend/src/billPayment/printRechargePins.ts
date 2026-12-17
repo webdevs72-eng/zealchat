@@ -19,7 +19,7 @@
  * - Quantity: 1-40 PINs per request
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import {
   purchaseEPINs as purchaseEPINsVTU,

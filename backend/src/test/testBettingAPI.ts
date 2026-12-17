@@ -4,7 +4,7 @@
  * This function tests all Payscribe betting endpoints to understand exact responses
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import axios from 'axios';
 import { getPayscribeConfig } from '../config/payscribe.config';
 

@@ -4,7 +4,7 @@
  * Handles token generation and call lifecycle for LiveKit-based calls
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import { AccessToken } from 'livekit-server-sdk';
 // import { defineSecret } from 'firebase-functions/params'; // Removed for Express compatibility

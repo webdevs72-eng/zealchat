@@ -5,7 +5,7 @@
  * Uses Payscribe's verification API to check transaction status
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import { TransactionStatus } from '../types/stroWallet.types';
 import { verifyTransactionPayscribe } from '../helpers/payscribeClient';

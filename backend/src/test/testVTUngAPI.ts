@@ -4,7 +4,7 @@
  * This function tests VTU.ng API endpoints for betting, electricity, and recharge cards
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import axios from 'axios';
 import * as admin from 'firebase-admin';
 

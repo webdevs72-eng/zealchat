@@ -5,7 +5,7 @@
  * when users transfer money to their virtual accounts
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import {
   getCustomerDetails,

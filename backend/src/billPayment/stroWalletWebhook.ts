@@ -5,7 +5,7 @@
  * Handles deposit notifications and credits user wallets
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import {
   verifyWebhook,

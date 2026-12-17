@@ -12,7 +12,7 @@
  * API: https://developers.cloudflare.com/calls/
  */
 
-import * as functions from "firebase-functions";
+import * as functions from '../firebase-functions-mock';
 import * as admin from "firebase-admin";
 import axios from "axios";
 

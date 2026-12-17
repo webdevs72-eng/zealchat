@@ -11,7 +11,7 @@
  * API Documentation: https://www.100ms.live/docs/server-side/v2/introduction/basics
  */
 
-import * as functions from "firebase-functions";
+import * as functions from '../firebase-functions-mock';
 import * as admin from "firebase-admin";
 import jwt from "jsonwebtoken";
 import axios from "axios";

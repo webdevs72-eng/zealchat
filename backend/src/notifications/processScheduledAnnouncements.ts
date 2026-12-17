@@ -6,7 +6,7 @@
  * Handles repeat intervals: once, daily, weekly, monthly
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 
 export const processScheduledAnnouncements = functions.pubsub

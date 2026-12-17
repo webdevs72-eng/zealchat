@@ -5,7 +5,7 @@
  * when a new user registers on the platform
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 
 /**
