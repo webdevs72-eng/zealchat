@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../../../core/utils/navigation_helper.dart';
 
 class ErrorLoggingSettingsScreen extends ConsumerStatefulWidget {
@@ -48,9 +48,8 @@ class _ErrorLoggingSettingsScreenState
       }
 
       // Load error statistics
-      final statsResult = await FirebaseFunctions.instance
-          .httpsCallable('getTempErrorStats')
-          .call();
+      final api = RailwayApiService();
+      final statsResult = await api.call('admin/getTempErrorStats');
 
       if (statsResult.data != null && statsResult.data['success'] == true) {
         final stats = statsResult.data['stats'] as Map<dynamic, dynamic>;

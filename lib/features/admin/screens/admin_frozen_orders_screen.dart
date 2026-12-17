@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/utils/logger.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../../orders/models/order.dart';
 
 /// Admin screen for managing frozen orders (delivery not confirmed within deadline)
@@ -610,17 +610,15 @@ class _AdminFrozenOrdersScreenState
     );
 
     try {
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('resolveFrozenOrder');
-
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('admin/resolveFrozenOrder', data: {
         'orderId': orderId,
         'resolution': resolution,
         if (notes.isNotEmpty) 'adminNotes': notes,
         if (partialAmount != null) 'partialRefundAmount': partialAmount,
       });
 
-      appLogger.i('Frozen order resolved: ${result.data}');
+      appLogger.i('Frozen order resolved: $result');
 
       if (mounted) {
         // Close loading
@@ -637,7 +635,7 @@ class _AdminFrozenOrdersScreenState
         // Refresh list
         setState(() {});
       }
-    } on FirebaseFunctionsException catch (e) {
+    } on RailwayApiException catch (e) {
       appLogger.e('Failed to resolve frozen order', error: e);
 
       if (mounted) {

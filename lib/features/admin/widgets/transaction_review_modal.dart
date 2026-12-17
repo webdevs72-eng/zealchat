@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
+import '../../../core/services/railway_api_service.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/utils/logger.dart';
 
@@ -381,15 +381,15 @@ class _TransactionReviewModalState extends State<TransactionReviewModal> {
     setState(() => _isProcessing = true);
 
     try {
-      final callable = FirebaseFunctions.instance.httpsCallable('approveTransaction');
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('admin/approveTransaction', data: {
         'transaction_id': widget.transactionId,
         'resolution_note': _noteController.text.trim().isNotEmpty 
             ? _noteController.text.trim() 
             : null,
       });
 
-      if (result.data['success'] == true) {
+      if (result['success'] == true) {
         if (context.mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -447,15 +447,15 @@ class _TransactionReviewModalState extends State<TransactionReviewModal> {
     setState(() => _isProcessing = true);
 
     try {
-      final callable = FirebaseFunctions.instance.httpsCallable('rejectTransaction');
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('admin/rejectTransaction', data: {
         'transaction_id': widget.transactionId,
         'resolution_note': _noteController.text.trim().isNotEmpty 
             ? _noteController.text.trim() 
             : null,
       });
 
-      if (result.data['success'] == true) {
+      if (result['success'] == true) {
         if (context.mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(

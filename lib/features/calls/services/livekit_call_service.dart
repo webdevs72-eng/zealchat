@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:logger/logger.dart';
+import '../../../core/services/railway_api_service.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import '../models/call_model.dart';
@@ -10,7 +10,7 @@ import '../models/call_model.dart';
 /// Integrates with Firebase Cloud Functions for token generation
 class LiveKitCallService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseFunctions _functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
+  final RailwayApiService _api = RailwayApiService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final Logger _logger = Logger();
 

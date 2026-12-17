@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/constants/app_theme.dart';
@@ -157,23 +157,21 @@ class _ChatTransferModalState extends ConsumerState<ChatTransferModal> {
     try {
       appLogger.i('💸 Initiating chat transfer: ₦$amount to ${widget.recipientId}');
 
-      // Call Cloud Function
-      final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('chatTransfer');
-      
-      final result = await callable.call({
+      // Call Railway API
+      final api = RailwayApiService();
+      final result = await api.call('transfers/chat', data: {
         'recipientId': widget.recipientId,
         'amount': amount,
         'note': _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
         'pin': _enteredPin,
       });
 
-      appLogger.i('✅ Transfer successful: ${result.data}');
+      appLogger.i('✅ Transfer successful: $result');
 
       if (!mounted) return;
 
       // Get transaction ID from response
-      final transactionId = result.data['senderTransactionId'] as String?;
+      final transactionId = result['senderTransactionId'] as String?;
       
       if (transactionId != null) {
         appLogger.i('📄 Navigating to transaction receipt: $transactionId');
@@ -192,7 +190,7 @@ class _ChatTransferModalState extends ConsumerState<ChatTransferModal> {
           ),
         );
       }
-    } on FirebaseFunctionsException catch (e) {
+    } on RailwayApiException catch (e) {
       appLogger.e('❌ Transfer failed: ${e.code} - ${e.message}');
       
       if (!mounted) return;

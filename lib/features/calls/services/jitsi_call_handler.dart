@@ -4,8 +4,8 @@ import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:logger/logger.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../screens/incoming_call_screen.dart';
 import '../screens/livekit_call_screen.dart';
 import '../../../main.dart' show navigatorKey, setOpenedViaCallKitAccept, clearOpenedViaCallKitAccept;
@@ -24,8 +24,8 @@ class JitsiCallHandler {
   static final Map<String, Map<String, dynamic>> _pendingCalls = {};
   static final Map<String, StreamSubscription<DocumentSnapshot>> _callStatusListeners = {};
   
-  // Firebase Functions instance
-  final _functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
+  // Railway API instance
+  final _api = RailwayApiService();
 
   /// Initialize the call handler
   Future<void> initialize() async {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/navigation_helper.dart';
+import '../../../core/services/railway_api_service.dart';
 
 class TempErrorsScreen extends ConsumerStatefulWidget {
   const TempErrorsScreen({super.key});
@@ -27,9 +27,8 @@ class _TempErrorsScreenState extends ConsumerState<TempErrorsScreen> {
     try {
       setState(() => _isLoading = true);
 
-      final result = await FirebaseFunctions.instance
-          .httpsCallable('getTempErrors')
-          .call({
+      final api = RailwayApiService();
+      final result = await api.call('admin/getTempErrors', data: {
         'limit': 100,
         'error_type': _selectedFilter,
         'severity': _selectedSeverity,
@@ -82,9 +81,8 @@ class _TempErrorsScreenState extends ConsumerState<TempErrorsScreen> {
 
   Future<void> _resolveError(String errorId, String notes) async {
     try {
-      await FirebaseFunctions.instance
-          .httpsCallable('resolveTempError')
-          .call({
+      final api = RailwayApiService();
+      await api.call('admin/resolveTempError', data: {
         'error_id': errorId,
         'notes': notes,
       });
