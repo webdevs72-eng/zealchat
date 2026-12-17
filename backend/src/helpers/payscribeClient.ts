@@ -519,7 +519,7 @@ export async function lookupDataPlans(
       throw new Error(`HTTP ${response.status}: ${errorText}`);
     }
 
-    const data = await response.json();
+    const data = await response.json() as any;
     
     console.log(`[PAYSCRIBE] Response status: ${data.status}`);
     console.log(`[PAYSCRIBE] Response description: ${data.description}`);
