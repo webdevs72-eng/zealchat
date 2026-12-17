@@ -1,3 +1,5 @@
+library;
+
 /// Transfer Service
 /// 
 /// Handles all bank transfer operations via Railway Express API

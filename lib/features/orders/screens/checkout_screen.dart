@@ -7,7 +7,6 @@ import '../../../../core/constants/app_theme.dart';
 import '../../../../core/utils/navigation_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/services/railway_api_service.dart';
-import '../../authentication/providers/auth_providers.dart';
 import '../../coupons/models/coupon.dart';
 import '../../coupons/providers/coupon_providers.dart';
 import '../../products/providers/product_providers.dart';

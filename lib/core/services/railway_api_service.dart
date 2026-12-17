@@ -37,7 +37,9 @@ class RailwayApiService {
       final url = Uri.parse('${ApiConfig.apiBaseUrl}/$functionName');
 
       if (ApiConfig.debugMode) {
+        // ignore: avoid_print
         print('🚀 [Railway API] Calling: $functionName');
+        // ignore: avoid_print
         print('📤 [Railway API] Payload: $data');
       }
 
@@ -54,7 +56,9 @@ class RailwayApiService {
           .timeout(ApiConfig.requestTimeout);
 
       if (ApiConfig.debugMode) {
+        // ignore: avoid_print
         print('📥 [Railway API] Status: ${response.statusCode}');
+        // ignore: avoid_print
         print('📥 [Railway API] Response: ${response.body}');
       }
 
@@ -80,6 +84,7 @@ class RailwayApiService {
         rethrow;
       }
       
+      // ignore: avoid_print
       print('❌ [Railway API] Error calling $functionName: $e');
       throw Exception('API call failed: $e');
     }
@@ -96,7 +101,9 @@ class RailwayApiService {
       final url = Uri.parse('${ApiConfig.apiBaseUrl}/$functionName');
 
       if (ApiConfig.debugMode) {
+        // ignore: avoid_print
         print('🚀 [Railway API] Calling (unauth): $functionName');
+        // ignore: avoid_print
         print('📤 [Railway API] Payload: $data');
       }
 
@@ -111,7 +118,9 @@ class RailwayApiService {
           .timeout(ApiConfig.requestTimeout);
 
       if (ApiConfig.debugMode) {
+        // ignore: avoid_print
         print('📥 [Railway API] Status: ${response.statusCode}');
+        // ignore: avoid_print
         print('📥 [Railway API] Response: ${response.body}');
       }
 
@@ -135,6 +144,7 @@ class RailwayApiService {
         rethrow;
       }
       
+      // ignore: avoid_print
       print('❌ [Railway API] Error calling $functionName: $e');
       throw Exception('API call failed: $e');
     }
