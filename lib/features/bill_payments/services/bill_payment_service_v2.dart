@@ -56,11 +56,10 @@ class BillPaymentServiceV2 {
         'metadata': metadata ?? {},
       };
 
-      // Call Cloud Function
-      final callable = _functions.httpsCallable('processBillPaymentV2');
-      final result = await callable.call(request);
+      // Call Railway API
+      final result = await _api.call('bills/processBillPaymentV2', data: request);
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
 
       return BillPaymentResult(
         success: data['success'] ?? false,
@@ -86,15 +85,14 @@ class BillPaymentServiceV2 {
     Map<String, dynamic>? metadata,
   }) async {
     try {
-      final callable = _functions.httpsCallable('validateBillRecipient');
-      final result = await callable.call({
+      final result = await _api.call('bills/validateBillRecipient', data: {
         'billType': billType.value,
         'recipient': recipient,
         'variationCode': variationCode,
         'metadata': metadata ?? {},
       });
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
 
       return ValidationResult(
         valid: data['valid'] ?? false,
