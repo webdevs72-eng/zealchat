@@ -411,15 +411,15 @@ class _DataBillScreenState extends ConsumerState<DataBillScreen> {
       final api = RailwayApiService();
       final result = await api.call('bills/fetchDataPlans', data: {'network': _selectedNetwork});
       
-      print('[DEBUG DATA] Response received: ${result.data}');
-      print('[DEBUG DATA] Response type: ${result.data.runtimeType}');
+      print('[DEBUG DATA] Response received: $result');
+      print('[DEBUG DATA] Response type: ${result.runtimeType}');
 
       // Defensive null checking
-      if (result.data == null) {
+      if (result == null) {
         throw Exception('No response data received');
       }
 
-      final responseData = result.data as Map<String, dynamic>;
+      final responseData = result as Map<String, dynamic>;
       
       if (responseData['success'] == true) {
         final plansData = responseData['plans'];
@@ -1222,9 +1222,9 @@ class _ElectricityBillScreenState extends ConsumerState<ElectricityBillScreen> {
         'amount': amountValue,
       });
 
-      print('[DEBUG ELECTRICITY] Validation response: ${result.data}');
+      print('[DEBUG ELECTRICITY] Validation response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         final details = data['details'] as Map<String, dynamic>;
@@ -1448,11 +1448,11 @@ class _CableBillScreenState extends ConsumerState<CableBillScreen> {
       final api = RailwayApiService();
       final result = await api.call('bills/fetchCableTVPlans', data: {'service': _selectedProvider});
       
-      print('[DEBUG CABLE] Response received: ${result.data}');
+      print('[DEBUG CABLE] Response received: $result');
 
       if (!mounted) return;
 
-      final responseData = result.data as Map<String, dynamic>?;
+      final responseData = result as Map<String, dynamic>?;
       
       if (responseData == null) {
         throw Exception('No response from server');
@@ -1883,9 +1883,9 @@ class _CableBillScreenState extends ConsumerState<CableBillScreen> {
         'month': 1,
       });
 
-      print('[DEBUG CABLE] Validation response: ${result.data}');
+      print('[DEBUG CABLE] Validation response: $result');
 
-      final data = result.data as Map<dynamic, dynamic>?;
+      final data = result as Map<dynamic, dynamic>?;
       
       if (data == null) {
         throw Exception('Empty response from server');

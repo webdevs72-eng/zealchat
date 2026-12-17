@@ -61,7 +61,7 @@ class BillPaymentService {
 
       appLogger.i('✅ Railway API response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return BillPaymentResult(
@@ -119,9 +119,9 @@ class BillPaymentService {
           'zealpoints_to_use': zealPointsToUse,
       });
 
-      appLogger.i('✅ Cloud Function response: ${result.data}');
+      appLogger.i('✅ Railway API response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return BillPaymentResult(
@@ -201,7 +201,7 @@ class BillPaymentService {
 
       appLogger.i('✅ Railway API response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return BillPaymentResult(
@@ -268,9 +268,9 @@ class BillPaymentService {
           'zealpoints_to_use': zealPointsToUse,
       });
 
-      appLogger.i('✅ Cloud Function response: ${result.data}');
+      appLogger.i('✅ Railway API response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return BillPaymentResult(
