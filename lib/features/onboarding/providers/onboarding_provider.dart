@@ -190,7 +190,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       } else {
         state = state.copyWith(
           isLoading: false,
-          error: result.data['error'] ?? 'Failed to create customer',
+          error: result['error'] ?? 'Failed to create customer',
         );
         return false;
       }

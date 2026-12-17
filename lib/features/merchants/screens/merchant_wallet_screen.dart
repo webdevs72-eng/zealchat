@@ -636,7 +636,6 @@ class MerchantWalletScreen extends ConsumerWidget {
       
       final result = await api.call('merchants/withdrawToWallet', data: {
         'amount': amount,
-        'pin': pin,
       });
 
       print('✅ [WITHDRAW] Success: $result');
