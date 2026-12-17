@@ -1,52 +1,61 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import '../services/railway_api_service.dart';
 import 'logger.dart';
 
 /// User-friendly error messages for different error codes
 class ErrorHandler {
-  /// Convert Firebase Functions error to user-friendly message
+  /// Convert Railway API error to user-friendly message
   static String getUserFriendlyMessage(dynamic error) {
     appLogger.e('ErrorHandler processing error: $error');
     appLogger.e('Error type: ${error.runtimeType}');
 
-    // Handle FirebaseFunctionsException
-    if (error is FirebaseFunctionsException) {
-      appLogger.e('FirebaseFunctionsException code: ${error.code}');
-      appLogger.e('FirebaseFunctionsException message: ${error.message}');
-      appLogger.e('FirebaseFunctionsException details: ${error.details}');
+    // Handle RailwayApiException
+    if (error is RailwayApiException) {
+      appLogger.e('RailwayApiException code: ${error.code}');
+      appLogger.e('RailwayApiException message: ${error.message}');
+      appLogger.e('RailwayApiException details: ${error.details}');
 
       switch (error.code) {
         // Authentication errors
         case 'unauthenticated':
+        case 'UNAUTHENTICATED':
           return 'Please log in to continue';
 
         // Invalid input errors
         case 'invalid-argument':
+        case 'INVALID_ARGUMENT':
           return _extractValidationMessage(error.message);
 
         // Precondition failures (e.g., insufficient balance, locked PIN)
         case 'failed-precondition':
+        case 'FAILED_PRECONDITION':
           return _extractPreconditionMessage(error.message);
 
         // Permission denied (e.g., wrong PIN)
         case 'permission-denied':
+        case 'PERMISSION_DENIED':
           return error.message ?? 'Access denied. Please check your PIN and try again';
 
         // Internal errors
         case 'internal':
+        case 'INTERNAL':
           return _extractInternalErrorMessage(error.message);
 
         // Network/timeout errors
         case 'unavailable':
+        case 'UNAVAILABLE':
           return 'Service temporarily unavailable. Please check your connection and try again';
 
         case 'deadline-exceeded':
+        case 'DEADLINE_EXCEEDED':
           return 'Request timed out. Please try again';
 
         // Resource errors
         case 'not-found':
+        case 'NOT_FOUND':
           return 'Transaction not found';
 
         case 'already-exists':
+        case 'ALREADY_EXISTS':
           return 'This transaction already exists';
 
         // Rate limiting
@@ -159,15 +168,19 @@ class ErrorHandler {
 
   /// Get error category for analytics/logging
   static ErrorCategory getErrorCategory(dynamic error) {
-    if (error is FirebaseFunctionsException) {
+    if (error is RailwayApiException) {
       switch (error.code) {
         case 'unauthenticated':
+        case 'UNAUTHENTICATED':
           return ErrorCategory.authentication;
         case 'invalid-argument':
+        case 'INVALID_ARGUMENT':
           return ErrorCategory.validation;
         case 'failed-precondition':
+        case 'FAILED_PRECONDITION':
           return ErrorCategory.precondition;
         case 'permission-denied':
+        case 'PERMISSION_DENIED':
           return ErrorCategory.permission;
         case 'internal':
           return ErrorCategory.internal;

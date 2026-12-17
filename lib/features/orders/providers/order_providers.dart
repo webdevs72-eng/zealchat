@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/utils/logger.dart';
 import '../../authentication/providers/auth_providers.dart';
-import '../../products/providers/product_providers.dart';
-import '../../notifications/providers/notification_providers.dart';
 import '../models/order.dart' as order_model;
 import '../repositories/order_repository.dart';
 import '../services/order_service.dart';
