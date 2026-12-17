@@ -61,8 +61,7 @@ export const getWalletBalance = async (
         error: error.message || 'Failed to retrieve wallet balance',
       };
     }
-  }
-);
+};
 
 // ============================================================================
 // EXPORTS

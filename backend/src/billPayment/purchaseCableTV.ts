@@ -641,8 +641,7 @@ export const purchaseCableTV = async (
 
       throw new HttpsError('internal', `Cable TV purchase failed: ${error.message}`);
     }
-  }
-);
+};
 
 // ============================================================================
 // HELPER FUNCTIONS

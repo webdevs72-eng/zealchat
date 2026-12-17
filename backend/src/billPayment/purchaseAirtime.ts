@@ -754,8 +754,7 @@ export const purchaseAirtime = async (
         'Transaction failed. Please try again or contact support.'
       );
     }
-  }
-);
+};
 
 // ============================================================================
 // EXPORTS

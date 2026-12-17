@@ -93,8 +93,7 @@ export const validateBillCustomer = async (
         error.message
       );
     }
-  }
-);
+};
 
 // ============================================================================
 // VALIDATION FUNCTIONS

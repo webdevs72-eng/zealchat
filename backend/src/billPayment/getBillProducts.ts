@@ -97,8 +97,7 @@ export const getBillProducts = async (
         error.message
       );
     }
-  }
-);
+};
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -168,7 +167,7 @@ export const getBillCategories = async (data: any, context: CallableContext) => 
       error.message
     );
   }
-});
+};
 
 /**
  * Get specific bill product by ID
@@ -208,7 +207,7 @@ export const getBillProductById = async (data: any, context: CallableContext) =>
   } catch (error: any) {
     console.error('Error fetching bill product:', error);
     
-    if (error instanceof functions.https.HttpsError) {
+    if (error instanceof HttpsError) {
       throw error;
     }
 
@@ -218,7 +217,7 @@ export const getBillProductById = async (data: any, context: CallableContext) =>
       error.message
     );
   }
-});
+};
 
 // ============================================================================
 // EXPORTS
