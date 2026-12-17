@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/utils/logger.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../../../core/utils/navigation_helper.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../providers/bill_providers.dart';
@@ -407,9 +407,9 @@ class _DataBillScreenState extends ConsumerState<DataBillScreen> {
     try {
       print('[DEBUG DATA] Fetching data plans for network: $_selectedNetwork');
       
-      // Call Cloud Function to fetch data plans
-      final callable = FirebaseFunctions.instance.httpsCallable('fetchDataPlans');
-      final result = await callable.call({'network': _selectedNetwork});
+      // Call Railway API to fetch data plans
+      final api = RailwayApiService();
+      final result = await api.call('bills/fetchDataPlans', data: {'network': _selectedNetwork});
       
       print('[DEBUG DATA] Response received: ${result.data}');
       print('[DEBUG DATA] Response type: ${result.data.runtimeType}');
@@ -1214,8 +1214,8 @@ class _ElectricityBillScreenState extends ConsumerState<ElectricityBillScreen> {
       
       final service = serviceMap[_selectedProvider] ?? 'ikedc';
       
-      final callable = FirebaseFunctions.instance.httpsCallable('validateElectricityMeter');
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/validateElectricityMeter', data: {
         'meter_number': meter,
         'meter_type': _meterType,
         'service': service,
@@ -1445,8 +1445,8 @@ class _CableBillScreenState extends ConsumerState<CableBillScreen> {
     try {
       print('[DEBUG CABLE] Fetching plans for: $_selectedProvider');
       
-      final callable = FirebaseFunctions.instance.httpsCallable('fetchCableTVPlans');
-      final result = await callable.call({'service': _selectedProvider});
+      final api = RailwayApiService();
+      final result = await api.call('bills/fetchCableTVPlans', data: {'service': _selectedProvider});
       
       print('[DEBUG CABLE] Response received: ${result.data}');
 
@@ -1875,8 +1875,8 @@ class _CableBillScreenState extends ConsumerState<CableBillScreen> {
     try {
       print('[DEBUG CABLE] Validating smartcard: $smartcard');
       
-      final callable = FirebaseFunctions.instance.httpsCallable('validateCableSmartcard');
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/validateCableSmartcard', data: {
         'account': smartcard,
         'service': _selectedProvider,
         'plan_id': _selectedPlan,

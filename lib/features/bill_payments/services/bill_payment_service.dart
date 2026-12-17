@@ -49,9 +49,8 @@ class BillPaymentService {
       appLogger.i('   Network: ${network.id}');
       appLogger.i('   ZealPoints: ${zealPointsToUse ?? 0}');
 
-      final callable = FirebaseFunctions.instance.httpsCallable('purchaseAirtime');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/purchaseAirtime', data: {
         'phone': phone,
         'amount': amount,
         'network': network.id,
@@ -60,7 +59,7 @@ class BillPaymentService {
           'zealpoints_to_use': zealPointsToUse,
       });
 
-      appLogger.i('✅ Cloud Function response: ${result.data}');
+      appLogger.i('✅ Railway API response: $result');
 
       final data = result.data as Map<String, dynamic>;
       
@@ -109,9 +108,8 @@ class BillPaymentService {
       appLogger.i('   Network: ${network.id}');
       appLogger.i('   ZealPoints: ${zealPointsToUse ?? 0}');
 
-      final callable = FirebaseFunctions.instance.httpsCallable('purchaseData');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/purchaseData', data: {
         'phone': phone,
         'service_id': network.id,
         'variation_code': planId,
@@ -189,9 +187,8 @@ class BillPaymentService {
       
       final service = serviceMap[provider] ?? provider;
 
-      final callable = FirebaseFunctions.instance.httpsCallable('purchaseElectricity');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/purchaseElectricity', data: {
         'meter_number': meterNumber,
         'meter_type': meterType,
         'amount': amount,
@@ -202,7 +199,7 @@ class BillPaymentService {
           'zealpoints_to_use': zealPointsToUse,
       });
 
-      appLogger.i('✅ Cloud Function response: ${result.data}');
+      appLogger.i('✅ Railway API response: $result');
 
       final data = result.data as Map<String, dynamic>;
       
@@ -257,9 +254,8 @@ class BillPaymentService {
       appLogger.i('   Phone: $phone');
       appLogger.i('   ZealPoints: ${zealPointsToUse ?? 0}');
 
-      final callable = FirebaseFunctions.instance.httpsCallable('purchaseCableTV');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/purchaseCableTV', data: {
         'smartcard_number': smartcard,
         'service_id': service,
         'variation_code': planId,
@@ -1077,17 +1073,16 @@ class BillPaymentService {
     try {
       appLogger.i('🎰 Validating betting customer: $serviceId:$customerId');
 
-      final callable = FirebaseFunctions.instance.httpsCallable('validateBillCustomer');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/validateBillCustomer', data: {
         'customer_id': customerId,
         'provider': serviceId,
         'category': 'betting',
       });
 
-      appLogger.i('✅ Validation response: ${result.data}');
+      appLogger.i('✅ Validation response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         // Safely convert customer_details from Map<Object?, Object?> to Map<String, dynamic>
@@ -1136,9 +1131,8 @@ class BillPaymentService {
         appLogger.i('   ZealPoints: $zealPointsToUse');
       }
 
-      final callable = FirebaseFunctions.instance.httpsCallable('fundBettingWallet');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/fundBettingWallet', data: {
         'service_id': serviceId,
         'customer_id': customerId,
         'amount': amount.toInt(),
@@ -1148,9 +1142,9 @@ class BillPaymentService {
           'zealpoints_to_use': zealPointsToUse,
       });
 
-      appLogger.i('✅ Cloud Function response: ${result.data}');
+      appLogger.i('✅ Railway API response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return BillPaymentResult(
@@ -1167,9 +1161,9 @@ class BillPaymentService {
     } catch (e) {
       appLogger.e('❌ Betting wallet funding error: $e');
       
-      // Extract error message from FirebaseFunctionsException
+      // Extract error message from Railway API exception
       String errorMessage = 'Transaction failed';
-      if (e is FirebaseFunctionsException) {
+      if (e is RailwayApiException) {
         errorMessage = e.message ?? errorMessage;
       } else {
         errorMessage = e.toString();
@@ -1212,9 +1206,8 @@ class BillPaymentService {
       };
       appLogger.i('📦 Full payload (PIN hidden): $payload');
 
-      final callable = FirebaseFunctions.instance.httpsCallable('printRechargePins');
-      
-      final result = await callable.call({
+      final api = RailwayApiService();
+      final result = await api.call('bills/printRechargePins', data: {
         'service_id': serviceId,
         'quantity': quantity,
         'value': amount.toInt(),
@@ -1225,9 +1218,9 @@ class BillPaymentService {
           'zealpoints_to_use': zealPointsToUse,
       });
 
-      appLogger.i('✅ Cloud Function response: ${result.data}');
+      appLogger.i('✅ Railway API response: $result');
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return BillPaymentResult(
@@ -1244,9 +1237,9 @@ class BillPaymentService {
     } catch (e) {
       appLogger.e('❌ Error calling printRechargePins: $e');
       
-      // Extract error message from FirebaseFunctionsException
+      // Extract error message from Railway API exception
       String errorMessage = 'Transaction failed';
-      if (e is FirebaseFunctionsException) {
+      if (e is RailwayApiException) {
         errorMessage = e.message ?? errorMessage;
       } else {
         errorMessage = e.toString();
