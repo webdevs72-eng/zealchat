@@ -3,21 +3,21 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../models/admin_models.dart';
 
 class AdminRepository {
   final FirebaseFirestore _firestore;
-  final FirebaseFunctions _functions;
+  final RailwayApiService _api;
   final FirebaseAuth _auth;
 
   AdminRepository({
     FirebaseFirestore? firestore,
-    FirebaseFunctions? functions,
+    RailwayApiService? api,
     FirebaseAuth? auth,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance,
+        _api = api ?? RailwayApiService(),
         _auth = auth ?? FirebaseAuth.instance;
 
   // =========================================================================
@@ -192,18 +192,18 @@ class AdminRepository {
     bool? isLiveMode,
   }) async {
     try {
-      final callable = _functions.httpsCallable('updateStroWalletConfig');
-
-      final response = await callable.call({
+      final response = await _api.call('admin/updateStroWalletConfig', data: {
         if (publicKey != null) 'publicKey': publicKey,
         if (secretKey != null) 'secretKey': secretKey,
         if (webhookUrl != null) 'webhookUrl': webhookUrl,
         if (isLiveMode != null) 'isLiveMode': isLiveMode,
       });
 
-      if (response.data['success'] != true) {
-        throw Exception(response.data['message'] ?? 'Update failed');
+      if (response['success'] != true) {
+        throw Exception(response['message'] ?? 'Update failed');
       }
+    } on RailwayApiException catch (e) {
+      throw Exception('Failed to update StroWallet config: ${e.message}');
     } catch (e) {
       throw Exception('Failed to update StroWallet config: $e');
     }
@@ -318,19 +318,19 @@ class AdminRepository {
     String? category,
   }) async {
     try {
-      final callable = _functions.httpsCallable('getTransactionReports');
-
-      final response = await callable.call({
+      final response = await _api.call('admin/getTransactionReports', data: {
         'startDate': startDate.toIso8601String(),
         'endDate': endDate.toIso8601String(),
         if (category != null) 'category': category,
       });
 
-      if (response.data['success'] != true) {
-        throw Exception(response.data['message'] ?? 'Failed to generate report');
+      if (response['success'] != true) {
+        throw Exception(response['message'] ?? 'Failed to generate report');
       }
 
-      return TransactionReport.fromJson(response.data['report']);
+      return TransactionReport.fromJson(response['report']);
+    } on RailwayApiException catch (e) {
+      throw Exception('Failed to get transaction report: ${e.message}');
     } catch (e) {
       throw Exception('Failed to get transaction report: $e');
     }
@@ -343,15 +343,15 @@ class AdminRepository {
   /// Check StroWallet balance
   Future<double> checkStroWalletBalance() async {
     try {
-      final callable = _functions.httpsCallable('checkStroWalletBalance');
+      final response = await _api.call('admin/checkStroWalletBalance');
 
-      final response = await callable.call();
-
-      if (response.data['success'] != true) {
-        throw Exception(response.data['message'] ?? 'Failed to check balance');
+      if (response['success'] != true) {
+        throw Exception(response['message'] ?? 'Failed to check balance');
       }
 
-      return (response.data['balance'] as num).toDouble();
+      return (response['balance'] as num).toDouble();
+    } on RailwayApiException catch (e) {
+      throw Exception('Failed to check StroWallet balance: ${e.message}');
     } catch (e) {
       throw Exception('Failed to check StroWallet balance: $e');
     }
@@ -411,23 +411,20 @@ class AdminRepository {
   /// Get dashboard statistics
   Future<DashboardStats> getDashboardStats() async {
     try {
-      if (kDebugMode) print('📊 [getDashboardStats] Calling cloud function...');
-      final callable = _functions.httpsCallable('getDashboardStats');
-
-      if (kDebugMode) print('📊 [getDashboardStats] Awaiting response...');
-      final response = await callable.call();
+      if (kDebugMode) print('📊 [getDashboardStats] Calling Railway API...');
+      final response = await _api.call('admin/getDashboardStats');
 
       if (kDebugMode) print('📊 [getDashboardStats] Response received');
-      if (kDebugMode) print('   Response data type: ${response.data.runtimeType}');
-      if (kDebugMode) print('   Response data: ${response.data}');
+      if (kDebugMode) print('   Response data type: ${response.runtimeType}');
+      if (kDebugMode) print('   Response data: $response');
 
-      if (response.data['success'] != true) {
+      if (response['success'] != true) {
         if (kDebugMode) print('❌ [getDashboardStats] Success field is not true');
-        throw Exception(response.data['message'] ?? 'Failed to get stats');
+        throw Exception(response['message'] ?? 'Failed to get stats');
       }
 
       if (kDebugMode) print('📊 [getDashboardStats] Parsing stats from response...');
-      final statsData = response.data['stats'];
+      final statsData = response['stats'];
       if (kDebugMode) print('   Stats data type: ${statsData.runtimeType}');
       if (kDebugMode) print('   Stats data keys: ${(statsData as Map).keys.toList()}');
       
@@ -445,6 +442,9 @@ class AdminRepository {
       if (kDebugMode) print('   Total wallet balance in object: ${stats.totalWalletBalance}');
       if (kDebugMode) print('   Category breakdown: ${stats.categoryBreakdown}');
       return stats;
+    } on RailwayApiException catch (e) {
+      if (kDebugMode) print('❌ [getDashboardStats] Railway API Error: ${e.message}');
+      throw Exception('Failed to get dashboard stats: ${e.message}');
     } catch (e, stackTrace) {
       if (kDebugMode) print('❌ [getDashboardStats] Error: $e');
       if (kDebugMode) print('   Stack trace: $stackTrace');
@@ -455,24 +455,25 @@ class AdminRepository {
   /// Check VTU Naija wallet balance
   Future<Map<String, dynamic>> checkVTUNaijaBalance() async {
     try {
-      if (kDebugMode) print('💰 [checkVTUNaijaBalance] Calling cloud function...');
-      final callable = _functions.httpsCallable('checkVTUNaijaBalance');
-
-      final response = await callable.call();
+      if (kDebugMode) print('💰 [checkVTUNaijaBalance] Calling Railway API...');
+      final response = await _api.call('admin/checkVTUNaijaBalance');
 
       if (kDebugMode) print('💰 [checkVTUNaijaBalance] Response received');
-      if (kDebugMode) print('   Response data: ${response.data}');
+      if (kDebugMode) print('   Response data: $response');
 
-      if (response.data['success'] != true) {
-        throw Exception(response.data['message'] ?? 'Failed to check balance');
+      if (response['success'] != true) {
+        throw Exception(response['message'] ?? 'Failed to check balance');
       }
 
       return {
-        'balance': response.data['balance'] ?? 0.0,
-        'currency': response.data['currency'] ?? 'NGN',
-        'status': response.data['status'] ?? 'unknown',
-        'threshold': response.data['threshold'] ?? 5000,
+        'balance': response['balance'] ?? 0.0,
+        'currency': response['currency'] ?? 'NGN',
+        'status': response['status'] ?? 'unknown',
+        'threshold': response['threshold'] ?? 5000,
       };
+    } on RailwayApiException catch (e) {
+      if (kDebugMode) print('❌ [checkVTUNaijaBalance] Railway API Error: ${e.message}');
+      throw Exception('Failed to check VTU balance: ${e.message}');
     } catch (e, stackTrace) {
       if (kDebugMode) print('❌ [checkVTUNaijaBalance] Error: $e');
       if (kDebugMode) print('   Stack trace: $stackTrace');
@@ -853,20 +854,21 @@ class AdminRepository {
   Future<Map<String, dynamic>> backfillDepositFees() async {
     try {
       if (kDebugMode) print('🔄 [backfillDepositFees] Starting migration...');
-      final callable = _functions.httpsCallable('backfillDepositFees');
-      
-      final response = await callable.call();
+      final response = await _api.call('admin/backfillDepositFees');
       
       if (kDebugMode) print('✅ [backfillDepositFees] Migration complete');
-      if (kDebugMode) print('   Updated: ${response.data['updated']} transactions');
-      if (kDebugMode) print('   Skipped: ${response.data['skipped']} transactions');
+      if (kDebugMode) print('   Updated: ${response['updated']} transactions');
+      if (kDebugMode) print('   Skipped: ${response['skipped']} transactions');
       
       return {
-        'success': response.data['success'],
-        'updated': response.data['updated'],
-        'skipped': response.data['skipped'],
-        'message': response.data['message'],
+        'success': response['success'],
+        'updated': response['updated'],
+        'skipped': response['skipped'],
+        'message': response['message'],
       };
+    } on RailwayApiException catch (e) {
+      if (kDebugMode) print('❌ [backfillDepositFees] Railway API Error: ${e.message}');
+      rethrow;
     } catch (e) {
       if (kDebugMode) print('❌ [backfillDepositFees] Error: $e');
       rethrow;
@@ -1002,9 +1004,7 @@ class AdminRepository {
     try {
       if (kDebugMode) print('📢 [sendAnnouncement] Sending announcement...');
 
-      final callable = _functions.httpsCallable('sendAnnouncement');
-
-      final response = await callable.call({
+      final response = await _api.call('admin/sendAnnouncement', data: {
         'title': title,
         'message': message,
         if (imageUrl != null) 'imageUrl': imageUrl,
@@ -1014,18 +1014,18 @@ class AdminRepository {
         'repeatInterval': repeatInterval.value,
       });
 
-      if (kDebugMode) print('✅ [sendAnnouncement] Response: ${response.data}');
+      if (kDebugMode) print('✅ [sendAnnouncement] Response: $response');
 
-      if (response.data['success'] != true) {
-        throw Exception(response.data['message'] ?? 'Failed to send announcement');
+      if (response['success'] != true) {
+        throw Exception(response['message'] ?? 'Failed to send announcement');
       }
 
       return {
-        'announcement_id': response.data['announcement_id'],
-        'status': response.data['status'],
-        'fcm_message_id': response.data['fcm_message_id'],
-        'recipients_topic': response.data['recipients_topic'],
-        'schedule_time': response.data['schedule_time'],
+        'announcement_id': response['announcement_id'],
+        'status': response['status'],
+        'fcm_message_id': response['fcm_message_id'],
+        'recipients_topic': response['recipients_topic'],
+        'schedule_time': response['schedule_time'],
       };
     } catch (e, stackTrace) {
       if (kDebugMode) print('❌ [sendAnnouncement] Error: $e');
