@@ -1,14 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../models/checkout_transaction.dart';
 import '../screens/checkout_webview_screen.dart';
+import '../../../core/services/railway_api_service.dart';
 
 /// Service for handling Payscribe payment link operations (wallet deposits)
 class CheckoutService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  final RailwayApiService _api = RailwayApiService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   /// Generate a checkout payment link and create transaction record
@@ -40,15 +40,14 @@ class CheckoutService {
 
       print('💳 [CheckoutService] Generating checkout link for ₦${amount.toStringAsFixed(2)}');
 
-      // Call Cloud Function to generate Payscribe payment link
-      final callable = _functions.httpsCallable('generatePayscribePaymentLink');
-      final result = await callable.call({
+      // Call Railway API to generate Payscribe payment link
+      final result = await _api.call('wallet/generatePaymentLink', data: {
         'amount': amount,
         'email': email ?? user.email,
         'phone': phone,
       });
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result['data'] as Map<String, dynamic>;
       
       print('✅ [CheckoutService] Payscribe payment link generated: ${data['reference']}');
       print('🔗 [CheckoutService] URL: ${data['paymentUrl']}');

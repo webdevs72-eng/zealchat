@@ -1,15 +1,15 @@
 /// Transfer Service
 /// 
-/// Handles all bank transfer operations via Cloud Functions
+/// Handles all bank transfer operations via Railway Express API
 
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/bank.dart';
 import '../models/transfer_request.dart';
 import '../models/transfer_result.dart';
+import '../../../core/services/railway_api_service.dart';
 
 class TransferService {
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  final RailwayApiService _api = RailwayApiService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Get list of Nigerian banks
@@ -51,12 +51,11 @@ class TransferService {
         }
       }
 
-      // Cache is empty or stale, fetch from Cloud Function
-      // Cloud Function will update the cache
-      final result = await _functions.httpsCallable('listBanks').call();
+      // Cache is empty or stale, fetch from Railway API
+      // Railway API will update the cache
+      final result = await _api.call('transfers/listBanks');
       
-      final rawData = result.data;
-      final data = Map<String, dynamic>.from(rawData as Map);
+      final data = result['data'] as Map<String, dynamic>;
       
       if (data['success'] == true) {
         final banksData = data['banks'] as List<dynamic>? ?? [];
@@ -78,14 +77,12 @@ class TransferService {
     required String bankCode,
   }) async {
     try {
-      final result = await _functions.httpsCallable('resolveAccountNumber').call({
+      final result = await _api.call('transfers/resolveAccount', data: {
         'accountNumber': accountNumber,
         'bankCode': bankCode,
       });
       
-      // Handle the response data properly
-      final rawData = result.data;
-      final data = Map<String, dynamic>.from(rawData as Map);
+      final data = result['data'] as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return {
@@ -107,13 +104,12 @@ class TransferService {
   /// Initiate bank transfer
   Future<TransferResult> initiateTransfer(TransferRequest request) async {
     try {
-      final result = await _functions.httpsCallable('initiateTransfer').call(
-        request.toJson(),
+      final result = await _api.call(
+        'transfers/initiate',
+        data: request.toJson(),
       );
       
-      // Handle the response data properly
-      final rawData = result.data;
-      final data = Map<String, dynamic>.from(rawData as Map);
+      final data = result['data'] as Map<String, dynamic>;
       
       if (data['success'] == true) {
         return TransferResult.fromJson(data);

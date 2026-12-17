@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/utils/navigation_helper.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../providers/merchant_providers.dart';
 
 // Provider to stream merchant wallet balance
@@ -629,17 +629,17 @@ class MerchantWalletScreen extends ConsumerWidget {
         throw Exception('Merchant not found');
       }
 
-      // Call Cloud Function for instant withdrawal
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('merchantWithdrawToWallet');
+      // Call Railway API for instant withdrawal
+      final api = RailwayApiService();
       
-      print('💰 [WITHDRAW] Calling Cloud Function with amount: ₦$amount');
+      print('💰 [WITHDRAW] Calling Railway API with amount: ₦$amount');
       
-      final result = await callable.call({
+      final result = await api.call('merchants/withdrawToWallet', data: {
         'amount': amount,
+        'pin': pin,
       });
 
-      print('✅ [WITHDRAW] Success: ${result.data}');
+      print('✅ [WITHDRAW] Success: $result');
 
       // Close loading dialog - use rootNavigator to ensure we pop the dialog
       if (context.mounted) {
@@ -662,8 +662,8 @@ class MerchantWalletScreen extends ConsumerWidget {
         ref.invalidate(merchantWalletProvider);
         ref.invalidate(merchantWalletTransactionsProvider);
       }
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [WITHDRAW] FirebaseFunctionsException: ${e.code} - ${e.message}');
+    } on RailwayApiException catch (e) {
+      print('❌ [WITHDRAW] RailwayApiException: ${e.code} - ${e.message}');
       
       // Close loading dialog - use rootNavigator to ensure we pop the dialog
       if (context.mounted) {

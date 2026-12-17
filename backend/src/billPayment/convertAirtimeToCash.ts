@@ -4,7 +4,7 @@
  * Callable function to convert excess airtime to wallet cash
  */
 
-import * as functions from 'firebase-functions';
+import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 import {
   BillCategory,

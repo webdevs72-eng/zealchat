@@ -21,11 +21,10 @@ class _TestBettingAPIScreenState extends State<TestBettingAPIScreen> {
     });
 
     try {
-      final callable = FirebaseFunctions.instance.httpsCallable(
-        _apiProvider == 'vtung' ? 'testVTUngAPI' : 'testBettingAPI'
-      );
+      final api = RailwayApiService();
+      final functionName = _apiProvider == 'vtung' ? 'testVTUngAPI' : 'testBettingAPI';
       
-      final result = await callable.call({
+      final result = await api.call('testing/$functionName', data: {
         'test_type': testType,
         if (testType == 'verify' || testType == 'fund') 'customer_id': '422984',
         if (testType == 'verify' || testType == 'fund') 'service_id': 'Bet9ja',
@@ -38,7 +37,7 @@ class _TestBettingAPIScreenState extends State<TestBettingAPIScreen> {
       });
 
       setState(() {
-        _results = JsonEncoder.withIndent('  ').convert(result.data);
+        _results = JsonEncoder.withIndent('  ').convert(result);
       });
     } catch (e) {
       setState(() {

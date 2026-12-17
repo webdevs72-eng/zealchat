@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/navigation_helper.dart';
+import '../../../core/services/railway_api_service.dart';
 import '../providers/wallet_providers.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/pending_checkouts_widget.dart';
@@ -588,10 +588,9 @@ class _MigrationPromptContentState extends State<_MigrationPromptContent> {
     setState(() => _isLoading = true);
 
     try {
-      // Call the cloud function to trigger migration
-      await FirebaseFunctions.instance
-          .httpsCallable('upgradePayscribeToTier1')
-          .call({
+      // Call the Railway API to trigger migration
+      final api = RailwayApiService();
+      await api.call('payscribe/upgradeTier1', data: {
         'dob': '2000-01-01', // Dummy data - function will detect existing tier 1
         'address': {
           'street': 'Migration',

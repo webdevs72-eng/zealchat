@@ -1,9 +1,9 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
+import '../../../core/services/railway_api_service.dart';
 
 // ============================================================================
 // STATE CLASSES
@@ -94,7 +94,7 @@ final onboardingProvider =
 class OnboardingNotifier extends StateNotifier<OnboardingState> {
   OnboardingNotifier() : super(OnboardingState());
 
-  final _functions = FirebaseFunctions.instance;
+  final _api = RailwayApiService();
   final _firestore = FirebaseFirestore.instance;
   final _storage = FirebaseStorage.instance;
   final _auth = FirebaseAuth.instance;
@@ -163,17 +163,17 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     try {
       print('📞 Calling createPayscribeCustomer...');
 
-      final result =
-          await _functions.httpsCallable('createPayscribeCustomer').call({
+      final result = await _api.call('payscribe/createCustomer', data: {
         'first_name': firstName,
         'last_name': lastName,
         'email': email,
         'phone': phone,
       });
 
-      print('✅ Customer creation response: ${result.data}');
+      print('✅ Customer creation response: $result');
 
-      if (result.data['success'] == true) {
+      final data = result['data'] as Map<String, dynamic>;
+      if (data['success'] == true) {
         // Update form data
         updateFormData('first_name', firstName);
         updateFormData('last_name', lastName);
@@ -182,8 +182,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 
         state = state.copyWith(
           isLoading: false,
-          customerId: result.data['customer_id'],
-          tier: result.data['tier'] ?? 'tier0',
+          customerId: data['customer_id'],
+          tier: data['tier'] ?? 'tier0',
         );
 
         return true;
@@ -265,8 +265,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 
       print('📞 Calling upgradePayscribeToTier1...');
 
-      final result =
-          await _functions.httpsCallable('upgradePayscribeToTier1').call({
+      final result = await _api.call('payscribe/upgradeTier1', data: {
         'dob': dob,
         'address': {
           'street': street,
@@ -280,19 +279,20 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
         if (photoUrl != null) 'photo_url': photoUrl,
       });
 
-      print('✅ Tier-1 upgrade response: ${result.data}');
+      print('✅ Tier-1 upgrade response: $result');
 
-      if (result.data['success'] == true) {
+      final data = result['data'] as Map<String, dynamic>;
+      if (data['success'] == true) {
         VirtualAccountData? virtualAccount;
 
-        if (result.data['virtual_account'] != null) {
+        if (data['virtual_account'] != null) {
           virtualAccount =
-              VirtualAccountData.fromJson(result.data['virtual_account']);
+              VirtualAccountData.fromJson(data['virtual_account']);
         }
 
         state = state.copyWith(
           isLoading: false,
-          tier: result.data['tier'] ?? 'tier1',
+          tier: data['tier'] ?? 'tier1',
           virtualAccount: virtualAccount,
         );
 
@@ -300,7 +300,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       } else {
         state = state.copyWith(
           isLoading: false,
-          error: result.data['error'] ?? 'Failed to upgrade to Tier-1',
+          error: data['error'] ?? 'Failed to upgrade to Tier-1',
         );
         return false;
       }

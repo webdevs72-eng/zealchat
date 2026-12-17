@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:lottie/lottie.dart';
 import 'dart:async';
 import '../../../../core/constants/app_theme.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../core/services/railway_api_service.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../../products/providers/product_providers.dart';
 import '../../merchants/providers/merchant_providers.dart';
@@ -1246,15 +1246,14 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
     try {
       print('📦 [CUSTOMER] Confirming delivery for order ${order.id}...');
       
-      // Call Cloud Function to handle delivery confirmation
+      // Call Railway API to handle delivery confirmation
       // This will: update order status, credit merchant wallet, send FCM notifications
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('confirmDelivery');
+      final api = RailwayApiService();
       
-      print('☁️ [CUSTOMER] Calling confirmDelivery Cloud Function...');
-      final result = await callable.call({'orderId': order.id});
+      print('☁️ [CUSTOMER] Calling confirmDelivery Railway API...');
+      final result = await api.call('orders/confirmDelivery', data: {'orderId': order.id});
       
-      print('✅ [CUSTOMER] Delivery confirmed: ${result.data}');
+      print('✅ [CUSTOMER] Delivery confirmed: $result');
       
       // Clear loading state
       ref.read(orderPaymentNotifierProvider.notifier).setIdle();
@@ -1273,8 +1272,8 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
           ),
         );
       }
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [CUSTOMER] FirebaseFunctionsException: ${e.code} - ${e.message}');
+    } on RailwayApiException catch (e) {
+      print('❌ [CUSTOMER] RailwayApiException: ${e.code} - ${e.message}');
       appLogger.e('Failed to confirm delivery', error: e);
       
       // Clear loading state on error
@@ -1283,7 +1282,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to confirm delivery: ${e.message ?? 'Unknown error'}'),
+            content: Text('Failed to confirm delivery: ${e.message}'),
             backgroundColor: Colors.red,
           ),
         );

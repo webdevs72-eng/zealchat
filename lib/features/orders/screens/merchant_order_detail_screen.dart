@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'dart:async';
 import '../../../../core/constants/app_theme.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../core/services/railway_api_service.dart';
 import '../../products/providers/product_providers.dart';
 import '../models/order.dart' as order_model;
 import '../models/order.dart';
@@ -163,14 +163,13 @@ class _MerchantOrderDetailBodyState
     setState(() => _actionLoading = true);
     
     try {
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('acceptOrder');
+      final api = RailwayApiService();
       
-      print('☁️ [MERCHANT] Calling acceptOrder Cloud Function...');
-      final result = await callable.call({'orderId': order.id});
+      print('☁️ [MERCHANT] Calling acceptOrder Railway API...');
+      final result = await api.call('orders/accept', data: {'orderId': order.id});
       
-      print('✅ [MERCHANT] Order accepted: ${result.data}');
-      appLogger.i('Order accepted successfully: ${result.data}');
+      print('✅ [MERCHANT] Order accepted: $result');
+      appLogger.i('Order accepted successfully: $result');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -184,14 +183,14 @@ class _MerchantOrderDetailBodyState
 
       // Refresh order data
       ref.invalidate(orderByIdProvider(order.id));
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [MERCHANT] FirebaseFunctionsException: ${e.code} - ${e.message}');
+    } on RailwayApiException catch (e) {
+      print('❌ [MERCHANT] RailwayApiException: ${e.code} - ${e.message}');
       appLogger.e('Failed to accept order', error: e);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('❌ ${e.message ?? 'Failed to accept order'}'),
+            content: Text('❌ ${e.message}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 4),
           ),
@@ -269,17 +268,16 @@ class _MerchantOrderDetailBodyState
     setState(() => _actionLoading = true);
     
     try {
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('rejectOrder');
+      final api = RailwayApiService();
       
-      print('☁️ [MERCHANT] Calling rejectOrder Cloud Function...');
-      final result = await callable.call({
+      print('☁️ [MERCHANT] Calling rejectOrder Railway API...');
+      final result = await api.call('orders/reject', data: {
         'orderId': order.id,
         'reason': reason,
       });
       
-      print('✅ [MERCHANT] Order rejected: ${result.data}');
-      appLogger.i('Order rejected successfully: ${result.data}');
+      print('✅ [MERCHANT] Order rejected: $result');
+      appLogger.i('Order rejected successfully: $result');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -293,14 +291,14 @@ class _MerchantOrderDetailBodyState
 
       // Refresh order data
       ref.invalidate(orderByIdProvider(order.id));
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [MERCHANT] FirebaseFunctionsException: ${e.code} - ${e.message}');
+    } on RailwayApiException catch (e) {
+      print('❌ [MERCHANT] RailwayApiException: ${e.code} - ${e.message}');
       appLogger.e('Failed to reject order', error: e);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('❌ ${e.message ?? 'Failed to reject order'}'),
+            content: Text('❌ ${e.message}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 4),
           ),
@@ -324,23 +322,22 @@ class _MerchantOrderDetailBodyState
     }
   }
 
-  /// Update to preparing status via Cloud Function
+  /// Update to preparing status via Railway API
   Future<void> _updateToPreparing() async {
     print('🔶 [MERCHANT] Updating order ${order.id} to preparing');
     setState(() => _actionLoading = true);
     
     try {
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('updateOrderStatus');
+      final api = RailwayApiService();
       
-      print('☁️ [MERCHANT] Calling updateOrderStatus Cloud Function...');
-      final result = await callable.call({
+      print('☁️ [MERCHANT] Calling updateOrderStatus Railway API...');
+      final result = await api.call('orders/updateStatus', data: {
         'orderId': order.id,
         'status': 'preparing',
       });
       
-      print('✅ [MERCHANT] Order updated to preparing: ${result.data}');
-      appLogger.i('Order updated to preparing: ${result.data}');
+      print('✅ [MERCHANT] Order updated to preparing: $result');
+      appLogger.i('Order updated to preparing: $result');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -354,8 +351,8 @@ class _MerchantOrderDetailBodyState
 
       // Refresh order data
       ref.invalidate(orderByIdProvider(order.id));
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [MERCHANT] FirebaseFunctionsException: ${e.code} - ${e.message}');
+    } on RailwayApiException catch (e) {
+      print('❌ [MERCHANT] RailwayApiException: ${e.code} - ${e.message}');
       appLogger.e('Failed to update order status', error: e);
       
       if (mounted) {
@@ -488,19 +485,18 @@ class _MerchantOrderDetailBodyState
     setState(() => _actionLoading = true);
     
     try {
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('updateOrderStatus');
+      final api = RailwayApiService();
       
-      print('☁️ [MERCHANT] Calling updateOrderStatus Cloud Function...');
-      final callResult = await callable.call({
+      print('☁️ [MERCHANT] Calling updateOrderStatus Railway API...');
+      final callResult = await api.call('orders/updateStatus', data: {
         'orderId': order.id,
         'status': 'shipped',
         'deliveryTimeframe': result['timeframe'],
         if (result['tracking']?.isNotEmpty == true) 'trackingNumber': result['tracking'],
       });
       
-      print('✅ [MERCHANT] Order marked as shipped: ${callResult.data}');
-      appLogger.i('Order marked as shipped: ${callResult.data}');
+      print('✅ [MERCHANT] Order marked as shipped: $callResult');
+      appLogger.i('Order marked as shipped: $callResult');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -514,14 +510,14 @@ class _MerchantOrderDetailBodyState
 
       // Refresh order data
       ref.invalidate(orderByIdProvider(order.id));
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [MERCHANT] FirebaseFunctionsException: ${e.code} - ${e.message}');
+    } on RailwayApiException catch (e) {
+      print('❌ [MERCHANT] RailwayApiException: ${e.code} - ${e.message}');
       appLogger.e('Failed to mark as shipped', error: e);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('❌ ${e.message ?? 'Failed to ship order'}'),
+            content: Text('❌ ${e.message}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 4),
           ),

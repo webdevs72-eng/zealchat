@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import '../../../../core/constants/app_theme.dart';
 import '../../../../core/utils/navigation_helper.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../core/services/railway_api_service.dart';
 import '../../authentication/providers/auth_providers.dart';
 import '../../coupons/models/coupon.dart';
 import '../../coupons/providers/coupon_providers.dart';
@@ -1028,14 +1028,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     print('✅ [CHECKOUT] Loading state set');
 
     try {
-      print('☁️ [CHECKOUT] Calling placeOrder Cloud Function...');
-      appLogger.i('📦 [Checkout] Calling placeOrder Cloud Function...');
+      print('☁️ [CHECKOUT] Calling placeOrder Railway API...');
+      appLogger.i('📦 [Checkout] Calling placeOrder Railway API...');
 
-      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
-      final callable = functions.httpsCallable('placeOrder');
+      final api = RailwayApiService();
 
-      print('📤 [CHECKOUT] Sending data to Cloud Function...');
-      final result = await callable.call({
+      print('📤 [CHECKOUT] Sending data to Railway API...');
+      final result = await api.call('orders/place', data: {
         'productId': widget.productId,
         'merchantId': product.merchantId,
         'quantity': _quantity,
@@ -1049,9 +1048,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         'pin': pin,
       });
 
-      print('✅ [CHECKOUT] Cloud Function response received!');
-      print('📄 [CHECKOUT] Response data: ${result.data}');
-      appLogger.i('✅ [Checkout] Order placed successfully: ${result.data}');
+      print('✅ [CHECKOUT] Railway API response received!');
+      print('📄 [CHECKOUT] Response data: $result');
+      appLogger.i('✅ [Checkout] Order placed successfully: $result');
 
       print('🔄 [CHECKOUT] Invalidating wallet balance provider...');
       // Refresh wallet balance
@@ -1064,7 +1063,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
 
       // Get order ID
-      final orderId = result.data['orderId'];
+      final responseData = result['data'] as Map<String, dynamic>;
+      final orderId = responseData['orderId'];
       print('🆔 [CHECKOUT] Order ID: $orderId');
       
       // Reset loading state BEFORE navigation to avoid setState after dispose
@@ -1081,13 +1081,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         print('✅ [CHECKOUT] Navigation initiated');
       }
       
-    } on FirebaseFunctionsException catch (e) {
-      print('❌ [CHECKOUT] FirebaseFunctionsException caught!');
+    } on RailwayApiException catch (e) {
+      print('❌ [CHECKOUT] RailwayApiException caught!');
       print('❌ [CHECKOUT] Error code: ${e.code}');
       print('❌ [CHECKOUT] Error message: ${e.message}');
       print('❌ [CHECKOUT] Error details: ${e.details}');
       
-      appLogger.e('❌ [Checkout] Cloud Function error: ${e.code} - ${e.message}');
+      appLogger.e('❌ [Checkout] Railway API error: ${e.code} - ${e.message}');
 
       if (!mounted) {
         print('⚠️ [CHECKOUT] Widget not mounted in error handler');
@@ -1106,15 +1106,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           print('🔐 [CHECKOUT] Error: Invalid PIN');
           break;
         case 'failed-precondition':
-          errorMessage = e.message ?? 'Failed to place order';
+          errorMessage = e.message;
           print('⚠️ [CHECKOUT] Error: Failed precondition - ${e.message}');
           break;
         case 'invalid-argument':
-          errorMessage = e.message ?? 'Invalid order details';
+          errorMessage = e.message;
           print('⚠️ [CHECKOUT] Error: Invalid argument - ${e.message}');
           break;
         default:
-          errorMessage = e.message ?? 'An unexpected error occurred';
+          errorMessage = e.message;
           print('⚠️ [CHECKOUT] Error: ${e.code} - ${e.message}');
       }
 
