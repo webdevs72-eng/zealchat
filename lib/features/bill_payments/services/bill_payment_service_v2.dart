@@ -64,7 +64,7 @@ class BillPaymentServiceV2 {
       return BillPaymentResult(
         success: data['success'] ?? false,
         transactionId: data['transactionId'] ?? '',
-        status: TransactionStatus.fromString(data['status']) ?? TransactionStatus.pending,
+        status: TransactionStatusExtension.fromString(data['status']) ?? TransactionStatus.pending,
         message: data['message'] ?? '',
         needsReview: data['needsReview'] ?? false,
         error: data['error'],
@@ -346,8 +346,8 @@ class BillTransactionDetails {
     return BillTransactionDetails(
       transactionId: data['transactionId'] ?? doc.id,
       userId: data['userId'] ?? '',
-      billType: BillType.fromString(data['billType']) ?? BillType.airtime,
-      status: TransactionStatus.fromString(data['status']) ?? TransactionStatus.pending,
+      billType: BillTypeExtension.fromString(data['billType']) ?? BillType.airtime,
+      status: TransactionStatusExtension.fromString(data['status']) ?? TransactionStatus.pending,
       recipient: data['recipient'] ?? '',
       amount: (data['amount'] ?? 0.0).toDouble(),
       discountAmount: (data['discountAmount'] ?? 0.0).toDouble(),

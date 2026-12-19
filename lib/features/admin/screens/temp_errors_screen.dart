@@ -35,11 +35,11 @@ class _TempErrorsScreenState extends ConsumerState<TempErrorsScreen> {
         'only_unresolved': true,
       }).timeout(const Duration(seconds: 30));
 
-      if (result.data == null) {
+      if (result == null) {
         throw Exception('Empty response from server');
       }
 
-      final data = result.data as Map<dynamic, dynamic>;
+      final data = result as Map<dynamic, dynamic>;
       
       if (data['success'] != true) {
         throw Exception(data['error'] ?? 'Failed to load errors');

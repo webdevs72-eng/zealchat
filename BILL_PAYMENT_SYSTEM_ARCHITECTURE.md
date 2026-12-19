@@ -10,19 +10,19 @@ This document provides a **complete map** of the ZealChat bill payment system. I
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         USER INTERFACE                           │
+│                         USER INTERFACE                          │
 │  (Flutter App - lib/features/bill_payments/screens/)            │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
                            ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                    SERVICES & PROVIDERS                          │
+│                    SERVICES & PROVIDERS                         │
 │  (lib/features/bill_payments/services/ & providers/)            │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
                            ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                    CLOUD FUNCTIONS (Backend)                     │
+│                    CLOUD FUNCTIONS (Backend)                    │
 │  (functions/src/billPayment/)                                   │
 └──────────────────────────┬──────────────────────────────────────┘
                            │

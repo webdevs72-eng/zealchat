@@ -400,7 +400,7 @@ class _TransactionReviewModalState extends State<TransactionReviewModal> {
           );
         }
       } else {
-        throw Exception(result.data['message'] ?? 'Approval failed');
+        throw Exception(result['message'] ?? 'Approval failed');
       }
     } catch (e) {
       appLogger.e('Error approving transaction: $e');
@@ -466,7 +466,7 @@ class _TransactionReviewModalState extends State<TransactionReviewModal> {
           );
         }
       } else {
-        throw Exception(result.data['message'] ?? 'Rejection failed');
+        throw Exception(result['message'] ?? 'Rejection failed');
       }
     } catch (e) {
       appLogger.e('Error rejecting transaction: $e');

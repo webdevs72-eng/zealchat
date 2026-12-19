@@ -51,8 +51,8 @@ class _ErrorLoggingSettingsScreenState
       final api = RailwayApiService();
       final statsResult = await api.call('admin/getTempErrorStats');
 
-      if (statsResult.data != null && statsResult.data['success'] == true) {
-        final stats = statsResult.data['stats'] as Map<dynamic, dynamic>;
+      if (statsResult != null && statsResult['success'] == true) {
+        final stats = statsResult['stats'] as Map<dynamic, dynamic>;
         _totalUnresolvedErrors = stats['total_unresolved'] ?? 0;
         _errorsBySeverity = Map<String, int>.from(
           stats['by_severity'] ?? {'critical': 0, 'high': 0, 'medium': 0, 'low': 0},

@@ -1,10 +1,18 @@
 /**
  * Bill Payment Callable Routes
- * Wrapped Firebase callable functions for bill payments
+ * Production-ready endpoints for 100k users
+ * 
+ * Features:
+ * - Rate limiting (10 requests/min per user)
+ * - Idempotency (prevents duplicate transactions)
+ * - Full business logic from Cloud Functions
+ * - Automatic error mapping
  */
 
 import { Router } from 'express';
 import { convertCallableToExpress } from '../utils/convertCallable';
+import { billPaymentLimiter } from '../middleware/rateLimiter';
+import { idempotencyMiddleware } from '../middleware/idempotency';
 
 // Import bill payment callable functions
 import { purchaseAirtime } from '../billPayment/purchaseAirtime';
@@ -24,6 +32,10 @@ import { getWalletBalance } from '../billPayment/getWalletBalance';
 import { createVirtualAccount } from '../billPayment/createVirtualAccount';
 
 const router = Router();
+
+// Apply production middleware to all routes
+router.use(billPaymentLimiter); // Rate limit: 10 requests/min per user
+router.use(idempotencyMiddleware); // Prevent duplicate transactions
 
 /**
  * POST /api/v1/billpayments-callable/airtime/purchase
@@ -116,3 +128,4 @@ router.get('/wallet/balance', convertCallableToExpress(getWalletBalance));
 router.post('/virtual-account/create', convertCallableToExpress(createVirtualAccount));
 
 export default router;
+

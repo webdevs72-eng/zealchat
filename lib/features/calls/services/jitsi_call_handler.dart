@@ -184,17 +184,8 @@ class JitsiCallHandler {
           print('✅ [JitsiCallHandler] No stale calls found');
         }
         
-        // Also clean up stale calls in Firestore
-        try {
-          print('🗄️ [JitsiCallHandler] Cleaning up stale Firestore calls...');
-          final result = await _functions.httpsCallable('cleanupUserStaleCalls').call();
-          final cleaned = result.data['cleaned'] ?? 0;
-          if (cleaned > 0) {
-            print('✅ [JitsiCallHandler] Cleaned up $cleaned stale Firestore call(s)');
-          }
-        } catch (firestoreError) {
-          print('⚠️ [JitsiCallHandler] Firestore cleanup error (non-critical): $firestoreError');
-        }
+        // Also clean up stale calls in Firestore (removed - no longer using Cloud Functions)
+        // Backend now handles cleanup via scheduled functions
       } catch (e) {
         print('❌ [JitsiCallHandler] Error clearing stale calls: $e');
       }

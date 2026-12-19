@@ -61,18 +61,18 @@ class LiveKitCallService {
         requestData['calleeId'] = recipientIds.first;
       }
 
-      // Call Firebase Cloud Function to create call
-      print('🔧 About to call createCall Cloud Function');
-      final result = await _functions.httpsCallable('createCall').call(requestData).timeout(
+      // Call Railway API to create call
+      print('🔧 About to call createCall Railway API');
+      final result = await _api.call('calls/create', data: requestData).timeout(
         Duration(seconds: 30),
         onTimeout: () {
           print('❌ createCall timed out after 30 seconds');
-          throw Exception('Cloud Function createCall timed out');
+          throw Exception('Railway API createCall timed out');
         },
       );
 
       print('🔧 createCall response received');
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       print('🔧 Response data: $data');
       
       final callId = data['callId'] as String;
@@ -100,12 +100,12 @@ class LiveKitCallService {
     try {
       _logger.i('📞 Joining call: $callId');
 
-      // Call Firebase Cloud Function to join call
-      final result = await _functions.httpsCallable('joinCall').call({
+      // Call Railway API to join call
+      final result = await _api.call('calls/join', data: {
         'callId': callId,
       });
 
-      final data = result.data as Map<String, dynamic>;
+      final data = result as Map<String, dynamic>;
       final token = data['token'] as String;
       final roomName = data['roomName'] as String;
 
@@ -252,8 +252,8 @@ class LiveKitCallService {
         // Continue anyway - the call will still end in Firestore
       }
 
-      // Call Firebase Cloud Function to end call
-      await _functions.httpsCallable('endCall').call({
+      // Call Railway API to end call
+      await _api.call('calls/end', data: {
         'callId': callId,
       });
 
@@ -278,8 +278,8 @@ class LiveKitCallService {
         // Continue anyway - the call will still be rejected in Firestore
       }
 
-      // Call Firebase Cloud Function to reject call
-      await _functions.httpsCallable('rejectCall').call({
+      // Call Railway API to reject call
+      await _api.call('calls/reject', data: {
         'callId': callId,
       });
 
