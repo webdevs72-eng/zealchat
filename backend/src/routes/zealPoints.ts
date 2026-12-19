@@ -18,45 +18,38 @@ import { updateZealPointSettings } from '../zealpoints/updateZealPointSettings';
 const router = Router();
 
 /**
- * GET /api/v1/zealpoints/balance
- * Get user's ZealPoints balance
+ * GET /api/v1/zealpoints/getBalance (matches Flutter call exactly)
  */
-router.get('/balance', convertCallableToExpress(getZealPointBalance));
+router.get('/getBalance', convertCallableToExpress(getZealPointBalance));
 
 /**
- * GET /api/v1/zealpoints/transactions
- * Get ZealPoints transaction history
+ * GET /api/v1/zealpoints/getTransactions (matches Flutter call exactly)
  */
-router.get('/transactions', convertCallableToExpress(getZealPointTransactions));
+router.get('/getTransactions', convertCallableToExpress(getZealPointTransactions));
 
 /**
- * GET /api/v1/zealpoints/stats
- * Get ZealPoints statistics
+ * GET /api/v1/zealpoints/getStats (matches Flutter call exactly)
  */
-router.get('/stats', convertCallableToExpress(getZealPointStats));
+router.get('/getStats', convertCallableToExpress(getZealPointStats));
 
 /**
- * POST /api/v1/zealpoints/calculate-discount
- * Calculate discount for ZealPoints redemption
+ * POST /api/v1/zealpoints/calculateDiscount (matches Flutter call exactly)
  */
-router.post('/calculate-discount', convertCallableToExpress(calculateZealPointDiscount));
+router.post('/calculateDiscount', convertCallableToExpress(calculateZealPointDiscount));
 
 /**
- * POST /api/v1/zealpoints/gift
- * Gift ZealPoints to another user (admin)
+ * POST /api/v1/zealpoints/gift (matches Flutter call exactly)
  */
 router.post('/gift', convertCallableToExpress(giftZealPoints));
 
 /**
- * POST /api/v1/zealpoints/revoke
- * Revoke ZealPoints from user (admin)
+ * POST /api/v1/zealpoints/revoke (matches Flutter call exactly)
  */
 router.post('/revoke', convertCallableToExpress(revokeZealPoints));
 
 /**
- * POST /api/v1/zealpoints/settings
- * Update ZealPoints settings (admin)
+ * POST /api/v1/zealpoints/updateSettings (matches Flutter call exactly)
  */
-router.post('/settings', convertCallableToExpress(updateZealPointSettings));
+router.post('/updateSettings', convertCallableToExpress(updateZealPointSettings));
 
 export default router;

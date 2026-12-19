@@ -16,28 +16,16 @@ import { migrateExistingTier1Users } from '../customer/migrateExistingTier1Users
 const router = Router();
 
 /**
- * POST /api/v1/customer/payscribe/create
+ * POST /api/v1/payscribe/createCustomer (matches Flutter call exactly)
  * Create Payscribe customer account
  */
-router.post('/payscribe/create', convertCallableToExpress(createPayscribeCustomer));
+router.post('/createCustomer', convertCallableToExpress(createPayscribeCustomer));
 
 /**
- * GET /api/v1/customer/virtual-account
- * Get virtual account details
- */
-router.get('/virtual-account', convertCallableToExpress(getVirtualAccountDetails));
-
-/**
- * POST /api/v1/customer/payscribe/upgrade-tier1
+ * POST /api/v1/payscribe/upgradeTier1 (matches Flutter call exactly)
  * Upgrade Payscribe account to Tier 1
  */
-router.post('/payscribe/upgrade-tier1', convertCallableToExpress(upgradePayscribeToTier1));
-
-/**
- * POST /api/v1/customer/virtual-account/sync
- * Sync virtual account details
- */
-router.post('/virtual-account/sync', convertCallableToExpress(syncVirtualAccount));
+router.post('/upgradeTier1', convertCallableToExpress(upgradePayscribeToTier1));
 
 /**
  * POST /api/v1/customer/migrate-tier1

@@ -37,95 +37,26 @@ const router = Router();
 router.use(billPaymentLimiter); // Rate limit: 10 requests/min per user
 router.use(idempotencyMiddleware); // Prevent duplicate transactions
 
-/**
- * POST /api/v1/billpayments-callable/airtime/purchase
- * Purchase airtime (callable version)
- */
-router.post('/airtime/purchase', convertCallableToExpress(purchaseAirtime));
+// ============================================================================
+// MATCH FLUTTER APP PATHS EXACTLY - NO CHANGES NEEDED IN FLUTTER
+// Flutter calls: 'bills/purchaseAirtime' → /api/v1/bills/purchaseAirtime
+// ============================================================================
 
-/**
- * POST /api/v1/billpayments-callable/data/purchase
- * Purchase data bundle (callable version)
- */
-router.post('/data/purchase', convertCallableToExpress(purchaseData));
-
-/**
- * POST /api/v1/billpayments-callable/cable/purchase
- * Purchase cable TV subscription (callable version)
- */
-router.post('/cable/purchase', convertCallableToExpress(purchaseCableTV));
-
-/**
- * POST /api/v1/billpayments-callable/electricity/purchase
- * Purchase electricity token (callable version)
- */
-router.post('/electricity/purchase', convertCallableToExpress(purchaseElectricity));
-
-/**
- * POST /api/v1/billpayments-callable/airtime/convert
- * Convert airtime to cash (callable version)
- */
-router.post('/airtime/convert', convertCallableToExpress(convertAirtimeToCash));
-
-/**
- * POST /api/v1/billpayments-callable/betting/fund
- * Fund betting wallet (callable version)
- */
-router.post('/betting/fund', convertCallableToExpress(fundBettingWallet));
-
-/**
- * POST /api/v1/billpayments-callable/recharge-pins/print
- * Print recharge PINs (callable version)
- */
-router.post('/recharge-pins/print', convertCallableToExpress(printRechargePins));
-
-/**
- * POST /api/v1/billpayments-callable/validate/customer
- * Validate bill customer (callable version)
- */
-router.post('/validate/customer', convertCallableToExpress(validateBillCustomer));
-
-/**
- * POST /api/v1/billpayments-callable/validate/cable-smartcard
- * Validate cable TV smartcard (callable version)
- */
-router.post('/validate/cable-smartcard', convertCallableToExpress(validateCableSmartcard));
-
-/**
- * POST /api/v1/billpayments-callable/validate/electricity-meter
- * Validate electricity meter number (callable version)
- */
-router.post('/validate/electricity-meter', convertCallableToExpress(validateElectricityMeter));
-
-/**
- * GET /api/v1/billpayments-callable/data/plans
- * Fetch available data plans (callable version)
- */
-router.get('/data/plans', convertCallableToExpress(fetchDataPlans));
-
-/**
- * GET /api/v1/billpayments-callable/cable/plans
- * Fetch available cable TV plans (callable version)
- */
-router.get('/cable/plans', convertCallableToExpress(fetchCableTVPlans));
-
-/**
- * GET /api/v1/billpayments-callable/products
- * Get all bill payment products (callable version)
- */
-router.get('/products', convertCallableToExpress(getBillProducts));
-
-/**
- * GET /api/v1/billpayments-callable/wallet/balance
- * Get wallet balance (callable version)
- */
-router.get('/wallet/balance', convertCallableToExpress(getWalletBalance));
-
-/**
- * POST /api/v1/billpayments-callable/virtual-account/create
- * Create virtual account for deposits (callable version)
- */
-router.post('/virtual-account/create', convertCallableToExpress(createVirtualAccount));
+router.post('/purchaseAirtime', convertCallableToExpress(purchaseAirtime));
+router.post('/purchaseData', convertCallableToExpress(purchaseData));
+router.post('/purchaseElectricity', convertCallableToExpress(purchaseElectricity));
+router.post('/purchaseCableTV', convertCallableToExpress(purchaseCableTV));
+router.post('/fundBettingWallet', convertCallableToExpress(fundBettingWallet));
+router.post('/validateBillCustomer', convertCallableToExpress(validateBillCustomer));
+router.post('/printRechargePins', convertCallableToExpress(printRechargePins));
+router.post('/validateElectricityMeter', convertCallableToExpress(validateElectricityMeter));
+router.post('/validateCableSmartcard', convertCallableToExpress(validateCableSmartcard));
+router.post('/fetchDataPlans', convertCallableToExpress(fetchDataPlans));
+router.post('/fetchCableTVPlans', convertCallableToExpress(fetchCableTVPlans));
+router.post('/getBillCategories', convertCallableToExpress(getBillProducts));
+router.post('/getBillProducts', convertCallableToExpress(getBillProducts));
+router.post('/getWalletBalance', convertCallableToExpress(getWalletBalance));
+router.post('/createVirtualAccount', convertCallableToExpress(createVirtualAccount));
 
 export default router;
 
