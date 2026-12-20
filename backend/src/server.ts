@@ -9,15 +9,16 @@ import app from './app';
 // Load environment variables
 dotenv.config();
 
-const PORT = process.env.PORT || 3000;
+const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '0.0.0.0';
 
 // Start server
-app.listen(PORT, () => {
+const server = app.listen(PORT, HOST, () => {
   console.log(`🚀 ZealChat Backend running on ${HOST}:${PORT}`);
   console.log(`📊 Health check: http://${HOST}:${PORT}/health`);
   console.log(`🔗 API base URL: http://${HOST}:${PORT}/api/v1`);
   console.log(`📡 Webhooks: http://${HOST}:${PORT}/webhooks`);
+  console.log(`🔧 Environment: ${process.env.NODE_ENV || 'development'}`);
 });
 
 // Graceful shutdown
