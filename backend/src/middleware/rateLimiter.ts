@@ -7,12 +7,8 @@
 
 import rateLimit from 'express-rate-limit';
 
-// In-memory store for development
-// For production, use Redis: npm install rate-limit-redis ioredis
-// import RedisStore from 'rate-limit-redis';
-// import Redis from 'ioredis';
-
-// const redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
+// Temporarily disabled for Railway deployment
+// Will add Redis-based rate limiting after basic deployment works
 
 /**
  * Bill payment rate limiter
@@ -28,17 +24,8 @@ export const billPaymentLimiter = rateLimit({
       message: 'Too many bill payment requests. Please wait a minute and try again.',
     },
   },
-  keyGenerator: (req: any) => {
-    // Use user ID if authenticated, otherwise IP
-    return req.user?.uid || req.ip || 'unknown';
-  },
   standardHeaders: true,
   legacyHeaders: false,
-  // For production with Redis:
-  // store: new RedisStore({
-  //   client: redis,
-  //   prefix: 'rate_limit:bill:',
-  // }),
 });
 
 /**
@@ -55,7 +42,6 @@ export const transferLimiter = rateLimit({
       message: 'Too many transfer requests. Please wait a minute and try again.',
     },
   },
-  keyGenerator: (req: any) => req.user?.uid || req.ip || 'unknown',
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -74,7 +60,6 @@ export const adminLimiter = rateLimit({
       message: 'Too many admin requests. Please wait a minute.',
     },
   },
-  keyGenerator: (req: any) => req.user?.uid || req.ip || 'unknown',
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -93,7 +78,6 @@ export const generalLimiter = rateLimit({
       message: 'Too many requests. Please try again later.',
     },
   },
-  keyGenerator: (req: any) => req.user?.uid || req.ip || 'unknown',
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -111,10 +95,6 @@ export const webhookLimiter = rateLimit({
       code: 'RATE_LIMIT_EXCEEDED',
       message: 'Webhook rate limit exceeded',
     },
-  },
-  keyGenerator: (req) => {
-    // Use IP for webhooks (they don't have user context)
-    return req.ip || 'unknown';
   },
   standardHeaders: true,
   legacyHeaders: false,

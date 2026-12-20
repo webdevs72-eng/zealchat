@@ -26,6 +26,7 @@ export function initializeFirebase() {
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
       }),
       projectId: process.env.FIREBASE_PROJECT_ID,
+      databaseURL: process.env.FIREBASE_DATABASE_URL || `https://${process.env.FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com`,
     });
 
     console.log(`✅ Firebase initialized for project: ${process.env.FIREBASE_PROJECT_ID}`);
@@ -40,6 +41,14 @@ export const db = admin.firestore();
 export const auth = admin.auth();
 export const messaging = admin.messaging();
 export const storage = admin.storage();
-export const realtimeDb = admin.database();
+
+// Realtime Database - lazy loaded (only initialized when needed)
+let _realtimeDb: admin.database.Database | null = null;
+export function getRealtimeDb(): admin.database.Database {
+  if (!_realtimeDb) {
+    _realtimeDb = admin.database();
+  }
+  return _realtimeDb;
+}
 
 export default admin;

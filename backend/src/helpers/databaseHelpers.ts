@@ -30,7 +30,11 @@ import {
 // ============================================================================
 
 const db = admin.firestore();
-const rtdb = admin.database();
+
+// Lazy load RTDB to avoid startup errors if DATABASE_URL is missing
+function getRTDB() {
+  return admin.database();
+}
 
 /**
  * Generate unique transaction ID
@@ -496,7 +500,7 @@ export async function updateRTDBWalletBalance(userId: string, balance: number): 
     last_updated: Date.now(),
   };
 
-  await rtdb.ref(`wallet_balance_updates/${userId}`).set(balanceData);
+  await getRTDB().ref(`wallet_balance_updates/${userId}`).set(balanceData);
 }
 
 /**
@@ -519,7 +523,7 @@ export async function createRTDBDepositNotification(
     status: 'completed',
   };
 
-  await rtdb.ref(`deposit_notifications/${userId}/${sessionId}`).set(notification);
+  await getRTDB().ref(`deposit_notifications/${userId}/${sessionId}`).set(notification);
 }
 
 /**
@@ -538,7 +542,7 @@ export async function updateRTDBTransactionStatus(
     message,
   };
 
-  await rtdb.ref(`bill_transaction_status/${transactionId}`).set(statusData);
+  await getRTDB().ref(`bill_transaction_status/${transactionId}`).set(statusData);
 }
 
 /**
@@ -555,14 +559,14 @@ export async function updateRTDBProcessingStep(
     timestamp: Date.now(),
   };
 
-  await rtdb.ref(`bill_payment_processing/${transactionId}/progress`).set(processingData);
+  await getRTDB().ref(`bill_payment_processing/${transactionId}/progress`).set(processingData);
 }
 
 /**
  * Clear RTDB processing data after completion
  */
 export async function clearRTDBProcessingData(transactionId: string): Promise<void> {
-  await rtdb.ref(`bill_payment_processing/${transactionId}`).remove();
+  await getRTDB().ref(`bill_payment_processing/${transactionId}`).remove();
 }
 
 // ============================================================================

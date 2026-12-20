@@ -7,7 +7,12 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
-const rtdb = admin.database();
+
+// Lazy load RTDB to avoid initialization errors
+function getRTDB() {
+  return admin.database();
+}
+
 const storage = admin.storage().bucket();
 
 /**
@@ -91,12 +96,12 @@ export const cleanupExpiredStatuses = functions
           
           // 2. Delete RTDB view data
           deletePromises.push(
-            rtdb.ref(`status_views/${statusId}`).remove()
+            getRTDB().ref(`status_views/${statusId}`).remove()
               .then(() => {
                 rtdbDeleted++;
                 console.log(`  ✅ Deleted RTDB views: ${statusId}`);
               })
-              .catch((err) => {
+              .catch((err: any) => {
                 console.error(`  ❌ Error deleting RTDB views: ${err.message}`);
                 errors++;
               })

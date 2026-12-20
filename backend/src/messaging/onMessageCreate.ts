@@ -16,7 +16,11 @@ import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
 
 const db = admin.firestore();
-const rtdb = admin.database();
+
+// Lazy load RTDB  
+function getRTDB() {
+  return admin.database();
+}
 
 export const onMessageCreate = functions.firestore
   .document('conversations/{convId}/messages/{msgId}')
@@ -58,7 +62,7 @@ export const onMessageCreate = functions.firestore
           console.log(`✓ Reset unread count for sender ${userId}`);
         } else {
           // Increment unread count for other participants
-          const currentCount = await rtdb
+          const currentCount = await getRTDB()
             .ref(`read_receipts/${convId}/unread_counts/${userId}`)
             .once('value');
           
@@ -69,7 +73,7 @@ export const onMessageCreate = functions.firestore
       }
       
       // Apply all RTDB updates in one batch
-      await rtdb.ref().update(rtdbUpdates);
+      await getRTDB().ref().update(rtdbUpdates);
       console.log(`✅ Updated unread counts for conversation ${convId}`);
       
       // === 2. Update Firestore conversation last message fields ===
