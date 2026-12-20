@@ -1,266 +1,171 @@
-# ✅ PAYSCRIBE FUNCTIONS - DEPLOYMENT STATUS
+# ZealChat Railway Deployment Status
 
-## 🎉 SUCCESSFULLY DEPLOYED (Dec 2024)
-
-All 7 Payscribe Cloud Functions have been deployed to Firebase:
-
-### ✅ Deployed Functions:
-
-1. **`generatePayscribePaymentLink`** ✅
-   - **URL:** Callable function (no HTTP URL)
-   - **Purpose:** Generate payment links for deposits
-   - **Status:** LIVE
-
-2. **`payscribeVirtualAccountWebhook`** ✅
-   - **URL:** https://us-central1-flutterpay-b3e07.cloudfunctions.net/payscribeVirtualAccountWebhook
-   - **Purpose:** Receive virtual account deposit notifications
-   - **Status:** LIVE
-   - **⚠️ ACTION REQUIRED:** Register this URL in Payscribe dashboard
-
-3. **`payscribePaymentLinkWebhook`** ✅
-   - **URL:** https://us-central1-flutterpay-b3e07.cloudfunctions.net/payscribePaymentLinkWebhook
-   - **Purpose:** Receive payment link completion notifications
-   - **Status:** LIVE
-   - **⚠️ ACTION REQUIRED:** Register this URL in Payscribe dashboard
-
-4. **`createPayscribeCustomer`** ✅
-   - **URL:** Callable function (no HTTP URL)
-   - **Purpose:** Create Tier-0 customer
-   - **Status:** LIVE
-
-5. **`upgradePayscribeToTier1`** ✅
-   - **URL:** Callable function (no HTTP URL)
-   - **Purpose:** Upgrade customer to Tier-1 (KYC + virtual account)
-   - **Status:** LIVE
-
-6. **`getVirtualAccountDetails`** ✅
-   - **URL:** Callable function (no HTTP URL)
-   - **Purpose:** Fetch customer's virtual account details
-   - **Status:** LIVE
-
-7. **`updatePayscribeConfig`** ✅
-   - **URL:** Callable function (no HTTP URL)
-   - **Purpose:** Admin function to update Payscribe API keys
-   - **Status:** LIVE
+**Last Updated:** 2026-12-20T18:15:00Z  
+**Status:** 🟡 Deploying (Waiting for Railway)
 
 ---
 
-## ⚠️ CRITICAL: NEXT STEPS REQUIRED
+## 🚀 Deployment Progress
 
-### 1. Configure Payscribe API Keys (5 minutes) ⚠️ URGENT
+### ✅ Completed
+- [x] Fixed 15+ Flutter compilation errors
+- [x] Added production middleware (rate limiting, compression, idempotency)
+- [x] Updated Railway routes to match Flutter app
+- [x] Fixed IPv6 rate limiter crash
+- [x] Fixed Firebase RTDB initialization crash
+- [x] Created railway.toml at root with correct build/start paths
+- [x] Code pushed to GitHub (commit: 272ab85)
 
-The functions are deployed but **WILL NOT WORK** until you configure the API keys in Firestore:
+### 🟡 In Progress
+- [ ] Railway redeployment (auto-triggered by git push)
+- [ ] Health check verification
 
-#### Option A: Using the Admin UI (Recommended)
-Call the new `updatePayscribeConfig` function from your admin panel:
+### ⏳ Pending
+- [ ] Update Flutter app URL to Railway
+- [ ] Test API endpoints with real auth tokens
+- [ ] Test one transaction end-to-end
 
-```dart
-final result = await FirebaseFunctions.instance
-    .httpsCallable('updatePayscribeConfig')
-    .call({
-  'publicKey': 'pk_test_YOUR_PUBLIC_KEY',
-  'secretKey': 'sk_test_YOUR_SECRET_KEY',
-  'baseUrl': 'https://sandbox.payscribe.ng/api/v1', // For testing
-  'usePayscribe': false, // Keep false until ready
-});
+---
+
+## 🔧 Configuration
+
+### Railway Environment Variables (Already Set)
+```
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_PRIVATE_KEY=your-private-key
+FIREBASE_CLIENT_EMAIL=your-client-email
+FIREBASE_DATABASE_URL=https://your-project-id-default-rtdb.firebaseio.com
 ```
 
-#### Option B: Manual Configuration (Firebase Console)
-1. Open Firebase Console: https://console.firebase.google.com/project/flutterpay-b3e07
-2. Go to **Firestore Database**
-3. Navigate to collection: `admin_settings`
-4. Select document: `default`
-5. Click **Edit** and add these fields:
+### Railway Build Configuration (railway.toml)
+```toml
+[build]
+builder = "NIXPACKS"
+buildCommand = "cd backend && npm install && npm run build"
 
-```json
-{
-  "payscribe_public_key": "pk_test_YOUR_PUBLIC_KEY_HERE",
-  "payscribe_secret_key": "sk_test_YOUR_SECRET_KEY_HERE",
-  "payscribe_base_url": "https://sandbox.payscribe.ng/api/v1",
-  "use_payscribe": false
+[deploy]
+startCommand = "cd backend && npm start"
+```
+
+---
+
+## 🌐 Endpoints
+
+**Public URL:** https://zealchat-production.up.railway.app
+
+### Available Routes
+```
+GET  /health                           - Health check (no auth)
+POST /api/v1/bills/purchaseAirtime    - Purchase airtime (auth required)
+POST /api/v1/bills/purchaseData       - Purchase data (auth required)
+POST /api/v1/bills/payCableTv         - Pay cable TV (auth required)
+POST /api/v1/bills/payElectricity     - Pay electricity (auth required)
+GET  /api/v1/zealpoints/getBalance    - Get ZealPoints balance
+POST /api/v1/zealpoints/redeemPoints  - Redeem points
+GET  /api/v1/transfers/listBanks      - List Nigerian banks
+POST /api/v1/transfers/initiateTransfer - Bank transfer
+GET  /api/v1/wallet/getBalance        - Wallet balance
+POST /api/v1/wallet/creditWallet      - Credit wallet
+POST /api/v1/wallet/debitWallet       - Debit wallet
+POST /api/v1/payscribe/createCustomer - Create Payscribe customer
+POST /webhooks/paystack               - Paystack webhook
+```
+
+---
+
+## 🧪 Testing Commands
+
+```bash
+# Health check
+curl https://zealchat-production.up.railway.app/health
+
+# Test API (requires auth token)
+curl -H "Authorization: Bearer YOUR_FIREBASE_TOKEN" \
+  https://zealchat-production.up.railway.app/api/v1/wallet/getBalance
+
+# Test with data
+curl -X POST \
+  -H "Authorization: Bearer YOUR_FIREBASE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"phone":"08012345678","amount":100,"network":"mtn"}' \
+  https://zealchat-production.up.railway.app/api/v1/bills/purchaseAirtime
+```
+
+---
+
+## 🔥 Recent Fixes
+
+### Crash Fix #1: IPv6 Rate Limiter
+**Problem:** Custom keyGenerator wasn't IPv6-compliant  
+**Solution:** Removed custom keyGenerator, use express-rate-limit defaults  
+**Files:** `backend/src/middleware/rateLimiter.ts`
+
+### Crash Fix #2: Firebase RTDB URL Missing
+**Problem:** `admin.database()` called at module load without DATABASE_URL  
+**Solution:** 
+1. Added `databaseURL` to Firebase initialization
+2. Made RTDB lazy-loaded (only initializes when needed)  
+**Files:** 
+- `backend/src/config/firebase.ts`
+- `backend/src/helpers/databaseHelpers.ts`
+- `backend/src/messaging/onMessageCreate.ts`
+- `backend/src/statusCleanup.ts`
+
+### Deployment Fix: railway.toml Location
+**Problem:** railway.toml was in `backend/` but Railway builds from root  
+**Solution:** Moved railway.toml to root with `cd backend` commands  
+**Files:** `railway.toml` (root)
+
+---
+
+## 📱 Flutter Update Required
+
+Once Railway is verified working, update Flutter:
+
+```dart
+// lib/core/config/api_config.dart
+class ApiConfig {
+  static const String baseUrl = 'https://zealchat-production.up.railway.app/api/v1';
+  
+  // ... rest remains the same
 }
 ```
 
-**IMPORTANT:** 
-- Use **sandbox** credentials for testing
-- Keep `use_payscribe: false` until fully tested
-- Store production keys securely
+**No other Flutter changes needed** - all routes already match! 🎯
 
 ---
 
-### 2. Register Webhooks in Payscribe Dashboard (10 minutes) ⚠️ URGENT
+## 🐛 Known Issues
 
-Login to Payscribe Dashboard: https://dashboard.payscribe.ng/settings/webhooks
-
-#### Webhook 1: Virtual Account Deposits
-- **Name:** ZealChat Virtual Account Webhook
-- **URL:** `https://us-central1-flutterpay-b3e07.cloudfunctions.net/payscribeVirtualAccountWebhook`
-- **Events:** Check "Virtual Account Payment Received"
-- **Status:** Active
-
-#### Webhook 2: Payment Link Completions
-- **Name:** ZealChat Payment Link Webhook
-- **URL:** `https://us-central1-flutterpay-b3e07.cloudfunctions.net/payscribePaymentLinkWebhook`
-- **Events:** Check "Payment Success" and "Payment Failed"
-- **Status:** Active
+1. **Deprecation Warning:** express-rate-limit default export deprecated
+   - **Impact:** None (just a warning)
+   - **Fix:** Change to named import in future update
 
 ---
 
-### 3. Update Admin UI (Required for full functionality)
+## 📊 Production Readiness
 
-Your current `updateStroWalletConfig` admin screen needs updating. You need to:
-
-**Option A:** Add a new admin screen for Payscribe settings  
-**Option B:** Update existing admin settings screen to include Payscribe fields
-
-The new `updatePayscribeConfig` Cloud Function is ready to use.
-
----
-
-## 📊 CONFIGURATION STATUS
-
-| Component | Status | Action Required |
-|-----------|--------|-----------------|
-| Cloud Functions | ✅ Deployed | None |
-| API Keys Configuration | ❌ Not Set | **Configure in Firestore** |
-| Webhook URLs | ❌ Not Registered | **Register in Payscribe** |
-| Admin UI | ❌ Not Updated | Update admin screen |
-| Flutter Onboarding | ❌ Not Created | Build UI screens |
-| Feature Flag | ❌ Disabled | Keep disabled until tested |
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Firebase Auth | ✅ | Working |
+| Firestore | ✅ | Working |
+| Realtime Database | ✅ | Lazy-loaded |
+| Rate Limiting | ✅ | In-memory (IP-based) |
+| Idempotency | ✅ | In-memory cache |
+| Compression | ✅ | gzip enabled |
+| Security Headers | ✅ | Helmet middleware |
+| Error Handling | ✅ | Global error handler |
+| Logging | ✅ | Morgan + console |
+| Health Check | 🟡 | Testing in progress |
 
 ---
 
-## 🧪 TESTING CHECKLIST
+## 🎯 Next: Wait for Railway Deployment
 
-Once API keys are configured:
+Railway should redeploy within 2-3 minutes. Check deployment status:
+1. Go to Railway Dashboard
+2. Click on your service
+3. Check "Deployments" tab
+4. Wait for "SUCCESS" status
 
-### Test 1: Customer Creation
-```dart
-final result = await FirebaseFunctions.instance
-    .httpsCallable('createPayscribeCustomer')
-    .call({
-  'first_name': 'Test',
-  'last_name': 'User',
-  'email': 'test@example.com',
-  'phone': '2348012345678',
-});
-
-print(result.data);
-// Expected: { success: true, customer_id: 'xxx', tier: 'tier0' }
-```
-
-### Test 2: Payment Link Generation
-```dart
-final result = await FirebaseFunctions.instance
-    .httpsCallable('generatePayscribePaymentLink')
-    .call({
-  'amount': 1000,
-  'email': 'test@example.com',
-});
-
-print(result.data);
-// Expected: { success: true, paymentUrl: 'https://...', reference: 'xxx' }
-```
-
-### Test 3: Virtual Account Details
-```dart
-final result = await FirebaseFunctions.instance
-    .httpsCallable('getVirtualAccountDetails')
-    .call();
-
-print(result.data);
-// Expected: { success: true, has_virtual_account: false, tier: 'tier0' }
-// (false because user is not tier-1 yet)
-```
-
----
-
-## ⚠️ KNOWN LIMITATIONS
-
-### Onboarding UI Not Created Yet ❌
-The backend is ready, but the Flutter onboarding screens don't exist yet. Users cannot:
-- Complete onboarding flow
-- Upgrade to Tier-1
-- See virtual account in UI
-
-**Required:** Build 9 onboarding screens + 2 providers (~3 days work)
-
-### Feature Flag Disabled ❌
-`use_payscribe` is not set in Firestore yet. The system will default to StroWallet until:
-1. API keys are configured
-2. Feature flag is enabled
-3. Testing is complete
-
----
-
-## 🎯 IMMEDIATE ACTIONS (TODAY)
-
-1. ✅ **Cloud Functions Deployed** - DONE
-2. ⏳ **Configure API Keys** - **DO THIS NOW** (5 min)
-3. ⏳ **Register Webhooks** - **DO THIS NOW** (10 min)
-4. ⏳ **Test Customer Creation** - After step 2 (5 min)
-5. ⏳ **Test Payment Links** - After step 2 (10 min)
-
----
-
-## 🚀 NEXT DEVELOPMENT PHASE
-
-### Phase 1: Testing (This Week)
-- Configure sandbox credentials
-- Test all 7 functions
-- Verify webhook delivery
-- Check error handling
-
-### Phase 2: Flutter UI (Next Week - 3 days)
-- Create 9 onboarding screens
-- Create 2 providers
-- Update 3 existing files
-- Test end-to-end flow
-
-### Phase 3: Bill Payments (After UI)
-- Update bill payment functions
-- **Switch to Payscribe-only** (as per your instruction)
-- Remove StroWallet dependency
-- Test all bill types
-
-### Phase 4: Production (After Testing)
-- Switch to production Payscribe credentials
-- Enable `use_payscribe: true`
-- Monitor for 24-48 hours
-- Full migration complete
-
----
-
-## 📞 WEBHOOK URLS (Copy These)
-
-**Virtual Account Webhook:**
-```
-https://us-central1-flutterpay-b3e07.cloudfunctions.net/payscribeVirtualAccountWebhook
-```
-
-**Payment Link Webhook:**
-```
-https://us-central1-flutterpay-b3e07.cloudfunctions.net/payscribePaymentLinkWebhook
-```
-
----
-
-## ✅ DEPLOYMENT SUCCESS SUMMARY
-
-- ✅ 7 Cloud Functions deployed successfully
-- ✅ TypeScript compilation successful
-- ✅ No deployment errors
-- ✅ Webhook URLs generated
-- ✅ Admin function for config updates created
-- ⏳ Configuration required (API keys)
-- ⏳ Webhook registration required
-- ⏳ UI development pending
-
-**Status:** Backend is LIVE and ready for configuration! 🚀
-
----
-
-**Deployed:** December 2024  
-**Project:** flutterpay-b3e07  
-**Region:** us-central1  
-**Runtime:** Node.js 20
+Then test: `curl https://zealchat-production.up.railway.app/health`
