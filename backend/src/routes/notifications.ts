@@ -17,6 +17,12 @@ const router = Router();
  */
 router.post('/announcement', convertCallableToExpress(sendAnnouncement));
 
+/**
+ * POST /api/v1/notifications/sendAnnouncement
+ * Send announcement (Flutter legacy route)
+ */
+router.post('/sendAnnouncement', convertCallableToExpress(sendAnnouncement));
+
 // Note: Some notification functions are Firestore triggers (onWrite, onCreate)
 // - sendBillPaymentNotifications: triggered on transaction creation
 // - sendDepositNotifications: triggered on deposit success
