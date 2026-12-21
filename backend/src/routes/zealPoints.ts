@@ -18,19 +18,19 @@ import { updateZealPointSettings } from '../zealpoints/updateZealPointSettings';
 const router = Router();
 
 /**
- * GET /api/v1/zealpoints/getBalance (matches Flutter call exactly)
+ * POST /api/v1/zealpoints/getBalance (matches Flutter call exactly)
  */
-router.get('/getBalance', convertCallableToExpress(getZealPointBalance));
+router.post('/getBalance', convertCallableToExpress(getZealPointBalance));
 
 /**
- * GET /api/v1/zealpoints/getTransactions (matches Flutter call exactly)
+ * POST /api/v1/zealpoints/getTransactions (matches Flutter call exactly)
  */
-router.get('/getTransactions', convertCallableToExpress(getZealPointTransactions));
+router.post('/getTransactions', convertCallableToExpress(getZealPointTransactions));
 
 /**
- * GET /api/v1/zealpoints/getStats (matches Flutter call exactly)
+ * POST /api/v1/zealpoints/getStats (matches Flutter call exactly)
  */
-router.get('/getStats', convertCallableToExpress(getZealPointStats));
+router.post('/getStats', convertCallableToExpress(getZealPointStats));
 
 /**
  * POST /api/v1/zealpoints/calculateDiscount (matches Flutter call exactly)
