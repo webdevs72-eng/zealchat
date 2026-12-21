@@ -45,7 +45,9 @@ router.use(idempotencyMiddleware); // Prevent duplicate transactions
 router.post('/purchaseAirtime', convertCallableToExpress(purchaseAirtime));
 router.post('/purchaseData', convertCallableToExpress(purchaseData));
 router.post('/purchaseElectricity', convertCallableToExpress(purchaseElectricity));
+router.post('/payElectricity', convertCallableToExpress(purchaseElectricity)); // Alias
 router.post('/purchaseCableTV', convertCallableToExpress(purchaseCableTV));
+router.post('/payCableTv', convertCallableToExpress(purchaseCableTV)); // Alias
 router.post('/fundBettingWallet', convertCallableToExpress(fundBettingWallet));
 router.post('/validateBillCustomer', convertCallableToExpress(validateBillCustomer));
 router.post('/printRechargePins', convertCallableToExpress(printRechargePins));
