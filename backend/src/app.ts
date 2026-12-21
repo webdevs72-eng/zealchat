@@ -65,6 +65,9 @@ import { errorHandler } from './middleware/errorHandler';
 // Create Express app
 const app = express();
 
+// Trust Railway proxy (required for rate limiting and IP detection)
+app.set('trust proxy', true);
+
 // Security middleware
 app.use(helmet());
 app.use(cors({
