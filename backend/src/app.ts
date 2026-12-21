@@ -12,6 +12,11 @@ import * as admin from 'firebase-admin';
 // Initialize Firebase Admin first
 if (!admin.apps.length) {
   // Check if running with Application Default Credentials or environment variables
+  console.log('🔍 Checking Firebase environment variables...');
+  console.log(`   FIREBASE_PROJECT_ID: ${process.env.FIREBASE_PROJECT_ID ? '✅ Set' : '❌ Missing'}`);
+  console.log(`   FIREBASE_CLIENT_EMAIL: ${process.env.FIREBASE_CLIENT_EMAIL ? '✅ Set' : '❌ Missing'}`);
+  console.log(`   FIREBASE_PRIVATE_KEY: ${process.env.FIREBASE_PRIVATE_KEY ? '✅ Set (length: ' + process.env.FIREBASE_PRIVATE_KEY.length + ')' : '❌ Missing'}`);
+  
   if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL) {
     const privateKey = process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
     admin.initializeApp({
@@ -20,9 +25,14 @@ if (!admin.apps.length) {
         privateKey: privateKey,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
       }),
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      databaseURL: process.env.FIREBASE_DATABASE_URL || `https://${process.env.FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com`,
     });
     console.log('✅ Firebase initialized with environment credentials');
   } else {
+    console.error('❌ Firebase environment variables missing! Cannot initialize.');
+    console.error('   Required: FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY');
+    console.error('   Attempting default initialization (will likely fail on Railway)...');
     admin.initializeApp();
     console.log('✅ Firebase initialized with default credentials');
   }

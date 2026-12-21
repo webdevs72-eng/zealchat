@@ -11,7 +11,7 @@ class ApiConfig {
   static const String baseUrl = 'https://zealchat-production.up.railway.app';
   
   /// API version prefix
-  static const String apiPrefix = '/api';
+  static const String apiPrefix = '/api/v1';
   
   /// Full API base URL
   static String get apiBaseUrl => '$baseUrl$apiPrefix';
