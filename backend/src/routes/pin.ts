@@ -45,4 +45,10 @@ router.post('/reset', convertCallableToExpress(resetPIN));
  */
 router.get('/status', convertCallableToExpress(checkPINStatus));
 
+/**
+ * POST /api/v1/pin/checkStatus
+ * Check PIN status (Flutter legacy route - Firebase callable name)
+ */
+router.post('/checkStatus', convertCallableToExpress(checkPINStatus));
+
 export default router;
