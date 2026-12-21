@@ -65,8 +65,10 @@ import { errorHandler } from './middleware/errorHandler';
 // Create Express app
 const app = express();
 
-// Trust Railway proxy (required for rate limiting and IP detection)
-app.set('trust proxy', true);
+// Trust Railway proxy (exactly 1 hop - production-ready security)
+// Railway's proxy passes the real client IP via X-Forwarded-For
+// Trusting only 1 hop prevents IP spoofing from malicious clients
+app.set('trust proxy', 1);
 
 // Security middleware
 app.use(helmet());
