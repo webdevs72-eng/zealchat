@@ -34,8 +34,9 @@ export function convertCallableToExpress<TRequest = any, TResponse = any>(
       // Call original handler with converted context
       const result = await handler(req.body, context);
 
-      // Return result
-      res.json(result);
+      // Wrap result in 'data' field for Firebase callable compatibility
+      // Flutter expects: { data: {...} }
+      res.json({ data: result });
     } catch (error: any) {
       console.error('Callable function error:', error);
 
