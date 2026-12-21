@@ -38,10 +38,10 @@ router.post('/transactions/approve', convertCallableToExpress(approveTransaction
 router.post('/transactions/reject', convertCallableToExpress(rejectTransaction));
 
 /**
- * GET /api/v1/admin/dashboard/stats
+ * POST /api/v1/admin/dashboard/stats
  * Get admin dashboard statistics
  */
-router.get('/dashboard/stats', convertCallableToExpress(getDashboardStats));
+router.post('/dashboard/stats', convertCallableToExpress(getDashboardStats));
 
 /**
  * POST /api/v1/admin/getDashboardStats
@@ -92,16 +92,16 @@ router.post('/config/strowallet', convertCallableToExpress(updateStroWalletConfi
 router.post('/updateStroWalletConfig', convertCallableToExpress(updateStroWalletConfig));
 
 /**
- * GET /api/v1/admin/logs/api
+ * POST /api/v1/admin/logs/api
  * Get API logs
  */
-router.get('/logs/api', convertCallableToExpress(getAPILogs));
+router.post('/logs/api', convertCallableToExpress(getAPILogs));
 
 /**
- * GET /api/v1/admin/errors/temp
+ * POST /api/v1/admin/errors/temp
  * Get temporary errors for review
  */
-router.get('/errors/temp', convertCallableToExpress(getTempErrors));
+router.post('/errors/temp', convertCallableToExpress(getTempErrors));
 
 /**
  * POST /api/v1/admin/balance/strowallet
@@ -140,10 +140,10 @@ router.post('/backfill/deposit-fees', convertCallableToExpress(backfillDepositFe
 router.post('/backfillDepositFees', convertCallableToExpress(backfillDepositFees));
 
 /**
- * GET /api/v1/admin/system/ip
+ * POST /api/v1/admin/system/ip
  * Get Cloud Function IP address
  */
-router.get('/system/ip', convertCallableToExpress(getCloudFunctionIP));
+router.post('/system/ip', convertCallableToExpress(getCloudFunctionIP));
 
 /**
  * POST /api/v1/admin/sendAnnouncement

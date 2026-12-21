@@ -14,10 +14,10 @@ import { listBanks } from '../transfer/listBanks';
 const router = Router();
 
 /**
- * GET /api/v1/transfers/listBanks (matches Flutter call exactly)
+ * POST /api/v1/transfers/listBanks (matches Flutter call exactly)
  * Get list of supported banks
  */
-router.get('/listBanks', convertCallableToExpress(listBanks));
+router.post('/listBanks', convertCallableToExpress(listBanks));
 
 /**
  * POST /api/v1/transfers/resolveAccount (matches Flutter call exactly)

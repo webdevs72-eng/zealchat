@@ -40,10 +40,10 @@ router.post('/change', convertCallableToExpress(changePIN));
 router.post('/reset', convertCallableToExpress(resetPIN));
 
 /**
- * GET /api/v1/pin/status
+ * POST /api/v1/pin/status
  * Check if user has PIN set and lock status
  */
-router.get('/status', convertCallableToExpress(checkPINStatus));
+router.post('/status', convertCallableToExpress(checkPINStatus));
 
 /**
  * POST /api/v1/pin/checkStatus
