@@ -67,12 +67,28 @@ class RailwayApiService {
 
       // Handle errors
       if (response.statusCode != 200) {
-        final errorMessage = responseData['error'] as String? ??
-            responseData['message'] as String? ??
-            'Unknown error';
+        // Error can be a string or an object { code, message }
+        String errorMessage;
+        String errorCode;
+        
+        final error = responseData['error'];
+        if (error is Map<String, dynamic>) {
+          // Error is an object: { error: { code: "...", message: "..." } }
+          errorMessage = error['message'] as String? ?? 'Unknown error';
+          errorCode = error['code'] as String? ?? 'unknown';
+        } else if (error is String) {
+          // Error is a string: { error: "..." }
+          errorMessage = error;
+          errorCode = responseData['code'] as String? ?? 'unknown';
+        } else {
+          // Fallback
+          errorMessage = responseData['message'] as String? ?? 'Unknown error';
+          errorCode = responseData['code'] as String? ?? 'unknown';
+        }
+        
         throw RailwayApiException(
           message: errorMessage,
-          code: responseData['code'] as String? ?? 'unknown',
+          code: errorCode,
           details: responseData['details'],
           statusCode: response.statusCode,
         );
@@ -127,12 +143,28 @@ class RailwayApiService {
       final responseData = jsonDecode(response.body) as Map<String, dynamic>;
 
       if (response.statusCode != 200) {
-        final errorMessage = responseData['error'] as String? ??
-            responseData['message'] as String? ??
-            'Unknown error';
+        // Error can be a string or an object { code, message }
+        String errorMessage;
+        String errorCode;
+        
+        final error = responseData['error'];
+        if (error is Map<String, dynamic>) {
+          // Error is an object: { error: { code: "...", message: "..." } }
+          errorMessage = error['message'] as String? ?? 'Unknown error';
+          errorCode = error['code'] as String? ?? 'unknown';
+        } else if (error is String) {
+          // Error is a string: { error: "..." }
+          errorMessage = error;
+          errorCode = responseData['code'] as String? ?? 'unknown';
+        } else {
+          // Fallback
+          errorMessage = responseData['message'] as String? ?? 'Unknown error';
+          errorCode = responseData['code'] as String? ?? 'unknown';
+        }
+        
         throw RailwayApiException(
           message: errorMessage,
-          code: responseData['code'] as String? ?? 'unknown',
+          code: errorCode,
           details: responseData['details'],
           statusCode: response.statusCode,
         );
