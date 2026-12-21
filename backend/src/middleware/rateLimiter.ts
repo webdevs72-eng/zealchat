@@ -26,6 +26,8 @@ export const billPaymentLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  // Skip validation warnings for Railway deployment
+  validate: { trustProxy: false, xForwardedForHeader: false },
 });
 
 /**
@@ -44,6 +46,7 @@ export const transferLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false, xForwardedForHeader: false },
 });
 
 /**
@@ -62,6 +65,7 @@ export const adminLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false, xForwardedForHeader: false },
 });
 
 /**
@@ -80,6 +84,7 @@ export const generalLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false, xForwardedForHeader: false },
 });
 
 /**
@@ -98,5 +103,6 @@ export const webhookLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false, xForwardedForHeader: false },
 });
 
