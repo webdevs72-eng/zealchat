@@ -43,6 +43,9 @@ class RailwayApiService {
         print('📤 [Railway API] Payload: $data');
       }
 
+      // Generate idempotency key for transaction safety
+      final idempotencyKey = '${user.uid}_${DateTime.now().millisecondsSinceEpoch}_${functionName.hashCode}';
+
       // Make POST request
       final response = await http
           .post(
@@ -50,6 +53,7 @@ class RailwayApiService {
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',
+              'Idempotency-Key': idempotencyKey,
             },
             body: data != null ? jsonEncode(data) : null,
           )
