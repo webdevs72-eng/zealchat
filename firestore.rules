@@ -368,6 +368,40 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
+    // ========== BILL PAYMENT CONFIG (Provider Settings) ==========
+    match /billPaymentConfig/{document=**} {
+      // All authenticated users can read (backend needs this to process payments)
+      allow read: if isAuthenticated();
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ========== PROVIDER CONFIGS (New Bill Payment System) ==========
+    match /providerConfigs/{providerId} {
+      // All authenticated users can read (backend needs this to process payments)
+      allow read: if isAuthenticated();
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ========== BILL ROUTING RULES (New Bill Payment System) ==========
+    match /billRoutingRules/{billType} {
+      // All authenticated users can read (backend needs this to process payments)
+      allow read: if isAuthenticated();
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ========== BILL TRANSACTIONS (New Bill Payment System) ==========
+    match /billTransactions/{transactionId} {
+      // User can read their own transactions
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      // Admin can read all
+      allow read: if isAdmin();
+      // Only backend can write
+      allow write: if false;
+    }
+    
     // ========== CALL LOGS ==========
     match /call_logs/{logId} {
       allow read: if isAdmin();

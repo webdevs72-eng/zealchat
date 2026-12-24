@@ -5,31 +5,17 @@
  * Features:
  * - Rate limiting (10 requests/min per user)
  * - Idempotency (prevents duplicate transactions)
- * - Full business logic from Cloud Functions
+ * - Dynamic provider selection (Payscribe/VTU.ng)
+ * - Full business logic via Transaction Orchestrator
  * - Automatic error mapping
  */
 
-import { Router } from 'express';
-import { convertCallableToExpress } from '../utils/convertCallable';
+import { Router, Response } from 'express';
+import { AuthRequest } from '../middleware/auth';
 import { billPaymentLimiter } from '../middleware/rateLimiter';
 import { idempotencyMiddleware } from '../middleware/idempotency';
-
-// Import bill payment callable functions
-import { purchaseAirtime } from '../billPayment/purchaseAirtime';
-import { purchaseData } from '../billPayment/purchaseData';
-import { purchaseCableTV } from '../billPayment/purchaseCableTV';
-import { purchaseElectricity } from '../billPayment/purchaseElectricity';
-import { convertAirtimeToCash } from '../billPayment/convertAirtimeToCash';
-import { fundBettingWallet } from '../billPayment/fundBettingWallet';
-import { printRechargePins } from '../billPayment/printRechargePins';
-import { validateBillCustomer } from '../billPayment/validateBillCustomer';
-import { validateCableSmartcard } from '../billPayment/validateCableSmartcard';
-import { validateElectricityMeter } from '../billPayment/validateElectricityMeter';
-import { fetchDataPlans } from '../billPayment/fetchDataPlans';
-import { fetchCableTVPlans } from '../billPayment/fetchCableTVPlans';
-import { getBillProducts } from '../billPayment/getBillProducts';
-import { getWalletBalance } from '../billPayment/getWalletBalance';
-import { createVirtualAccount } from '../billPayment/createVirtualAccount';
+import { processBillPayment } from '../orchestrator/transactionOrchestrator';
+import { BillType } from '../constants/billTypes';
 
 const router = Router();
 
@@ -38,27 +24,251 @@ router.use(billPaymentLimiter); // Rate limit: 10 requests/min per user
 router.use(idempotencyMiddleware); // Prevent duplicate transactions
 
 // ============================================================================
-// MATCH FLUTTER APP PATHS EXACTLY - NO CHANGES NEEDED IN FLUTTER
-// Flutter calls: 'bills/purchaseAirtime' → /api/v1/bills/purchaseAirtime
+// PURCHASE ENDPOINTS - USING NEW ORCHESTRATOR WITH DYNAMIC PROVIDER SELECTION
 // ============================================================================
 
-router.post('/purchaseAirtime', convertCallableToExpress(purchaseAirtime));
-router.post('/purchaseData', convertCallableToExpress(purchaseData));
-router.post('/purchaseElectricity', convertCallableToExpress(purchaseElectricity));
-router.post('/payElectricity', convertCallableToExpress(purchaseElectricity)); // Alias
-router.post('/purchaseCableTV', convertCallableToExpress(purchaseCableTV));
-router.post('/payCableTv', convertCallableToExpress(purchaseCableTV)); // Alias
-router.post('/fundBettingWallet', convertCallableToExpress(fundBettingWallet));
-router.post('/validateBillCustomer', convertCallableToExpress(validateBillCustomer));
-router.post('/printRechargePins', convertCallableToExpress(printRechargePins));
-router.post('/validateElectricityMeter', convertCallableToExpress(validateElectricityMeter));
-router.post('/validateCableSmartcard', convertCallableToExpress(validateCableSmartcard));
-router.post('/fetchDataPlans', convertCallableToExpress(fetchDataPlans));
-router.post('/fetchCableTVPlans', convertCallableToExpress(fetchCableTVPlans));
-router.post('/getBillCategories', convertCallableToExpress(getBillProducts));
-router.post('/getBillProducts', convertCallableToExpress(getBillProducts));
-router.post('/getWalletBalance', convertCallableToExpress(getWalletBalance));
-router.post('/createVirtualAccount', convertCallableToExpress(createVirtualAccount));
+/**
+ * Purchase Airtime
+ * POST /api/v1/bills/purchaseAirtime
+ */
+router.post('/purchaseAirtime', async (req: AuthRequest, res: Response) => {
+  try {
+    const { phone, amount, network, pin, zealPointsToUse } = req.body;
+    
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+
+    const request = {
+      userId: req.user.uid,
+      billType: BillType.AIRTIME,
+      recipient: phone,
+      amount: parseFloat(amount),
+      pin,
+      pointsToRedeem: zealPointsToUse || 0,
+      idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+      metadata: {
+        phone,
+        network,
+      },
+    };
+
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Purchase airtime error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
+});
+
+/**
+ * Purchase Data
+ * POST /api/v1/bills/purchaseData
+ */
+router.post('/purchaseData', async (req: AuthRequest, res: Response) => {
+  try {
+    const { phone, planId, network, amount, pin, zealPointsToUse } = req.body;
+    
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+
+    const request = {
+      userId: req.user.uid,
+      billType: BillType.DATA,
+      recipient: phone,
+      amount: parseFloat(amount),
+      pin,
+      pointsToRedeem: zealPointsToUse || 0,
+      idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+      metadata: {
+        phone,
+        network,
+        planId,
+      },
+    };
+
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Purchase data error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
+});
+
+/**
+ * Purchase Cable TV
+ * POST /api/v1/bills/purchaseCableTV
+ */
+router.post('/purchaseCableTV', async (req: AuthRequest, res: Response) => {
+  try {
+    const { smartcard, provider, packageId, amount, pin, zealPointsToUse } = req.body;
+    
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+
+    const request = {
+      userId: req.user.uid,
+      billType: BillType.CABLE,
+      recipient: smartcard,
+      amount: parseFloat(amount),
+      pin,
+      pointsToRedeem: zealPointsToUse || 0,
+      idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+      metadata: {
+        smartcard,
+        provider,
+        packageId,
+      },
+    };
+
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Purchase cable error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
+});
+
+router.post('/payCableTv', async (req: AuthRequest, res: Response) => {
+  // Alias for purchaseCableTV
+  return router.handle(req, res);
+});
+
+/**
+ * Purchase Electricity
+ * POST /api/v1/bills/purchaseElectricity
+ */
+router.post('/purchaseElectricity', async (req: AuthRequest, res: Response) => {
+  try {
+    const { meterNumber, disco, meterType, amount, pin, zealPointsToUse } = req.body;
+    
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+
+    const request = {
+      userId: req.user.uid,
+      billType: BillType.ELECTRICITY,
+      recipient: meterNumber,
+      amount: parseFloat(amount),
+      pin,
+      pointsToRedeem: zealPointsToUse || 0,
+      idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+      metadata: {
+        meterNumber,
+        disco,
+        meterType,
+      },
+    };
+
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Purchase electricity error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
+});
+
+router.post('/payElectricity', async (req: AuthRequest, res: Response) => {
+  // Alias for purchaseElectricity
+  return router.handle(req, res);
+});
+
+/**
+ * Fund Betting Wallet
+ * POST /api/v1/bills/fundBettingWallet
+ */
+router.post('/fundBettingWallet', async (req: AuthRequest, res: Response) => {
+  try {
+    const { customerId, provider, amount, pin, zealPointsToUse } = req.body;
+    
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+
+    const request = {
+      userId: req.user.uid,
+      billType: BillType.BETTING,
+      recipient: customerId,
+      amount: parseFloat(amount),
+      pin,
+      pointsToRedeem: zealPointsToUse || 0,
+      idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+      metadata: {
+        customerId,
+        provider,
+      },
+    };
+
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Fund betting wallet error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
+});
+
+// ============================================================================
+// VALIDATION & QUERY ENDPOINTS - TEMPORARILY DISABLED
+// TODO: Re-implement these endpoints with new provider system
+// ============================================================================
+
+// router.post('/validateBillCustomer', convertCallableToExpress(validateBillCustomer));
+// router.post('/validateElectricityMeter', convertCallableToExpress(validateElectricityMeter));
+// router.post('/validateCableSmartcard', convertCallableToExpress(validateCableSmartcard));
+// router.post('/fetchDataPlans', convertCallableToExpress(fetchDataPlans));
+// router.post('/fetchCableTVPlans', convertCallableToExpress(fetchCableTVPlans));
+// router.post('/getBillCategories', convertCallableToExpress(getBillProducts));
+// router.post('/getBillProducts', convertCallableToExpress(getBillProducts));
+// router.post('/getWalletBalance', convertCallableToExpress(getWalletBalance));
+// router.post('/createVirtualAccount', convertCallableToExpress(createVirtualAccount));
 
 export default router;
 
