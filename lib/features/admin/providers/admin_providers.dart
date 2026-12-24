@@ -150,22 +150,13 @@ final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
   return repository.getDashboardStats();
 });
 
-/// Auto-refresh dashboard stats every 30 seconds
-final dashboardStatsAutoRefreshProvider = StreamProvider<DashboardStats>((
+/// Auto-refresh dashboard stats - DISABLED TO CONSERVE FIRESTORE QUOTA
+/// Use manual refresh button or dashboardStatsProvider instead
+final dashboardStatsAutoRefreshProvider = FutureProvider<DashboardStats>((
   ref,
-) async* {
+) async {
   final repository = ref.watch(adminRepositoryProvider);
-
-  while (true) {
-    try {
-      final stats = await repository.getDashboardStats();
-      yield stats;
-      await Future.delayed(const Duration(seconds: 30));
-    } catch (e) {
-      // Continue despite errors
-      await Future.delayed(const Duration(seconds: 30));
-    }
-  }
+  return repository.getDashboardStats();
 });
 
 // ============================================================================
