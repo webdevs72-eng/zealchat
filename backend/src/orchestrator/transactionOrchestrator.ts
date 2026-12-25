@@ -72,9 +72,14 @@ export async function processBillPayment(
     // PHASE 1: SECURITY CHECKS
     // ========================================================================
     
+    console.log('🔒 PHASE 1: Security checks starting...');
+    
     // 1.1 Verify authentication
+    console.log('   1.1 Verifying authentication token...');
     const authCheck = await validateUserAccess(authToken);
+    console.log('   1.1 Auth check result:', { success: authCheck.success, userId: authCheck.userId?.substring(0, 10) + '...' });
     if (!authCheck.success || !authCheck.userId) {
+      console.log('   ❌ Authentication failed:', authCheck.error);
       return {
         success: false,
         transactionId: '',
@@ -85,7 +90,9 @@ export async function processBillPayment(
     }
     
     // 1.2 Verify user ID matches token
+    console.log('   1.2 Verifying user ID match...');
     if (authCheck.userId !== request.userId) {
+      console.log('   ❌ User ID mismatch:', { tokenUserId: authCheck.userId, requestUserId: request.userId });
       return {
         success: false,
         transactionId: '',
@@ -94,10 +101,14 @@ export async function processBillPayment(
         error: 'Unauthorized',
       };
     }
+    console.log('   ✅ User ID matched');
     
     // 1.3 Verify PIN
+    console.log('   1.3 Verifying transaction PIN...');
     const pinCheck = await verifyPin(request.userId, request.pin);
+    console.log('   1.3 PIN check result:', { valid: pinCheck.valid, error: pinCheck.error || 'none' });
     if (!pinCheck.valid) {
+      console.log('   ❌ PIN verification failed');
       return {
         success: false,
         transactionId: '',
@@ -106,10 +117,14 @@ export async function processBillPayment(
         error: pinCheck.error || undefined,
       };
     }
+    console.log('   ✅ PIN verified');
     
     // 1.4 Check wallet freeze
+    console.log('   1.4 Checking wallet freeze status...');
     const freezeCheck = await checkWalletFreeze(request.userId);
+    console.log('   1.4 Freeze check result:', { frozen: freezeCheck.frozen, reason: freezeCheck.reason || 'none' });
     if (freezeCheck.frozen) {
+      console.log('   ❌ Wallet is frozen');
       return {
         success: false,
         transactionId: '',
@@ -118,13 +133,17 @@ export async function processBillPayment(
         error: freezeCheck.reason || undefined,
       };
     }
+    console.log('   ✅ Wallet not frozen');
     
     // 1.5 Check idempotency
+    console.log('   1.5 Checking idempotency...');
     const idemCheck = await validateAndCheckIdempotency(
       request.userId,
       request.idempotencyKey
     );
+    console.log('   1.5 Idempotency result:', { isDuplicate: idemCheck.isDuplicate, existingTxn: idemCheck.existingTransactionId || 'none' });
     if (idemCheck.isDuplicate && idemCheck.existingTransactionId) {
+      console.log('   ❌ Duplicate request detected');
       return {
         success: false,
         transactionId: idemCheck.existingTransactionId,
@@ -134,28 +153,35 @@ export async function processBillPayment(
       };
     }
     
-    console.log('✅ Security checks passed');
+    console.log('✅ PHASE 1 COMPLETE: All security checks passed');
     
     // ========================================================================
     // PHASE 2: AMOUNT CALCULATIONS
     // ========================================================================
     
+    console.log('💰 PHASE 2: Amount calculations starting...');
     const amount = request.amount;
     const pointsToRedeem = request.pointsToRedeem || 0;
+    console.log('   Base amount:', amount, '| Points to redeem:', pointsToRedeem);
     
     // 2.1 Calculate profit
+    console.log('   2.1 Calculating profit...');
     const profitAmount = await calculateProfit(request.billType, amount);
+    console.log('   2.1 Profit amount:', profitAmount);
     
     // 2.2 Calculate discount from points
     let discountAmount = 0;
     if (pointsToRedeem > 0) {
+      console.log('   2.2 Validating points redemption...');
       const redemptionValidation = await validateRedemption(
         request.userId,
         pointsToRedeem,
         amount
       );
+      console.log('   2.2 Redemption validation:', { valid: redemptionValidation.valid, error: redemptionValidation.error || 'none' });
       
       if (!redemptionValidation.valid) {
+        console.log('   ❌ Points redemption invalid');
         return {
           success: false,
           transactionId: '',
@@ -166,23 +192,37 @@ export async function processBillPayment(
       }
       
       discountAmount = await calculateDiscountFromPoints(pointsToRedeem);
+      console.log('   2.2 Discount from points:', discountAmount);
     }
     
     // 2.3 Calculate final amounts
     const payableAmount = amount - discountAmount;
     const totalCharged = payableAmount + profitAmount;
     
-    console.log('💰 Amounts calculated', {
-      amount,
-      discountAmount,
-      payableAmount,
-      profitAmount,
-      totalCharged,
+    console.log('   2.3 Final calculations:', {
+      originalAmount: amount,
+      discount: discountAmount,
+      payable: payableAmount,
+      profit: profitAmount,
+      totalCharged: totalCharged,
     });
     
     // 2.4 Check sufficient balance
+    console.log('   2.4 Checking wallet balance...');
     const hasBalance = await hasSufficientBalance(request.userId, totalCharged);
+    console.log('   2.4 Balance check result:', hasBalance ? 'SUFFICIENT' : 'INSUFFICIENT');
     if (!hasBalance) {
+      console.log('   ❌ Insufficient wallet balance');
+      return {
+        success: false,
+        transactionId: '',
+        status: TransactionStatus.FAILED,
+        message: 'Insufficient wallet balance',
+        error: 'INSUFFICIENT_BALANCE',
+      };
+    }
+    
+    console.log('✅ PHASE 2 COMPLETE: Amount calculations done');
       return {
         success: false,
         transactionId: '',
@@ -477,21 +517,25 @@ export async function processBillPayment(
  */
 async function getProviderForBillType(billType: BillType): Promise<ProviderId> {
   try {
+    console.log(`   🔍 Looking up provider for bill type: ${billType}`);
     const ruleDoc = await admin
       .firestore()
       .collection(COLLECTIONS.BILL_ROUTING_RULES)
       .doc(billType)
       .get();
     
+    console.log(`   📋 Routing rule exists: ${ruleDoc.exists}`);
     if (ruleDoc.exists) {
       const rule = ruleDoc.data()!;
+      console.log(`   ✅ Found routing rule:`, rule);
       return rule.primaryProviderId as ProviderId;
     }
     
+    console.log(`   ⚠️  No routing rule found, defaulting to VTUNG`);
     // Default to VTU.ng
     return ProviderId.VTUNG;
   } catch (error) {
-    console.error('Get provider error:', error);
+    console.error('   ❌ Get provider error:', error);
     return ProviderId.VTUNG;
   }
 }
@@ -501,21 +545,29 @@ async function getProviderForBillType(billType: BillType): Promise<ProviderId> {
  */
 async function getProviderEnvironment(providerId: ProviderId): Promise<Environment> {
   try {
+    console.log(`   🔍 Getting environment for provider: ${providerId}`);
     const configDoc = await admin
       .firestore()
       .collection(COLLECTIONS.PROVIDER_CONFIGS)
       .doc(providerId)
       .get();
     
+    console.log(`   📋 Provider config exists: ${configDoc.exists}`);
     if (configDoc.exists) {
       const config = configDoc.data()!;
+      console.log(`   ✅ Provider config:`, { 
+        activeEnvironment: config.activeEnvironment,
+        isEnabled: config.isEnabled,
+        isActive: config.isActive 
+      });
       return config.activeEnvironment as Environment;
     }
     
+    console.log(`   ⚠️  No provider config found, defaulting to SANDBOX`);
     // Default to sandbox
     return Environment.SANDBOX;
   } catch (error) {
-    console.error('Get environment error:', error);
+    console.error('   ❌ Get environment error:', error);
     return Environment.SANDBOX;
   }
 }
@@ -531,11 +583,25 @@ async function callProviderFunction(
   const { routeToProvider } = await import('../providers/providerRouter');
   
   try {
-    console.log(`Calling provider: ${providerId}`);
+    console.log(`   📡 Calling provider: ${providerId}`);
+    console.log(`   📦 Request details:`, { 
+      transactionId: request.transactionId, 
+      billType: request.billType,
+      amount: request.amount 
+    });
     
     // Route to appropriate provider
-    return await routeToProvider(providerId, request);
+    const response = await routeToProvider(providerId, request);
+    console.log(`   📬 Provider response:`, { 
+      success: response.success, 
+      status: response.status,
+      message: response.message 
+    });
+    return response;
   } catch (error: any) {
+    console.error(`   ❌ Provider call failed:`, error.message);
+    throw error;
+  }
     console.error('Call provider function error:', error);
     return {
       success: false,
