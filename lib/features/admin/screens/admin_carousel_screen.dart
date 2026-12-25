@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/utils/navigation_helper.dart';
-import '../../bill_payments/models/carousel_ad.dart';
-import '../../bill_payments/providers/carousel_provider.dart';
+import '../models/carousel_ad.dart';
+import '../providers/carousel_provider.dart';
 
 class AdminCarouselScreen extends ConsumerWidget {
   const AdminCarouselScreen({super.key});
@@ -78,7 +78,7 @@ class AdminCarouselScreen extends ConsumerWidget {
                 isDark: isDark,
                 onEdit: () => _showEditAdDialog(context, ref, ad, isDark),
                 onDelete: () => _confirmDelete(context, ref, ad),
-                onToggle: () => ref.read(carouselAdsNotifierProvider.notifier).toggleAdStatus(ad.id),
+                onToggle: () => ref.read(carouselAdsNotifierProvider.notifier).toggleAdStatus(ad.id, !ad.isActive),
               );
             },
           );
@@ -340,11 +340,14 @@ class _AddAdDialogState extends ConsumerState<_AddAdDialog> {
               ? null
               : () async {
                   await ref.read(carouselAdsNotifierProvider.notifier).createAd(
-                        title: _titleCtrl.text,
-                        imageUrl: _imageUrl,
-                        promoText: _promoCtrl.text.isEmpty ? null : _promoCtrl.text,
-                        displayOrder: _displayOrder,
-                      );
+                    CarouselAd(
+                      id: '', // Will be set by Firestore
+                      title: _titleCtrl.text,
+                      imageUrl: _imageUrl,
+                      promoText: _promoCtrl.text.isEmpty ? null : _promoCtrl.text,
+                      displayOrder: _displayOrder,
+                    ),
+                  );
                   if (mounted) {
                     Navigator.pop(context);
                   }
@@ -450,12 +453,13 @@ class _EditAdDialogState extends ConsumerState<_EditAdDialog> {
         ElevatedButton(
           onPressed: () async {
             await ref.read(carouselAdsNotifierProvider.notifier).updateAd(
-                  widget.ad.id,
-                  title: _titleCtrl.text,
-                  imageUrl: _urlCtrl.text,
-                  promoText: _promoCtrl.text.isEmpty ? null : _promoCtrl.text,
-                  displayOrder: _displayOrder,
-                );
+              widget.ad.copyWith(
+                title: _titleCtrl.text,
+                imageUrl: _urlCtrl.text,
+                promoText: _promoCtrl.text.isEmpty ? null : _promoCtrl.text,
+                displayOrder: _displayOrder,
+              ),
+            );
             if (mounted) {
               Navigator.pop(context);
             }

@@ -1,112 +1,78 @@
+/**
+ * Transaction Status Constants
+ * 
+ * Status codes and display helpers for transactions
+ */
+
 import 'package:flutter/material.dart';
 
-/// Canonical Transaction Status (matches backend exactly)
-enum TransactionStatus {
-  initiated,
+/// Transaction Status
+enum BillTransactionStatus {
   pending,
-  success,
-  failed,
-}
+  processing,
+  completed,
+  failed;
 
-extension TransactionStatusExtension on TransactionStatus {
-  /// Backend API value
-  String get value {
-    switch (this) {
-      case TransactionStatus.initiated:
-        return 'initiated';
-      case TransactionStatus.pending:
-        return 'pending';
-      case TransactionStatus.success:
-        return 'success';
-      case TransactionStatus.failed:
-        return 'failed';
-    }
-  }
-  
-  /// User-facing display name
   String get displayName {
     switch (this) {
-      case TransactionStatus.initiated:
-        return 'Initiating...';
-      case TransactionStatus.pending:
-        return 'Pending Confirmation';
-      case TransactionStatus.success:
-        return 'Successful';
-      case TransactionStatus.failed:
+      case BillTransactionStatus.pending:
+        return 'Pending';
+      case BillTransactionStatus.processing:
+        return 'Processing';
+      case BillTransactionStatus.completed:
+        return 'Completed';
+      case BillTransactionStatus.failed:
         return 'Failed';
     }
   }
-  
-  /// Status color for UI
+
   Color get color {
     switch (this) {
-      case TransactionStatus.initiated:
-        return Colors.blue;
-      case TransactionStatus.pending:
+      case BillTransactionStatus.pending:
         return Colors.orange;
-      case TransactionStatus.success:
+      case BillTransactionStatus.processing:
+        return Colors.blue;
+      case BillTransactionStatus.completed:
         return Colors.green;
-      case TransactionStatus.failed:
+      case BillTransactionStatus.failed:
         return Colors.red;
     }
   }
-  
-  /// Status icon for UI
+
   IconData get icon {
     switch (this) {
-      case TransactionStatus.initiated:
-        return Icons.hourglass_empty;
-      case TransactionStatus.pending:
-        return Icons.pending;
-      case TransactionStatus.success:
+      case BillTransactionStatus.pending:
+        return Icons.schedule;
+      case BillTransactionStatus.processing:
+        return Icons.sync;
+      case BillTransactionStatus.completed:
         return Icons.check_circle;
-      case TransactionStatus.failed:
+      case BillTransactionStatus.failed:
         return Icons.error;
     }
   }
-  
-  /// Parse from backend string value
-  static TransactionStatus? fromString(String value) {
-    switch (value) {
-      case 'initiated':
-        return TransactionStatus.initiated;
+
+  bool get isSuccessful => this == BillTransactionStatus.completed;
+  bool get isFailed => this == BillTransactionStatus.failed;
+  bool get isPending =>
+      this == BillTransactionStatus.pending ||
+      this == BillTransactionStatus.processing;
+
+  static BillTransactionStatus fromString(String status) {
+    switch (status.toLowerCase()) {
       case 'pending':
-        return TransactionStatus.pending;
-      case 'success':
-        return TransactionStatus.success;
-      case 'failed':
-        return TransactionStatus.failed;
-      default:
-        return null;
-    }
-  }
-  
-  /// Migrate from legacy status
-  static TransactionStatus? fromLegacy(String legacy) {
-    switch (legacy.toLowerCase()) {
-      case 'initiated':
-        return TransactionStatus.initiated;
+        return BillTransactionStatus.pending;
       case 'processing':
-      case 'pending':
-        return TransactionStatus.pending;
+        return BillTransactionStatus.processing;
       case 'completed':
-      case 'successful':
       case 'success':
-        return TransactionStatus.success;
+      case 'successful':
+        return BillTransactionStatus.completed;
       case 'failed':
-        return TransactionStatus.failed;
+      case 'error':
+        return BillTransactionStatus.failed;
       default:
-        return null;
+        return BillTransactionStatus.pending;
     }
-  }
-  
-  /// Check if status is final (no more updates expected)
-  bool get isFinal {
-    return this == TransactionStatus.success || this == TransactionStatus.failed;
-  }
-  
-  /// Check if status is processing
-  bool get isProcessing {
-    return this == TransactionStatus.initiated || this == TransactionStatus.pending;
   }
 }

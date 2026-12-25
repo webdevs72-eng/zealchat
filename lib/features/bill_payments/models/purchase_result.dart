@@ -1,88 +1,65 @@
-/// Purchase Result Model
-/// Response from bill payment purchase operations
+/**
+ * Purchase Result Model
+ * 
+ * Standardized result format for all bill payment purchases
+ */
 
-class PurchaseResult {
-  final bool success;
-  final String? transactionId;
-  final String? message;
-  final String? error;
-  final double? amount;
-  final double? newBalance;
-  final double? zealPointsUsed;
-  final double? zealPointDiscount;
-  final double? zealPointsEarned;
-  final Map<String, dynamic>? metadata;
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  PurchaseResult({
-    required this.success,
-    this.transactionId,
-    this.message,
-    this.error,
-    this.amount,
-    this.newBalance,
-    this.zealPointsUsed,
-    this.zealPointDiscount,
-    this.zealPointsEarned,
-    this.metadata,
-  });
+part 'purchase_result.freezed.dart';
+part 'purchase_result.g.dart';
 
-  factory PurchaseResult.fromMap(Map<String, dynamic> map) {
-    return PurchaseResult(
-      success: map['success'] as bool? ?? false,
-      transactionId: map['transaction_id'] as String?,
-      message: map['message'] as String?,
-      error: map['error'] as String?,
-      amount: (map['amount'] as num?)?.toDouble(),
-      newBalance: (map['new_balance'] as num?)?.toDouble(),
-      zealPointsUsed: (map['zealpoints_used'] as num?)?.toDouble(),
-      zealPointDiscount: (map['zealpoint_discount'] as num?)?.toDouble(),
-      zealPointsEarned: (map['zealpoints_earned'] as num?)?.toDouble(),
-      metadata: map['metadata'] as Map<String, dynamic>?,
+@freezed
+class BillPaymentResult with _$BillPaymentResult {
+  const factory BillPaymentResult.success({
+    required String transactionId,
+    required String message,
+    String? transactionRef,
+    String? providerRef,
+    String? token,
+    String? units,
+    int? pointsEarned,
+    Map<String, dynamic>? metadata,
+  }) = BillPaymentSuccess;
+
+  const factory BillPaymentResult.pending({
+    required String transactionId,
+    required String message,
+    String? transactionRef,
+    String? providerRef,
+  }) = BillPaymentPending;
+
+  const factory BillPaymentResult.failed({
+    required String message,
+    String? transactionId,
+    String? errorCode,
+    Map<String, dynamic>? metadata,
+  }) = BillPaymentFailed;
+
+  factory BillPaymentResult.fromJson(Map<String, dynamic> json) =>
+      _$BillPaymentResultFromJson(json);
+}
+
+/// Extension methods for easy checks
+extension BillPaymentResultX on BillPaymentResult {
+  bool get isSuccess => this is BillPaymentSuccess;
+  bool get isPending => this is BillPaymentPending;
+  bool get isFailed => this is BillPaymentFailed;
+
+  String get displayMessage {
+    return when(
+      success: (_, message, __, ___, ____, _____, ______, _______) => message,
+      pending: (_, message, __, ___) => message,
+      failed: (message, _, __, ___) => message,
     );
   }
 
-  factory PurchaseResult.fromJson(Map<String, dynamic> json) => PurchaseResult.fromMap(json);
-
-  Map<String, dynamic> toMap() {
-    return {
-      'success': success,
-      if (transactionId != null) 'transaction_id': transactionId,
-      if (message != null) 'message': message,
-      if (error != null) 'error': error,
-      if (amount != null) 'amount': amount,
-      if (newBalance != null) 'new_balance': newBalance,
-      if (zealPointsUsed != null) 'zealpoints_used': zealPointsUsed,
-      if (zealPointDiscount != null) 'zealpoint_discount': zealPointDiscount,
-      if (zealPointsEarned != null) 'zealpoints_earned': zealPointsEarned,
-      if (metadata != null) 'metadata': metadata,
-    };
-  }
-
-  Map<String, dynamic> toJson() => toMap();
-
-  PurchaseResult copyWith({
-    bool? success,
-    String? transactionId,
-    String? message,
-    String? error,
-    double? amount,
-    double? newBalance,
-    double? zealPointsUsed,
-    double? zealPointDiscount,
-    double? zealPointsEarned,
-    Map<String, dynamic>? metadata,
-  }) {
-    return PurchaseResult(
-      success: success ?? this.success,
-      transactionId: transactionId ?? this.transactionId,
-      message: message ?? this.message,
-      error: error ?? this.error,
-      amount: amount ?? this.amount,
-      newBalance: newBalance ?? this.newBalance,
-      zealPointsUsed: zealPointsUsed ?? this.zealPointsUsed,
-      zealPointDiscount: zealPointDiscount ?? this.zealPointDiscount,
-      zealPointsEarned: zealPointsEarned ?? this.zealPointsEarned,
-      metadata: metadata ?? this.metadata,
+  String? get transactionIdOrNull {
+    return when(
+      success: (transactionId, _, __, ___, ____, _____, ______, _______) =>
+          transactionId,
+      pending: (transactionId, _, __, ___) => transactionId,
+      failed: (_, transactionId, __, ___) => transactionId,
     );
   }
 }

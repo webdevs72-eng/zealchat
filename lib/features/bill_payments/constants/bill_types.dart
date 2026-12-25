@@ -1,104 +1,79 @@
-import 'package:flutter/material.dart';
+/**
+ * Bill Types Constants
+ * 
+ * Defines all available bill payment types
+ */
 
-/// Canonical Bill Types (matches backend exactly)
-/// 
-/// BREAKING CHANGE from old system:
-/// - 'electricity' → 'power'
-/// - 'cable' → 'tv'
-enum BillType {
+/// Bill Category Enum
+enum BillCategory {
   airtime,
   data,
-  power,
-  tv,
-  rechargePin,
-}
+  electricity,
+  cableTv,
+  betting,
+  rechargePins,
+  airtimeToCash,
+  water,
+  stablecoin,
+  virtualCard;
 
-extension BillTypeExtension on BillType {
-  /// Backend API value (snake_case)
-  String get value {
-    switch (this) {
-      case BillType.airtime:
-        return 'airtime';
-      case BillType.data:
-        return 'data';
-      case BillType.power:
-        return 'power';
-      case BillType.tv:
-        return 'tv';
-      case BillType.rechargePin:
-        return 'recharge_pin';
-    }
-  }
-  
-  /// User-facing display name
   String get displayName {
     switch (this) {
-      case BillType.airtime:
-        return 'Airtime Top-Up';
-      case BillType.data:
-        return 'Data Bundle';
-      case BillType.power:
-        return 'Electricity Payment';
-      case BillType.tv:
-        return 'Cable TV Subscription';
-      case BillType.rechargePin:
-        return 'Recharge Card Printing';
+      case BillCategory.airtime:
+        return 'Airtime';
+      case BillCategory.data:
+        return 'Data';
+      case BillCategory.electricity:
+        return 'Electricity';
+      case BillCategory.cableTv:
+        return 'Cable TV';
+      case BillCategory.betting:
+        return 'Betting';
+      case BillCategory.rechargePins:
+        return 'Recharge Pins';
+      case BillCategory.airtimeToCash:
+        return 'Airtime to Cash';
+      case BillCategory.water:
+        return 'Water';
+      case BillCategory.stablecoin:
+        return 'Stablecoin';
+      case BillCategory.virtualCard:
+        return 'Virtual Card';
     }
   }
-  
-  /// Icon for UI
-  IconData get icon {
+
+  String get route {
     switch (this) {
-      case BillType.airtime:
-        return Icons.phone;
-      case BillType.data:
-        return Icons.wifi;
-      case BillType.power:
-        return Icons.bolt;
-      case BillType.tv:
-        return Icons.tv;
-      case BillType.rechargePin:
-        return Icons.print_rounded;
+      case BillCategory.airtime:
+        return '/bills/airtime';
+      case BillCategory.data:
+        return '/bills/data';
+      case BillCategory.electricity:
+        return '/bills/electricity';
+      case BillCategory.cableTv:
+        return '/bills/cable';
+      case BillCategory.betting:
+        return '/bills/betting';
+      case BillCategory.rechargePins:
+        return '/bills/recharge-pins';
+      case BillCategory.airtimeToCash:
+        return '/bills/airtime-to-cash';
+      case BillCategory.water:
+        return '/bills/water';
+      case BillCategory.stablecoin:
+        return '/bills/stablecoin';
+      case BillCategory.virtualCard:
+        return '/bills/virtual-card';
     }
   }
-  
-  /// Parse from backend string value
-  static BillType? fromString(String value) {
-    switch (value) {
-      case 'airtime':
-        return BillType.airtime;
-      case 'data':
-        return BillType.data;
-      case 'power':
-        return BillType.power;
-      case 'tv':
-        return BillType.tv;
-      case 'recharge_pin':
-        return BillType.rechargePin;
-      default:
-        return null;
-    }
+
+  bool get isComingSoon {
+    return this == BillCategory.rechargePins ||
+        this == BillCategory.airtimeToCash ||
+        this == BillCategory.water ||
+        this == BillCategory.stablecoin ||
+        this == BillCategory.virtualCard;
   }
-  
-  /// Migrate from legacy BillCategory
-  static BillType? fromLegacy(String legacy) {
-    switch (legacy.toLowerCase()) {
-      case 'airtime':
-        return BillType.airtime;
-      case 'data':
-        return BillType.data;
-      case 'electricity':
-      case 'power':
-        return BillType.power;
-      case 'cable':
-      case 'cable_tv':
-      case 'tv':
-        return BillType.tv;
-      case 'recharge_pin':
-      case 'recharge_card':
-        return BillType.rechargePin;
-      default:
-        return null;
-    }
-  }
+
+  bool get isAvailable => !isComingSoon;
 }

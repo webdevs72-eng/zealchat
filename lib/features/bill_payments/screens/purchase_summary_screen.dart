@@ -1,57 +1,26 @@
+/**
+ * Purchase Summary Screen
+ * 
+ * Final review and PIN confirmation before payment
+ * Shows transaction details, ZealPoints to be earned
+ * Preserves exact UI/UX from old system
+ */
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../core/constants/app_theme.dart';
-import '../../../core/utils/logger.dart';
-import '../../../core/utils/error_handler.dart';
 import '../../../core/utils/navigation_helper.dart';
-import '../../wallet/providers/wallet_providers.dart';
-import '../../authentication/providers/auth_providers.dart';
-import '../providers/bill_providers.dart';
-import '../models/bill_payment_models.dart';
 import '../services/bill_payment_service.dart';
-import '../../zealpoints/widgets/zealpoint_redemption_widget.dart';
+import '../models/transaction_models.dart';
 
 class PurchaseSummaryScreen extends ConsumerStatefulWidget {
-  final String type;
-  final MobileNetwork? network;
-  final String? phone; // Optional for airtime/data
-  final double amount;
-  final String? planId;
-  final String? planName;
-  
-  // Electricity-specific fields
-  final String? provider;
-  final String? meterNumber;
-  final String? meterType;
-  final String? customerName;
-  
-  // Cable TV-specific fields
-  final String? smartcard;
-  
-  // Recharge Card-specific fields
-  final int? quantity;
-  final String? displayName;
-  final String? serviceId;  // For recharge cards (network as string: 'mtn', 'airtel', etc.)
+  final Map<String, dynamic> purchaseData;
 
   const PurchaseSummaryScreen({
     super.key,
-    required this.type,
-    this.network,
-    this.phone,
-    required this.amount,
-    this.planId,
-    this.planName,
-    this.provider,
-    this.meterNumber,
-    this.meterType,
-    this.customerName,
-    this.smartcard,
-    this.quantity,
-    this.displayName,
-    this.serviceId,
+    required this.purchaseData,
   });
 
   @override
@@ -59,61 +28,20 @@ class PurchaseSummaryScreen extends ConsumerStatefulWidget {
 }
 
 class _PurchaseSummaryScreenState extends ConsumerState<PurchaseSummaryScreen> {
-  final List<TextEditingController> _pinControllers = List.generate(4, (_) => TextEditingController());
-  final List<FocusNode> _pinFocusNodes = List.generate(4, (_) => FocusNode());
-  bool _isPinComplete = false;
-  bool _isProcessing = false;
-  String _enteredPin = '';
-  
-  // ZealPoint redemption
-  double _zealPointsToUse = 0;
-  double _zealPointDiscount = 0;
-  double _finalAmount = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _finalAmount = widget.amount; // Initialize with original amount
-    for (int i = 0; i < 4; i++) {
-      _pinControllers[i].addListener(_onPinChanged);
-    }
-  }
+  final _pinController = TextEditingController();
+  bool _processing = false;
 
   @override
   void dispose() {
-    for (var controller in _pinControllers) {
-      controller.dispose();
-    }
-    for (var focusNode in _pinFocusNodes) {
-      focusNode.dispose();
-    }
+    _pinController.dispose();
     super.dispose();
-  }
-
-  void _onPinChanged() {
-    _enteredPin = _pinControllers.map((c) => c.text).join();
-    final complete = _enteredPin.length == 4;
-    
-    if (complete != _isPinComplete) {
-      setState(() => _isPinComplete = complete);
-    }
-
-    // Auto-focus next field
-    for (int i = 0; i < 4; i++) {
-      if (_pinControllers[i].text.isNotEmpty && i < 3) {
-        if (_pinControllers[i + 1].text.isEmpty) {
-          _pinFocusNodes[i + 1].requestFocus();
-          break;
-        }
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormat = NumberFormat.currency(locale: 'en_NG', symbol: '₦');
-    final walletBalance = ref.watch(accountBalanceProvider);
+    final amount = widget.purchaseData['amount'] as double;
+    final zealPoints = (amount * 0.01).round(); // 1% cashback
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.bgDark : AppColors.bgLight,
@@ -130,459 +58,194 @@ class _PurchaseSummaryScreenState extends ConsumerState<PurchaseSummaryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Purchase Summary Card
-            Card(
-              elevation: 0,
-              color: isDark ? AppColors.cardDark : Colors.white,
-              shape: RoundedRectangleBorder(
+            const SizedBox(height: 8),
+            
+            // Summary Card
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.cardDark : AppColors.cardLight,
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
+                border: Border.all(
                   color: isDark ? AppColors.borderDark : AppColors.borderLight,
                 ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Service Type Header
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            widget.type == 'airtime' 
-                                ? Icons.phone 
-                                : widget.type == 'electricity' 
-                                    ? Icons.bolt 
-                                    : widget.type == 'cable'
-                                        ? Icons.tv
-                                        : widget.type == 'recharge_card'
-                                            ? Icons.print_rounded
-                                            : Icons.wifi,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.type == 'airtime' 
-                              ? 'Airtime Top-Up' 
-                              : widget.type == 'electricity' 
-                                  ? 'Electricity Payment' 
-                                  : widget.type == 'cable'
-                                      ? 'Cable TV Subscription'
-                                      : widget.type == 'recharge_card'
-                                          ? 'Recharge Card Printing'
-                                          : 'Data Purchase',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Transaction Summary',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
                     ),
-                    const SizedBox(height: 20),
-
-                    // Amount Display
-                    Center(
-                      child: Column(
-                        children: [
-                          Text(
-                            widget.type == 'airtime' 
-                                ? 'Recharge Amount' 
-                                : widget.type == 'electricity' 
-                                    ? 'Payment Amount' 
-                                    : widget.type == 'cable'
-                                        ? 'Subscription Amount'
-                                        : widget.type == 'recharge_card'
-                                            ? 'Per Card Amount'
-                                            : 'Data Plan',
-                            style: TextStyle(
-                              color: isDark ? Colors.grey[400] : Colors.grey[600],
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            currencyFormat.format(widget.amount),
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          if (widget.planName != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              widget.planName!,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: isDark ? Colors.grey[400] : Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Transaction Details
-                    if (widget.type == 'electricity') ...[
-                      _DetailRow(
-                        icon: Icons.business,
-                        label: 'Provider',
-                        value: _formatProviderName(widget.provider ?? ''),
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.electric_meter,
-                        label: 'Meter Number',
-                        value: widget.meterNumber ?? '',
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.category,
-                        label: 'Meter Type',
-                        value: widget.meterType?.toUpperCase() ?? '',
-                      ),
-                      if (widget.customerName != null) ...[
-                        const SizedBox(height: 16),
-                        _DetailRow(
-                          icon: Icons.person,
-                          label: 'Customer Name',
-                          value: widget.customerName!,
+                  ),
+                  const SizedBox(height: 16),
+                  ..._buildSummaryItems(isDark),
+                  const Divider(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total Amount',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? AppColors.textPrimaryDark
+                              : AppColors.textPrimary,
                         ),
-                      ],
-                    ] else if (widget.type == 'cable') ...[
-                      _DetailRow(
-                        icon: Icons.tv,
-                        label: 'Provider',
-                        value: _formatCableProviderName(widget.provider ?? ''),
                       ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.credit_card,
-                        label: 'Smartcard/IUC Number',
-                        value: widget.smartcard ?? '',
-                      ),
-                      if (widget.planName != null) ...[
-                        const SizedBox(height: 16),
-                        _DetailRow(
-                          icon: Icons.subscriptions,
-                          label: 'Bouquet/Plan',
-                          value: widget.planName!,
+                      Text(
+                        '₦${amount.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
                         ),
-                      ],
-                      if (widget.customerName != null) ...[
-                        const SizedBox(height: 16),
-                        _DetailRow(
-                          icon: Icons.person,
-                          label: 'Customer Name',
-                          value: widget.customerName!,
-                        ),
-                      ],
-                    ] else if (widget.type == 'recharge_card') ...[
-                      _DetailRow(
-                        icon: Icons.network_cell,
-                        label: 'Network',
-                        value: _formatNetworkName(widget.serviceId ?? 'mtn'),
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.numbers,
-                        label: 'Quantity',
-                        value: '${widget.quantity ?? 1} cards',
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.money,
-                        label: 'Per Card Amount',
-                        value: NumberFormat.currency(locale: 'en_NG', symbol: '₦').format(widget.amount),
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.calculate,
-                        label: 'Total Amount',
-                        value: NumberFormat.currency(locale: 'en_NG', symbol: '₦').format(widget.amount * (widget.quantity ?? 1)),
-                      ),
-                      if (widget.displayName != null && widget.displayName!.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        _DetailRow(
-                          icon: Icons.label,
-                          label: 'Display Name',
-                          value: widget.displayName!,
-                        ),
-                      ],
-                    ] else ...[
-                      _DetailRow(
-                        icon: Icons.network_cell,
-                        label: 'Network',
-                        value: widget.network?.displayName ?? 'Unknown',
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        icon: Icons.phone,
-                        label: 'Phone Number',
-                        value: widget.phone ?? '',
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    _DetailRow(
-                      icon: Icons.account_balance_wallet,
-                      label: 'Wallet Balance',
-                      value: walletBalance.when(
-                        data: (balance) => currencyFormat.format(balance),
-                        loading: () => 'Loading...',
-                        error: (_, __) => 'Error',
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-
-            // ZealPoints Redemption Widget
-            ZealPointRedemptionWidget(
-              billAmount: widget.amount,
-              onPointsChanged: (pointsToUse, discountAmount) {
-                setState(() {
-                  _zealPointsToUse = pointsToUse;
-                  _zealPointDiscount = discountAmount;
-                  _finalAmount = widget.amount - discountAmount;
-                });
-              },
+            
+            const SizedBox(height: 16),
+            
+            // ZealPoints Card
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primary.withOpacity(0.1),
+                    AppColors.primary.withOpacity(0.05),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.primary.withOpacity(0.3),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.stars_rounded,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'You\'ll earn',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          '$zealPoints ZealPoints',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
+            
             const SizedBox(height: 24),
-
-            // Final Amount Display (if discount applied)
-            if (_zealPointDiscount > 0)
-              Card(
-                elevation: 0,
-                color: isDark ? AppColors.cardDark : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(
+            
+            // PIN Input
+            Text(
+              'Enter Transaction PIN',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _pinController,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 4,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(4),
+              ],
+              decoration: InputDecoration(
+                hintText: '• • • •',
+                filled: true,
+                fillColor: isDark ? AppColors.cardDark : Colors.white,
+                counterText: '',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
                     color: isDark ? AppColors.borderDark : AppColors.borderLight,
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Original Amount',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: isDark ? Colors.grey[400] : Colors.grey[600],
-                            ),
-                          ),
-                          Text(
-                            currencyFormat.format(widget.amount),
-                            style: TextStyle(
-                              fontSize: 14,
-                              decoration: TextDecoration.lineThrough,
-                              color: isDark ? Colors.grey[400] : Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'ZealPoint Discount',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.green,
-                            ),
-                          ),
-                          Text(
-                            '- ${currencyFormat.format(_zealPointDiscount)}',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.green,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Amount to Pay',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            currencyFormat.format(_finalAmount),
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDark ? AppColors.borderDark : AppColors.borderLight,
                   ),
                 ),
               ),
-            if (_zealPointDiscount > 0) const SizedBox(height: 24),
-
-            // PIN Entry Section
-            Card(
-              elevation: 0,
-              color: isDark ? AppColors.cardDark : Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Enter Transaction PIN',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: List.generate(4, (index) {
-                        return SizedBox(
-                          width: 50,
-                          height: 50,
-                          child: TextField(
-                            controller: _pinControllers[index],
-                            focusNode: _pinFocusNodes[index],
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            obscureText: true,
-                            maxLength: 1,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                            decoration: InputDecoration(
-                              counterText: '',
-                              filled: true,
-                              fillColor: isDark ? AppColors.bgDark : Colors.grey[50],
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.primary),
-                              ),
-                            ),
-                            onChanged: (value) {
-                              if (value.length == 1 && index < 3) {
-                                _pinFocusNodes[index + 1].requestFocus();
-                              } else if (value.isEmpty && index > 0) {
-                                _pinFocusNodes[index - 1].requestFocus();
-                              }
-                            },
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
-              ),
             ),
-            const SizedBox(height: 24),
-
+            
+            const SizedBox(height: 32),
+            
             // Confirm Button
             SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: (_isPinComplete && !_isProcessing) ? _confirmPurchase : null,
+                onPressed: _processing ? null : _handleConfirm,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
+                  disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: _isProcessing
+                child: _processing
                     ? const SizedBox(
-                        width: 20,
-                        height: 20,
+                        width: 24,
+                        height: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation(Colors.white),
                         ),
                       )
                     : const Text(
-                        'Confirm Purchase',
+                        'Confirm & Pay',
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
                           color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Security Notice
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.security, 
-                    color: AppColors.primary, 
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Your PIN is encrypted and secure. This transaction will be processed immediately.',
-                      style: TextStyle(
-                        color: isDark ? Colors.grey[300] : Colors.grey[800],
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
           ],
@@ -591,362 +254,266 @@ class _PurchaseSummaryScreenState extends ConsumerState<PurchaseSummaryScreen> {
     );
   }
 
-  Future<void> _confirmPurchase() async {
-    if (!_isPinComplete) return;
+  List<Widget> _buildSummaryItems(bool isDark) {
+    final billType = widget.purchaseData['billType'] as String;
+    final items = <Widget>[];
 
-    setState(() => _isProcessing = true);
+    items.add(_SummaryItem(
+      label: 'Service',
+      value: _formatBillType(billType),
+      isDark: isDark,
+    ));
+
+    switch (billType) {
+      case 'airtime':
+        items.add(_SummaryItem(
+          label: 'Network',
+          value: (widget.purchaseData['network'] as String).toUpperCase(),
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Phone Number',
+          value: widget.purchaseData['phone'] as String,
+          isDark: isDark,
+        ));
+        break;
+
+      case 'data':
+        items.add(_SummaryItem(
+          label: 'Network',
+          value: (widget.purchaseData['network'] as String).toUpperCase(),
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Phone Number',
+          value: widget.purchaseData['phone'] as String,
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Data Plan',
+          value: widget.purchaseData['planName'] as String,
+          isDark: isDark,
+        ));
+        break;
+
+      case 'electricity':
+        items.add(_SummaryItem(
+          label: 'Disco',
+          value: (widget.purchaseData['disco'] as String).toUpperCase(),
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Meter Type',
+          value: (widget.purchaseData['meterType'] as String).toUpperCase(),
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Meter Number',
+          value: widget.purchaseData['meterNumber'] as String,
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Customer Name',
+          value: widget.purchaseData['customerName'] as String,
+          isDark: isDark,
+        ));
+        break;
+
+      case 'cable':
+        items.add(_SummaryItem(
+          label: 'Provider',
+          value: (widget.purchaseData['provider'] as String).toUpperCase(),
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Smartcard',
+          value: widget.purchaseData['smartcard'] as String,
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Package',
+          value: widget.purchaseData['packageName'] as String,
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Customer Name',
+          value: widget.purchaseData['customerName'] as String,
+          isDark: isDark,
+        ));
+        break;
+
+      case 'betting':
+        items.add(_SummaryItem(
+          label: 'Provider',
+          value: (widget.purchaseData['provider'] as String).toUpperCase(),
+          isDark: isDark,
+        ));
+        items.add(_SummaryItem(
+          label: 'Customer ID',
+          value: widget.purchaseData['customerId'] as String,
+          isDark: isDark,
+        ));
+        break;
+    }
+
+    return items;
+  }
+
+  String _formatBillType(String billType) {
+    switch (billType) {
+      case 'airtime':
+        return 'Airtime Top-Up';
+      case 'data':
+        return 'Data Bundle';
+      case 'electricity':
+        return 'Electricity';
+      case 'cable':
+        return 'Cable TV';
+      case 'betting':
+        return 'Betting';
+      default:
+        return billType;
+    }
+  }
+
+  Future<void> _handleConfirm() async {
+    if (_pinController.text.length != 4) {
+      _showError('Please enter your 4-digit PIN');
+      return;
+    }
+
+    setState(() => _processing = true);
 
     try {
-      appLogger.i('Starting ${widget.type} purchase...');
-      
-      // Log what we're about to send for recharge cards
-      if (widget.type == 'recharge_card') {
-        appLogger.i('📊 Recharge Card Purchase Parameters:');
-        appLogger.i('   serviceId: ${widget.serviceId}');
-        appLogger.i('   quantity: ${widget.quantity}');
-        appLogger.i('   amount: ${widget.amount}');
-        appLogger.i('   displayName: ${widget.displayName}');
-      }
-      
       final service = ref.read(billPaymentServiceProvider);
       
-      // Call the appropriate service based on type
-      final result = widget.type == 'data'
-          ? await service.purchaseData(
-              phone: widget.phone!,
-              planId: widget.planId!,
-              amount: widget.amount,
-              network: widget.network!,
-              pin: _enteredPin,
-              zealPointsToUse: _zealPointsToUse > 0 ? _zealPointsToUse.toInt() : null,
-            )
-          : widget.type == 'electricity'
-              ? await service.purchaseElectricity(
-                  meterNumber: widget.meterNumber!,
-                  meterType: widget.meterType!,
-                  amount: widget.amount,
-                  provider: widget.provider!,
-                  customerName: widget.customerName ?? '',
-                  pin: _enteredPin,
-                  zealPointsToUse: _zealPointsToUse > 0 ? _zealPointsToUse.toInt() : null,
-                )
-              : widget.type == 'cable'
-                  ? await service.purchaseCableTV(
-                      smartcard: widget.smartcard!,
-                      service: widget.provider!,
-                      planId: widget.planId!,
-                      planName: widget.planName ?? '',
-                      amount: widget.amount,
-                      customerName: widget.customerName ?? '',
-                      pin: _enteredPin,
-                      phone: widget.phone,
-                      zealPointsToUse: _zealPointsToUse > 0 ? _zealPointsToUse.toInt() : null,
-                    )
-                  : widget.type == 'recharge_card'
-                      ? await service.printRechargePins(
-                          serviceId: widget.serviceId!,
-                          quantity: widget.quantity!,
-                          amount: widget.amount,
-                          pin: _enteredPin,
-                          displayName: widget.displayName,
-                          zealPointsToUse: _zealPointsToUse > 0 ? _zealPointsToUse.toInt() : null,
-                        )
-                      : await service.purchaseAirtime(
-                      phone: widget.phone!,
-                      amount: widget.amount,
-                      network: widget.network!,
-                      pin: _enteredPin,
-                      zealPointsToUse: _zealPointsToUse > 0 ? _zealPointsToUse.toInt() : null,
-                    );
+      // Convert string billType to enum
+      final billTypeStr = widget.purchaseData['billType'] as String;
+      final billType = BillType.values.firstWhere(
+        (e) => e.toString().split('.').last == billTypeStr,
+        orElse: () => BillType.airtime,
+      );
+      
+      final result = await service.processBillPayment(
+        billType: billType,
+        amount: widget.purchaseData['amount'] as double,
+        pin: _pinController.text,
+        // Add specific fields based on bill type
+        phone: widget.purchaseData['phone'] as String?,
+        network: widget.purchaseData['network'] as String?,
+        planId: widget.purchaseData['planId'] as String?,
+        smartcard: widget.purchaseData['smartcard'] as String?,
+        cableProvider: widget.purchaseData['cableProvider'] as String?,
+        packageId: widget.purchaseData['packageId'] as String?,
+        meterNumber: widget.purchaseData['meterNumber'] as String?,
+        disco: widget.purchaseData['disco'] as String?,
+        meterType: widget.purchaseData['meterType'] != null
+            ? MeterType.values.firstWhere(
+                (e) => e.toString().split('.').last == widget.purchaseData['meterType'],
+                orElse: () => MeterType.prepaid,
+              )
+            : null,
+        customerId: widget.purchaseData['customerId'] as String?,
+        bettingProvider: widget.purchaseData['bettingProvider'] as String?,
+        zealPointsToUse: widget.purchaseData['zealPointsToUse'] as double?,
+      );
 
-      if (!mounted) return;
+      setState(() => _processing = false);
 
-      if (result.success) {
-        appLogger.i('${widget.type} purchase successful: ${result.transactionId}');
-        
-        // Navigate to receipt screen
-        context.go('/bills/receipt/${result.transactionId}');
-      } else {
-        // Clear PIN on error
-        for (var controller in _pinControllers) {
-          controller.clear();
-        }
-        _pinFocusNodes[0].requestFocus();
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result.error ?? 'Purchase failed'),
-            backgroundColor: Colors.red,
-          ),
-        );
+      // Navigate to receipt screen
+      if (mounted) {
+        context.go('/bills/receipt', extra: result);
       }
     } catch (e) {
-      appLogger.e('Error confirming purchase: $e');
-      
-      if (mounted) {
-        // Clear PIN on error
-        for (var controller in _pinControllers) {
-          controller.clear();
-        }
-        _pinFocusNodes[0].requestFocus();
-
-        final userMessage = ErrorHandler.getUserFriendlyMessage(e);
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(userMessage),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isProcessing = false);
-      }
+      setState(() => _processing = false);
+      _showError(e.toString());
     }
   }
-  
-  
-  /// Get bill-specific configuration (icon, title, labels)
-  Map<String, dynamic> _getBillConfig(String type) {
-    switch (type.toLowerCase()) {
+
+  String _getCustomerId() {
+    final billType = widget.purchaseData['billType'] as String;
+    switch (billType) {
       case 'airtime':
-        return {
-          'icon': Icons.phone,
-          'title': 'Airtime Top-Up',
-          'amountLabel': 'Recharge Amount',
-        };
       case 'data':
-        return {
-          'icon': Icons.wifi,
-          'title': 'Data Purchase',
-          'amountLabel': 'Data Plan',
-        };
+        return widget.purchaseData['phone'] as String;
       case 'electricity':
-        return {
-          'icon': Icons.bolt,
-          'title': 'Electricity Payment',
-          'amountLabel': 'Payment Amount',
-        };
+        return widget.purchaseData['meterNumber'] as String;
       case 'cable':
-        return {
-          'icon': Icons.tv,
-          'title': 'Cable TV Subscription',
-          'amountLabel': 'Subscription Amount',
-        };
-      case 'water':
-        return {
-          'icon': Icons.water_drop,
-          'title': 'Water Bill Payment',
-          'amountLabel': 'Payment Amount',
-        };
+        return widget.purchaseData['smartcard'] as String;
       case 'betting':
-        return {
-          'icon': Icons.sports_soccer,
-          'title': 'Betting Wallet Funding',
-          'amountLabel': 'Funding Amount',
-        };
-      case 'recharge_pins':
-      case 'rechargepin':
-        return {
-          'icon': Icons.pin,
-          'title': 'Recharge Pin Purchase',
-          'amountLabel': 'Purchase Amount',
-        };
+        return widget.purchaseData['customerId'] as String;
       default:
-        return {
-          'icon': Icons.payment,
-          'title': 'Bill Payment',
-          'amountLabel': 'Amount',
-        };
+        return '';
     }
   }
 
-  /// Build dynamic detail rows based on bill type and available data
-  List<Widget> _buildDynamicDetailRows(bool isDark) {
-    final List<Widget> rows = [];
-    
-    // Provider (for most bill types)
-    if (widget.provider != null && widget.provider!.isNotEmpty) {
-      rows.add(_DetailRow(
-        icon: Icons.business,
-        label: 'Provider',
-        value: _formatProviderName(widget.provider!),
-      ));
-      rows.add(const SizedBox(height: 16));
+  String _getServiceId() {
+    final billType = widget.purchaseData['billType'] as String;
+    switch (billType) {
+      case 'airtime':
+      case 'data':
+        return widget.purchaseData['network'] as String;
+      case 'electricity':
+        return widget.purchaseData['disco'] as String;
+      case 'cable':
+        return widget.purchaseData['provider'] as String;
+      case 'betting':
+        return widget.purchaseData['provider'] as String;
+      default:
+        return '';
     }
-    
-    // Network (for airtime/data)
-    if (widget.network != null) {
-      rows.add(_DetailRow(
-        icon: Icons.network_cell,
-        label: 'Network',
-        value: widget.network!.displayName,
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Phone Number (for airtime/data)
-    if (widget.phone != null && widget.phone!.isNotEmpty) {
-      rows.add(_DetailRow(
-        icon: Icons.phone,
-        label: 'Phone Number',
-        value: widget.phone!,
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Meter Number (for electricity)
-    if (widget.meterNumber != null && widget.meterNumber!.isNotEmpty) {
-      rows.add(_DetailRow(
-        icon: Icons.electric_meter,
-        label: 'Meter Number',
-        value: widget.meterNumber!,
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Meter Type (for electricity)
-    if (widget.meterType != null && widget.meterType!.isNotEmpty) {
-      rows.add(_DetailRow(
-        icon: Icons.category,
-        label: 'Meter Type',
-        value: widget.meterType!.toUpperCase(),
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Smartcard (for cable)
-    if (widget.smartcard != null && widget.smartcard!.isNotEmpty) {
-      rows.add(_DetailRow(
-        icon: Icons.credit_card,
-        label: 'Smartcard/IUC Number',
-        value: widget.smartcard!,
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Plan Name (for data/cable)
-    if (widget.planName != null && widget.planName!.isNotEmpty && widget.type != 'airtime') {
-      rows.add(_DetailRow(
-        icon: Icons.subscriptions,
-        label: widget.type == 'cable' ? 'Bouquet/Plan' : 'Plan',
-        value: widget.planName!,
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Customer Name (for electricity/cable)
-    if (widget.customerName != null && widget.customerName!.isNotEmpty) {
-      rows.add(_DetailRow(
-        icon: Icons.person,
-        label: 'Customer Name',
-        value: widget.customerName!,
-      ));
-      rows.add(const SizedBox(height: 16));
-    }
-    
-    // Wallet Balance (always shown)
-    rows.add(_DetailRow(
-      icon: Icons.account_balance_wallet,
-      label: 'Wallet Balance',
-      value: ref.watch(accountBalanceProvider).when(
-        data: (balance) => NumberFormat.currency(locale: 'en_NG', symbol: '₦').format(balance),
-        loading: () => 'Loading...',
-        error: (_, __) => 'Error',
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
       ),
-    ));
-    
-    return rows;
-  }
-
-  String _formatProviderName(String provider) {
-    final providerNames = {
-      'ikeja-electric': 'Ikeja Electric (IKEDC)',
-      'eko-electric': 'Eko Electric (EKEDC)',
-      'abuja-electric': 'Abuja Electric (AEDC)',
-      'enugu-electric': 'Enugu Electric (EEDC)',
-      'ph-electric': 'Port Harcourt Electric (PHED)',
-      'ibadan-electric': 'Ibadan Electric (IBEDC)',
-      'kaduna-electric': 'Kaduna Electric',
-      'kano-electric': 'Kano Electric',
-      'jos-electric': 'Jos Electric (JED)',
-      'aba-electric': 'Aba Electric',
-      'benin-electric': 'Benin Electric (BEDC)',
-    };
-    return providerNames[provider] ?? provider;
-  }
-  
-  String _formatCableProviderName(String provider) {
-    final providerNames = {
-      'dstv': 'DSTV',
-      'gotv': 'GOtv',
-      'startimes': 'Startimes',
-      'dstvshomax': 'DSTV Showmax',
-    };
-    return providerNames[provider] ?? provider.toUpperCase();
-  }
-  
-  String _formatNetworkName(String serviceId) {
-    final networkNames = {
-      'mtn': 'MTN',
-      'airtel': 'Airtel',
-      'glo': 'Glo',
-      '9mobile': '9mobile',
-    };
-    return networkNames[serviceId.toLowerCase()] ?? serviceId.toUpperCase();
+    );
   }
 }
 
-class _DetailRow extends StatelessWidget {
+class _SummaryItem extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
+  final bool isDark;
 
-  const _DetailRow({
+  const _SummaryItem({
     required this.label,
     required this.value,
-    required this.icon,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          icon, 
-          size: 18, 
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondary,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

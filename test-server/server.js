@@ -12,6 +12,7 @@ const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = 3000;
@@ -88,6 +89,65 @@ const mockResponses = {
 // API Key (default test key - can be overridden via request)
 let API_KEY = 'pk_test_a7e068770a0e93d810d5197e6e615f3e';
 
+/**
+ * Generate Payscribe Request Signature
+ * According to Payscribe docs: When IP whitelisting isn't possible,
+ * enable request signing in Settings > API Keys > Request Signing
+ * 
+ * Required headers:
+ * - X-Payscribe-Timestamp: Unix timestamp (seconds)
+ * - X-Payscribe-Nonce: Random string (16-64 chars)
+ * - X-Payscribe-Signature: HMAC-SHA256 signature
+ * 
+ * String to sign format (5 lines joined with \n):
+ * {timestamp}\n
+ * {nonce}\n
+ * {HTTP_METHOD}\n
+ * {/path/and?query}\n
+ * {sha256_of_body}
+ */
+function generateRequestSignature(signingSecret, timestamp, nonce, method, pathAndQuery, bodyString) {
+    // 1. Calculate SHA-256 of request body
+    const bodyHash = crypto
+        .createHash('sha256')
+        .update(bodyString)
+        .digest('hex')
+        .toLowerCase();
+    
+    // 2. Build the string to sign (5 lines with \n)
+    const stringToSign = [
+        timestamp,
+        nonce,
+        method.toUpperCase(),
+        pathAndQuery,
+        bodyHash
+    ].join('\n');
+    
+    console.log('📝 String to sign:\n' + stringToSign);
+    
+    // 3. Create HMAC-SHA256 signature
+    const signature = crypto
+        .createHmac('sha256', signingSecret)
+        .update(stringToSign)
+        .digest('hex')
+        .toLowerCase();
+    
+    return signature;
+}
+
+/**
+ * Generate random nonce (16-64 characters)
+ */
+function generateNonce() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const length = 32; // Use 32 characters
+    let nonce = '';
+    for (let i = 0; i < length; i++) {
+        nonce += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return nonce;
+}
+
 // Proxy endpoint for all Payscribe requests
 app.post('/api/payscribe/*', async (req, res) => {
     try {
@@ -143,13 +203,60 @@ app.post('/api/payscribe/*', async (req, res) => {
         console.log('URL:', url);
         console.log('API Key:', key.substring(0, 15) + '...');
         
+        // Extract signing secret from request (pss_live_... or pss_test_...)
+        const signingSecret = req.body.signingSecret || process.env.PAYSCRIBE_SIGNING_SECRET;
+        
+        // Build request body string
+        const bodyString = JSON.stringify(payload);
+        
+        // Build headers
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${key}`,
+            'Accept': 'application/json'
+        };
+        
+        // Add request signing if signing secret is provided
+        if (signingSecret) {
+            // Generate timestamp (Unix seconds)
+            const timestamp = Math.floor(Date.now() / 1000).toString();
+            
+            // Generate random nonce
+            const nonce = generateNonce();
+            
+            // Extract path and query from full URL
+            const urlObj = new URL(url);
+            const pathAndQuery = urlObj.pathname + urlObj.search;
+            
+            // Generate signature
+            const signature = generateRequestSignature(
+                signingSecret,
+                timestamp,
+                nonce,
+                'POST',
+                pathAndQuery,
+                bodyString
+            );
+            
+            headers['X-Payscribe-Timestamp'] = timestamp;
+            headers['X-Payscribe-Nonce'] = nonce;
+            headers['X-Payscribe-Signature'] = signature;
+            
+            console.log('🔐 Request Signing Enabled');
+            console.log('  Timestamp:', timestamp);
+            console.log('  Nonce:', nonce);
+            console.log('  Path:', pathAndQuery);
+            console.log('  Body SHA256:', crypto.createHash('sha256').update(bodyString).digest('hex'));
+            console.log('  Signature:', signature.substring(0, 20) + '...');
+        } else {
+            console.log('⚠️  No signing secret provided - request signing disabled');
+            console.log('   Add signing secret (pss_live_... or pss_test_...) to enable');
+            console.log('   Get it from: Payscribe Dashboard > Settings > API Keys > Request Signing');
+        }
+        
         // Make request to Payscribe
-        const response = await axios.post(url, payload, {
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${key}`,
-                'Accept': 'application/json'
-            },
+        const response = await axios.post(url, bodyString, {
+            headers,
             timeout: 60000
         });
         

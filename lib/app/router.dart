@@ -39,11 +39,8 @@ import '../features/orders/screens/merchant_order_detail_screen.dart';
 import '../features/orders/screens/checkout_screen.dart';
 import '../features/home/screens/search_results_screen.dart';
 import '../features/home/screens/search_screen.dart';
-import '../features/bill_payments/screens/bill_detail_screens.dart';
-import '../features/bill_payments/screens/purchase_summary_screen.dart';
-import '../features/bill_payments/screens/betting_payment_summary_screen.dart';
-import '../features/bill_payments/screens/transaction_receipt_screen.dart';
-import '../features/bill_payments/models/bill_payment_models.dart';
+// New Bill Payment System imports
+import '../features/bill_payments/screens/screens.dart';
 import '../features/saved_addresses/screens/saved_addresses_screen.dart';
 import '../features/saved_addresses/screens/address_form_screen.dart';
 import '../features/wishlist/screens/wishlist_screen.dart';
@@ -61,7 +58,7 @@ import '../features/chats/screens/share_to_chat_screen.dart';
 import '../features/orders/screens/merchant_orders_screen.dart';
 // Phase 4 Admin Dashboard imports
 import '../features/admin/screens/admin_dashboard_home_screen.dart';
-import '../features/admin/screens/strowallet_config_screen.dart';
+// StroWallet removed - no longer used
 import '../features/admin/screens/profit_settings_screen.dart';
 import '../features/admin/screens/zealpoint_admin_screen.dart';
 import '../features/admin/screens/pending_transactions_screen.dart';
@@ -340,103 +337,64 @@ final router = GoRouter(
             ),
           ],
         ),
-        // Index 2: Bills
+        // Index 2: Bills (NEW SYSTEM)
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/bills',
               builder: (context, state) => const MainScreenTab(index: 2),
               routes: [
+                // Detail screens for each bill type
                 GoRoute(
                   path: 'airtime',
-                  builder: (context, state) => const AirtimeBillScreen(),
+                  builder: (context, state) => const AirtimeDetailScreen(),
                 ),
                 GoRoute(
                   path: 'data',
-                  builder: (context, state) => const DataBillScreen(),
+                  builder: (context, state) => const DataDetailScreen(),
                 ),
                 GoRoute(
                   path: 'electricity',
-                  builder: (context, state) => const ElectricityBillScreen(),
+                  builder: (context, state) => const ElectricityDetailScreen(),
                 ),
                 GoRoute(
                   path: 'cable',
-                  builder: (context, state) => const CableBillScreen(),
+                  builder: (context, state) => const CableDetailScreen(),
                 ),
+                GoRoute(
+                  path: 'betting',
+                  builder: (context, state) => const BettingDetailScreen(),
+                ),
+                // Purchase summary (review & confirm)
                 GoRoute(
                   path: 'summary',
                   builder: (context, state) {
                     final extra = state.extra as Map<String, dynamic>?;
                     if (extra == null) {
                       return const Scaffold(
-                        body: Center(child: Text('Invalid parameters')),
+                        body: Center(child: Text('Invalid purchase data')),
                       );
                     }
-                    return PurchaseSummaryScreen(
-                      type: extra['type'] as String,
-                      network: extra['network'] as MobileNetwork?,
-                      phone: extra['phone'] as String?,
-                      amount: extra['amount'] as double,
-                      planId: extra['planId'] as String?,
-                      planName: extra['planName'] as String?,
-                      provider: extra['provider'] as String?,
-                      meterNumber: extra['meterNumber'] as String?,
-                      meterType: extra['meterType'] as String?,
-                      customerName: extra['customerName'] as String?,
-                      smartcard: extra['smartcard'] as String?,
-                      quantity: extra['quantity'] as int?,
-                      displayName: extra['displayName'] as String?,
-                      serviceId: extra['serviceId'] as String?,
-                    );
+                    return PurchaseSummaryScreen(purchaseData: extra);
                   },
                 ),
+                // Transaction receipt
                 GoRoute(
-                  path: 'receipt/:transactionId',
+                  path: 'receipt',
                   builder: (context, state) {
-                    final transactionId =
-                        state.pathParameters['transactionId']!;
-                    return TransactionReceiptScreen(
-                      transactionId: transactionId,
-                    );
+                    final extra = state.extra as Map<String, dynamic>?;
+                    if (extra == null) {
+                      return const Scaffold(
+                        body: Center(child: Text('Invalid transaction data')),
+                      );
+                    }
+                    return TransactionReceiptScreen(transactionData: extra);
                   },
                 ),
+                // Transaction history
                 GoRoute(
-                  path: 'water',
-                  builder: (context, state) => const WaterBillScreen(),
-                ),
-                GoRoute(
-                  path: 'betting',
-                  builder: (context, state) => const BettingBillScreen(),
-                  routes: [
-                    GoRoute(
-                      path: 'summary',
-                      builder: (context, state) {
-                        final extra = state.extra as Map<String, dynamic>?;
-                        if (extra == null) {
-                          return const Scaffold(
-                            body: Center(
-                              child: Text('Invalid betting payment data'),
-                            ),
-                          );
-                        }
-                        return BettingPaymentSummaryScreen(
-                          provider: extra['provider'] as String,
-                          providerName: extra['providerName'] as String,
-                          customerId: extra['customerId'] as String,
-                          customerName: extra['customerName'] as String,
-                          amount: extra['amount'] as double,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                GoRoute(
-                  path: 'recharge-pins',
-                  builder: (context, state) => const RechargePinsBillScreen(),
-                ),
-                GoRoute(
-                  path: 'airtime-to-cash',
-                  builder: (context, state) => const AirtimeToCashBillScreen(),
+                  path: 'history',
+                  builder: (context, state) => const TransactionHistoryScreen(),
                 ),
               ],
             ),
@@ -765,10 +723,7 @@ final router = GoRouter(
       path: '/admin/bill-dashboard',
       builder: (context, state) => const AdminDashboardHomeScreen(),
     ),
-    GoRoute(
-      path: '/admin/strowallet-config',
-      builder: (context, state) => const StroWalletConfigScreen(),
-    ),
+    // StroWallet config route removed - no longer used
     GoRoute(
       path: '/admin/profit-settings',
       builder: (context, state) => const ProfitSettingsScreen(),

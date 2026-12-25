@@ -21,6 +21,7 @@ class AppColors {
   static const success = Color(0xFF00E5A8);       // Bright green
   static const warning = Color(0xFFFFB020);       // Orange
   static const danger = Color(0xFFFF4D6D);        // Pink-red
+  static const error = Color(0xFFFF4D6D);         // Alias for danger
   static const info = Color(0xFF4A9FFF);          // Bright blue
   static const online = Color(0xFF00E5A8);        // Online status indicator
   

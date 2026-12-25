@@ -1,45 +1,34 @@
-/// Canonical Firestore Collection Names
-/// 
-/// NEVER use string literals - always import from this file
-class Collections {
-  // Bill Payment Collections (NEW)
-  static const billTransactions = 'billTransactions';
-  static const providerConfigs = 'providerConfigs';
-  static const billRoutingRules = 'billRoutingRules';
-  static const responseRules = 'responseRules';
-  static const responseReviewQueue = 'responseReviewQueue';
+/**
+ * Firestore Collections Constants
+ * 
+ * Centralized collection names for bill payments
+ */
+
+class BillPaymentCollections {
+  // Transactions
+  static const String billPaymentTransactions = 'bill_payment_transactions';
+  static const String walletTransactions = 'wallet_transactions';
+  static const String walletBalances = 'wallet_balances';
   
-  // Wallet Collections (EXISTING)
-  static const wallets = 'wallet_balances';
-  static const walletLedger = 'walletLedger';
-  static const walletTransactions = 'wallet_transactions';
+  // Products & Plans
+  static const String billPaymentCache = 'bill_payment_cache';
   
-  // ZealPoints Collections
-  static const zealPointsBalances = 'zealpoint_balances';
-  static const zealPointsLedger = 'zealPointsLedger';
-  static const zealPointsTransactions = 'zealpoint_transactions';
+  // Configurations
+  static const String paymentApiConfig = 'payment_api_config';
+  static const String billPaymentSettings = 'settings';
   
-  // User & Auth
-  static const users = 'users';
-  static const profiles = 'profiles';
+  // Ledger
+  static const String billPaymentLedger = 'bill_payment_ledger';
   
-  // Beneficiaries
-  static const beneficiaries = 'beneficiaries';
-  static const savedBeneficiaries = 'saved_beneficiaries';
+  // Users
+  static const String users = 'users';
   
-  // Admin
-  static const adminSettings = 'admin_settings';
-  
-  // Legacy (for migration period)
-  static const legacyBillTransactions = 'bill_payment_transactions';
+  // Notifications
+  static const String notifications = 'notifications';
 }
 
-/// Admin Settings Document IDs
-class AdminSettingsDocs {
-  static const billPayment = 'bill_payment_settings';
-  static const zealPoints = 'zealpoint_settings';
-  static const profitConfig = 'profit_settings';
-  static const vtuNg = 'vtu_ng';
-  static const payscribe = 'payscribe';
-  static const stroWallet = 'strowallet_config';
+class BillPaymentSubcollections {
+  // User specific
+  static const String beneficiaries = 'beneficiaries';
+  static const String favorites = 'favorites';
 }

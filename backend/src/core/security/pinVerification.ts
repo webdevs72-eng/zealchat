@@ -41,10 +41,18 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
   const db = admin.firestore();
   const userRef = db.collection(COLLECTIONS.USERS).doc(userId);
   
+  console.log('      🔍 PIN Verification Debug:', {
+    collection: COLLECTIONS.USERS,
+    userId: userId.substring(0, 10) + '...',
+    pinProvided: !!pin,
+    pinLength: pin?.length || 0
+  });
+  
   try {
     const userDoc = await userRef.get();
     
     if (!userDoc.exists) {
+      console.log('      ❌ User document not found');
       return {
         valid: false,
         error: 'User not found',
@@ -53,8 +61,21 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
     
     const userData = userDoc.data()!;
     
+    // Log what fields exist
+    console.log('      📋 User document fields:', {
+      hasTransactionPin: !!userData.transactionPin,
+      hasPinSalt: !!userData.pinSalt,
+      hasTransactionPinHash: !!userData.transactionPinHash,
+      hasPinHash: !!userData.pinHash,
+      allPinRelatedFields: Object.keys(userData).filter(k => k.toLowerCase().includes('pin'))
+    });
+    
     // Check if PIN is set
     if (!userData.transactionPin || !userData.pinSalt) {
+      console.log('      ❌ PIN fields missing:', {
+        transactionPin: !!userData.transactionPin,
+        pinSalt: !!userData.pinSalt
+      });
       return {
         valid: false,
         error: 'Transaction PIN not set. Please set your PIN first.',
