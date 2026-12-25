@@ -4,10 +4,23 @@
 import * as admin from 'firebase-admin';
 import { CallableContext, HttpsError } from '../types/callable.types';
 
+// Cache configuration
+const CACHE_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+let cachedStats: any = null;
+let cacheTimestamp = 0;
+
 export const getDashboardStats = async (
   data: any,
   context: CallableContext
 ) => {
+  // Check cache first
+  const now = Date.now();
+  if (cachedStats && (now - cacheTimestamp) < CACHE_DURATION_MS) {
+    console.log('📦 Returning cached dashboard stats (age:', Math.floor((now - cacheTimestamp) / 1000), 'seconds)');
+    return cachedStats;
+  }
+  
+  console.log('🔄 Cache miss or expired, fetching fresh dashboard stats...');
   // Check authentication
   if (!context.auth) {
     throw new HttpsError(
@@ -452,7 +465,7 @@ export const getDashboardStats = async (
       );
       const top3Recent = recentTransactions.slice(0, 3);
 
-      return {
+      const result = {
         success: true,
         stats: {
           today_transactions: todayTransactions,
@@ -481,6 +494,13 @@ export const getDashboardStats = async (
       recent_transactions: top3Recent,
     },
   };
+  
+      // Cache the result
+      cachedStats = result;
+      cacheTimestamp = Date.now();
+      console.log('💾 Dashboard stats cached for 5 minutes');
+      
+      return result;
 } catch (error: any) {
   console.error('Error fetching dashboard stats:', error);
 
