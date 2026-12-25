@@ -223,24 +223,21 @@ export async function processBillPayment(
     }
     
     console.log('✅ PHASE 2 COMPLETE: Amount calculations done');
-      return {
-        success: false,
-        transactionId: '',
-        status: TransactionStatus.FAILED,
-        message: `Insufficient balance. Required: ₦${totalCharged.toFixed(2)}`,
-        error: 'Insufficient balance',
-      };
-    }
     
     // ========================================================================
     // PHASE 3: CREATE TRANSACTION DOCUMENT
     // ========================================================================
     
+    console.log('📝 PHASE 3: Creating transaction document...');
     transactionId = `TXN_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    console.log('   Generated transaction ID:', transactionId);
     
     // Get provider routing
+    console.log('   Getting provider routing...');
     const providerId = await getProviderForBillType(request.billType);
+    console.log('   Selected provider:', providerId);
     const environment = await getProviderEnvironment(providerId);
+    console.log('   Environment:', environment);
     
     const transaction: BillTransaction = {
       transactionId,
@@ -595,14 +592,11 @@ async function callProviderFunction(
     console.log(`   📬 Provider response:`, { 
       success: response.success, 
       status: response.status,
-      message: response.message 
+      providerMessage: response.providerMessage 
     });
     return response;
   } catch (error: any) {
     console.error(`   ❌ Provider call failed:`, error.message);
-    throw error;
-  }
-    console.error('Call provider function error:', error);
     return {
       success: false,
       status: 'failed',
