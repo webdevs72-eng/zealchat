@@ -55,7 +55,7 @@ import zealPointsRoutes from './routes/zealPoints';
 import callsRoutes from './routes/calls';
 import checkoutRoutes from './routes/checkout';
 import notificationsRoutes from './routes/notifications';
-import customerRoutes from './routes/customer';
+// OLD/UNUSED: import customerRoutes from './routes/customer';
 import webhookRoutes from './routes/webhooks';
 
 // Import middleware
@@ -102,7 +102,7 @@ app.use('/api/v1/transfers', authenticateToken, transferRoutes);
 app.use('/api/v1/wallet', authenticateToken, walletRoutes);
 app.use('/api/v1/admin', authenticateToken, adminRoutes);
 app.use('/api/v1/pin', authenticateToken, pinRoutes);
-app.use('/api/v1/payscribe', authenticateToken, customerRoutes);
+// OLD/UNUSED: app.use('/api/v1/payscribe', authenticateToken, customerRoutes);
 app.use('/api/v1/calls', authenticateToken, callsRoutes);
 app.use('/api/v1/checkout', authenticateToken, checkoutRoutes);
 

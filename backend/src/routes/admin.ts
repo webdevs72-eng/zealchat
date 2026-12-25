@@ -7,8 +7,8 @@ import { Router } from 'express';
 import { convertCallableToExpress } from '../utils/convertCallable';
 
 // Import admin functions
-import { approveTransaction } from '../admin/approveTransaction';
-import { rejectTransaction } from '../admin/rejectTransaction';
+// OLD/UNUSED: import { approveTransaction } from '../admin/approveTransaction';
+// OLD/UNUSED: import { rejectTransaction } from '../admin/rejectTransaction';
 import { getDashboardStats } from '../admin/getDashboardStats';
 import { makeUserAdmin } from '../admin/makeUserAdmin';
 import { getTransactionReports } from '../admin/getTransactionReports';
@@ -18,7 +18,7 @@ import { updateStroWalletConfig } from '../admin/updateStroWalletConfig';
 import { getAPILogs } from '../admin/getAPILogs';
 import { getTempErrors } from '../admin/getTempErrors';
 import { checkStroWalletBalance } from '../admin/checkStroWalletBalance';
-import { checkVTUNaijaBalance } from '../admin/checkVTUNaijaBalance';
+// OLD/UNUSED: import { checkVTUNaijaBalance } from '../admin/checkVTUNaijaBalance';
 import { backfillDepositFees } from '../admin/backfillDepositFees';
 import { getCloudFunctionIP } from '../admin/getCloudFunctionIP';
 import { sendAnnouncement } from '../notifications/sendAnnouncement';
@@ -29,13 +29,13 @@ const router = Router();
  * POST /api/v1/admin/transactions/approve
  * Manually approve a pending transaction
  */
-router.post('/transactions/approve', convertCallableToExpress(approveTransaction));
+// OLD/UNUSED: router.post('/transactions/approve', convertCallableToExpress(approveTransaction));
 
 /**
  * POST /api/v1/admin/transactions/reject
  * Manually reject a pending transaction
  */
-router.post('/transactions/reject', convertCallableToExpress(rejectTransaction));
+// OLD/UNUSED: router.post('/transactions/reject', convertCallableToExpress(rejectTransaction));
 
 /**
  * POST /api/v1/admin/dashboard/stats
@@ -119,13 +119,13 @@ router.post('/checkStroWalletBalance', convertCallableToExpress(checkStroWalletB
  * POST /api/v1/admin/balance/vtu
  * Check VTU.ng balance
  */
-router.post('/balance/vtu', convertCallableToExpress(checkVTUNaijaBalance));
+// OLD/UNUSED: router.post('/balance/vtu', convertCallableToExpress(checkVTUNaijaBalance));
 
 /**
- * POST /api/v1/admin/checkVTUNaijaBalance
+// OLD/UNUSED:  * POST /api/v1/admin/checkVTUNaijaBalance
  * Check VTU.ng balance (Flutter legacy route)
  */
-router.post('/checkVTUNaijaBalance', convertCallableToExpress(checkVTUNaijaBalance));
+// OLD/UNUSED: router.post('/checkVTUNaijaBalance', convertCallableToExpress(checkVTUNaijaBalance));
 
 /**
  * POST /api/v1/admin/backfill/deposit-fees

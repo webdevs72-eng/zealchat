@@ -85,8 +85,8 @@ router.post('/payscribe/virtual-account', async (req: Request, res: Response) =>
   try {
     console.log('📡 Payscribe Virtual Account webhook received');
     
-    const { payscribeVirtualAccountWebhook } = await import('../checkout/payscribeVirtualAccountWebhook');
-    await payscribeVirtualAccountWebhook(req as any, res as any);
+// OLD/UNUSED:     const { payscribeVirtualAccountWebhook } = await import('../checkout/payscribeVirtualAccountWebhook');
+// OLD/UNUSED:     await payscribeVirtualAccountWebhook(req as any, res as any);
   } catch (error: any) {
     console.error('Payscribe VA webhook error:', error);
     if (!res.headersSent) {
