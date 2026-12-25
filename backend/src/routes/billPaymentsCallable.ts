@@ -23,6 +23,14 @@ const router = Router();
 router.use(billPaymentLimiter); // Rate limit: 10 requests/min per user
 router.use(idempotencyMiddleware); // Prevent duplicate transactions
 
+/**
+ * Helper: Extract Firebase ID token from Authorization header
+ */
+function getAuthToken(req: AuthRequest): string {
+  const authHeader = req.headers.authorization;
+  return authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : '';
+}
+
 // ============================================================================
 // PURCHASE ENDPOINTS - USING NEW ORCHESTRATOR WITH DYNAMIC PROVIDER SELECTION
 // ============================================================================
@@ -39,6 +47,9 @@ router.post('/purchaseAirtime', async (req: AuthRequest, res: Response) => {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
 
+    // Extract token from Authorization header for orchestrator
+    const token = getAuthToken(req);
+
     const request = {
       userId: req.user.uid,
       billType: BillType.AIRTIME,
@@ -53,7 +64,7 @@ router.post('/purchaseAirtime', async (req: AuthRequest, res: Response) => {
       },
     };
 
-    const result = await processBillPayment(request, req.user.uid);
+    const result = await processBillPayment(request, token);
     
     if (result.success) {
       return res.json(result);
@@ -97,7 +108,7 @@ router.post('/purchaseData', async (req: AuthRequest, res: Response) => {
       },
     };
 
-    const result = await processBillPayment(request, req.user.uid);
+    const result = await processBillPayment(request, getAuthToken(req));
     
     if (result.success) {
       return res.json(result);
@@ -141,7 +152,7 @@ router.post('/purchaseCableTV', async (req: AuthRequest, res: Response) => {
       },
     };
 
-    const result = await processBillPayment(request, req.user.uid);
+    const result = await processBillPayment(request, getAuthToken(req));
     
     if (result.success) {
       return res.json(result);
@@ -182,7 +193,7 @@ router.post('/payCableTv', async (req: AuthRequest, res: Response) => {
   };
 
   try {
-    const result = await processBillPayment(request, req.user.uid);
+    const result = await processBillPayment(request, getAuthToken(req));
     
     if (result.success) {
       return res.json(result);
@@ -226,7 +237,7 @@ router.post('/purchaseElectricity', async (req: AuthRequest, res: Response) => {
       },
     };
 
-    const result = await processBillPayment(request, req.user.uid);
+    const result = await processBillPayment(request, getAuthToken(req));
     
     if (result.success) {
       return res.json(result);
@@ -267,7 +278,7 @@ router.post('/payElectricity', async (req: AuthRequest, res: Response) => {
   };
 
   try {
-    const result = await processBillPayment(request, req.user.uid);
+    const result = await processBillPayment(request, getAuthToken(req));
     
     if (result.success) {
       return res.json(result);
