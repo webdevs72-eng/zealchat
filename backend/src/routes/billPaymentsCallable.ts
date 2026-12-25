@@ -128,7 +128,7 @@ router.post('/purchaseCableTV', async (req: AuthRequest, res: Response) => {
 
     const request = {
       userId: req.user.uid,
-      billType: BillType.CABLE,
+      billType: BillType.TV,
       recipient: smartcard,
       amount: parseFloat(amount),
       pin,
@@ -158,9 +158,45 @@ router.post('/purchaseCableTV', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// Alias for purchaseCableTV
 router.post('/payCableTv', async (req: AuthRequest, res: Response) => {
-  // Alias for purchaseCableTV
-  return router.handle(req, res);
+  const { smartcard, provider, packageId, amount, pin, zealPointsToUse } = req.body;
+  
+  if (!req.user) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+
+  const request = {
+    userId: req.user.uid,
+    billType: BillType.TV,
+    recipient: smartcard,
+    amount: parseFloat(amount),
+    pin,
+    pointsToRedeem: zealPointsToUse || 0,
+    idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+    metadata: {
+      smartcard,
+      provider,
+      packageId,
+    },
+  };
+
+  try {
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Purchase cable error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
 });
 
 /**
@@ -177,7 +213,7 @@ router.post('/purchaseElectricity', async (req: AuthRequest, res: Response) => {
 
     const request = {
       userId: req.user.uid,
-      billType: BillType.ELECTRICITY,
+      billType: BillType.POWER,
       recipient: meterNumber,
       amount: parseFloat(amount),
       pin,
@@ -207,9 +243,45 @@ router.post('/purchaseElectricity', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// Alias for purchaseElectricity
 router.post('/payElectricity', async (req: AuthRequest, res: Response) => {
-  // Alias for purchaseElectricity
-  return router.handle(req, res);
+  const { meterNumber, disco, meterType, amount, pin, zealPointsToUse } = req.body;
+  
+  if (!req.user) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+
+  const request = {
+    userId: req.user.uid,
+    billType: BillType.POWER,
+    recipient: meterNumber,
+    amount: parseFloat(amount),
+    pin,
+    pointsToRedeem: zealPointsToUse || 0,
+    idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
+    metadata: {
+      meterNumber,
+      disco,
+      meterType,
+    },
+  };
+
+  try {
+    const result = await processBillPayment(request, req.user.uid);
+    
+    if (result.success) {
+      return res.json(result);
+    } else {
+      return res.status(400).json(result);
+    }
+  } catch (error: any) {
+    console.error('❌ Purchase electricity error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Transaction failed',
+      error: error.code || 'INTERNAL_ERROR',
+    });
+  }
 });
 
 /**
@@ -224,27 +296,13 @@ router.post('/fundBettingWallet', async (req: AuthRequest, res: Response) => {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
 
-    const request = {
-      userId: req.user.uid,
-      billType: BillType.BETTING,
-      recipient: customerId,
-      amount: parseFloat(amount),
-      pin,
-      pointsToRedeem: zealPointsToUse || 0,
-      idempotencyKey: req.headers['x-idempotency-key'] as string || `${req.user.uid}_${Date.now()}`,
-      metadata: {
-        customerId,
-        provider,
-      },
-    };
-
-    const result = await processBillPayment(request, req.user.uid);
-    
-    if (result.success) {
-      return res.json(result);
-    } else {
-      return res.status(400).json(result);
-    }
+    // Note: Betting wallet funding not supported in new BillType enum
+    // This endpoint is kept for backwards compatibility but will return error
+    return res.status(400).json({
+      success: false,
+      message: 'Betting wallet funding not available in this version',
+      error: 'FEATURE_NOT_SUPPORTED',
+    });
   } catch (error: any) {
     console.error('❌ Fund betting wallet error:', error);
     return res.status(500).json({
