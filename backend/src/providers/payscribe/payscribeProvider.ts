@@ -116,7 +116,7 @@ function buildPayscribeRequest(
   switch (request.billType) {
     case BillType.AIRTIME:
       return {
-        endpoint: '/api/v1/airtime/purchase',
+        endpoint: '/airtime/purchase',
         payload: {
           ...basePayload,
           phone: request.recipient,
@@ -127,7 +127,7 @@ function buildPayscribeRequest(
     
     case BillType.DATA:
       return {
-        endpoint: '/api/v1/data/purchase',
+        endpoint: '/data/purchase',
         payload: {
           ...basePayload,
           phone: request.recipient,
@@ -139,7 +139,7 @@ function buildPayscribeRequest(
     
     case BillType.POWER:
       return {
-        endpoint: '/api/v1/electricity/purchase',
+        endpoint: '/electricity/purchase',
         payload: {
           ...basePayload,
           meter_number: request.recipient,
@@ -151,7 +151,7 @@ function buildPayscribeRequest(
     
     case BillType.TV:
       return {
-        endpoint: '/api/v1/tv/purchase',
+        endpoint: '/tv/purchase',
         payload: {
           ...basePayload,
           smartcard_number: request.recipient,
