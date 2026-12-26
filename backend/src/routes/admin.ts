@@ -22,6 +22,7 @@ import { checkStroWalletBalance } from '../admin/checkStroWalletBalance';
 import { backfillDepositFees } from '../admin/backfillDepositFees';
 import { getCloudFunctionIP } from '../admin/getCloudFunctionIP';
 import { sendAnnouncement } from '../notifications/sendAnnouncement';
+import { debugRoutingRules } from '../admin/debugRoutingRules';
 
 const router = Router();
 
@@ -114,6 +115,12 @@ router.post('/balance/strowallet', convertCallableToExpress(checkStroWalletBalan
  * Check StroWallet balance (Flutter legacy route)
  */
 router.post('/checkStroWalletBalance', convertCallableToExpress(checkStroWalletBalance));
+
+/**
+ * POST /api/v1/admin/debug/routing-rules
+ * Debug: Check all routing rules in Firestore
+ */
+router.post('/debug/routing-rules', convertCallableToExpress(debugRoutingRules));
 
 /**
  * POST /api/v1/admin/balance/vtu
