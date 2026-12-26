@@ -55,9 +55,18 @@ export async function processPayscribeBillPayment(
     // Generate signature
     const signature = generateSignature(payload, credentials.secretKey);
     
+    const fullUrl = `${credentials.baseUrl}${endpoint}`;
+    
+    console.log('Payscribe API call details:', {
+      baseUrl: credentials.baseUrl,
+      endpoint: endpoint,
+      fullUrl: fullUrl,
+      environment: credentials.environment,
+    });
+    
     // Make API call
     const response = await axios.post(
-      `${credentials.baseUrl}${endpoint}`,
+      fullUrl,
       payload,
       {
         headers: {
