@@ -57,11 +57,17 @@ export async function processPayscribeBillPayment(
     
     const fullUrl = `${credentials.baseUrl}${endpoint}`;
     
-    console.log('Payscribe API call details:', {
-      baseUrl: credentials.baseUrl,
-      endpoint: endpoint,
+    // Mask API key (show first 8 chars only)
+    const maskedApiKey = credentials.apiKey.length > 8 
+      ? `${credentials.apiKey.substring(0, 8)}...` 
+      : '***';
+    
+    console.log('📤 PAYSCRIBE REQUEST DETAILS:', {
       fullUrl: fullUrl,
       environment: credentials.environment,
+      apiKey: maskedApiKey,
+      payload: payload,
+      signature: signature.substring(0, 16) + '...',
     });
     
     // Make API call
@@ -80,10 +86,12 @@ export async function processPayscribeBillPayment(
     
     const responseTime = Date.now() - startTime;
     
-    console.log('Payscribe response:', {
-      status: response.status,
+    console.log('📥 PAYSCRIBE RESPONSE:', {
+      httpStatus: response.status,
       statusCode: response.data?.statusCode,
       message: response.data?.message,
+      fullData: response.data,
+      responseTime: `${responseTime}ms`,
     });
     
     // Parse response
@@ -227,10 +235,13 @@ function handlePayscribeError(
   const httpStatus = error.response?.status || 500;
   const data = error.response?.data as any;
   
-  console.error('Payscribe API error:', {
-    status: httpStatus,
-    data: data,
-    message: error.message,
+  console.error('❌ PAYSCRIBE API ERROR:', {
+    httpStatus: httpStatus,
+    errorMessage: error.message,
+    responseData: data,
+    requestUrl: error.config?.url,
+    requestMethod: error.config?.method,
+    requestPayload: error.config?.data,
   });
   
   return {
