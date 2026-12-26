@@ -514,25 +514,42 @@ export async function processBillPayment(
  */
 async function getProviderForBillType(billType: BillType): Promise<ProviderId> {
   try {
-    console.log(`   🔍 Looking up provider for bill type: ${billType}`);
+    console.log('');
+    console.log('   🔍 ============ PROVIDER LOOKUP START ============');
+    console.log('   📥 Input billType:', billType);
+    console.log('   📥 Looking in collection:', COLLECTIONS.BILL_ROUTING_RULES);
+    console.log('   📥 Looking for document ID:', billType);
+    
     const ruleDoc = await admin
       .firestore()
       .collection(COLLECTIONS.BILL_ROUTING_RULES)
       .doc(billType)
       .get();
     
-    console.log(`   📋 Routing rule exists: ${ruleDoc.exists}`);
+    console.log('   📊 Document exists:', ruleDoc.exists);
+    
     if (ruleDoc.exists) {
       const rule = ruleDoc.data()!;
-      console.log(`   ✅ Found routing rule:`, rule);
+      console.log('   ✅ Found routing rule document');
+      console.log('   📄 Document data:', JSON.stringify(rule));
+      console.log('   📄 primaryProviderId:', rule.primaryProviderId);
+      console.log('   🎯 RETURNING PROVIDER:', rule.primaryProviderId);
+      console.log('   🔍 ============ PROVIDER LOOKUP END ============');
+      console.log('');
       return rule.primaryProviderId as ProviderId;
     }
     
-    console.log(`   ⚠️  No routing rule found, defaulting to VTUNG`);
-    // Default to VTU.ng
+    console.log('   ⚠️  NO ROUTING RULE DOCUMENT FOUND');
+    console.log('   ⚠️  DEFAULTING TO: VTUNG');
+    console.log('   🔍 ============ PROVIDER LOOKUP END ============');
+    console.log('');
     return ProviderId.VTUNG;
   } catch (error) {
-    console.error('   ❌ Get provider error:', error);
+    console.error('   ❌ ============ PROVIDER LOOKUP ERROR ============');
+    console.error('   ❌ Error:', error);
+    console.error('   ❌ DEFAULTING TO: VTUNG');
+    console.error('   🔍 ============ PROVIDER LOOKUP END ============');
+    console.log('');
     return ProviderId.VTUNG;
   }
 }
