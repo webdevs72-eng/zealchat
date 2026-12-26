@@ -2,10 +2,11 @@
  * PIN Verification Module
  * 
  * Validates user's transaction PIN for secure operations
+ * Uses bcrypt-based PIN system matching the existing app implementation
  */
 
 import * as admin from 'firebase-admin';
-import * as crypto from 'crypto';
+import * as bcrypt from 'bcryptjs';
 import { COLLECTIONS } from '../../constants/collections';
 
 export interface PinVerificationResult {
@@ -18,20 +19,7 @@ const MAX_PIN_ATTEMPTS = 3;
 const PIN_LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 
 /**
- * Hash PIN for secure storage comparison
- * 
- * @param pin - Raw PIN string
- * @param salt - Salt for hashing (from user document)
- * @returns Hashed PIN
- */
-function hashPin(pin: string, salt: string): string {
-  return crypto
-    .pbkdf2Sync(pin, salt, 10000, 64, 'sha512')
-    .toString('hex');
-}
-
-/**
- * Verify user's transaction PIN
+ * Verify user's transaction PIN using bcrypt
  * 
  * @param userId - User ID
  * @param pin - PIN to verify
@@ -63,19 +51,15 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
     
     // Log what fields exist
     console.log('      📋 User document fields:', {
-      hasTransactionPin: !!userData.transactionPin,
-      hasPinSalt: !!userData.pinSalt,
-      hasTransactionPinHash: !!userData.transactionPinHash,
-      hasPinHash: !!userData.pinHash,
-      allPinRelatedFields: Object.keys(userData).filter(k => k.toLowerCase().includes('pin'))
+      hasPinHash: !!userData.pin_hash,
+      hasPinSetAt: !!userData.pin_set_at,
+      hasFailedAttempts: userData.pin_failed_attempts !== undefined,
+      hasLockedUntil: !!userData.pin_locked_until,
     });
     
-    // Check if PIN is set
-    if (!userData.transactionPin || !userData.pinSalt) {
-      console.log('      ❌ PIN fields missing:', {
-        transactionPin: !!userData.transactionPin,
-        pinSalt: !!userData.pinSalt
-      });
+    // Check if PIN is set (using correct field name: pin_hash)
+    if (!userData.pin_hash) {
+      console.log('      ❌ PIN not set (pin_hash field missing)');
       return {
         valid: false,
         error: 'Transaction PIN not set. Please set your PIN first.',
@@ -83,38 +67,42 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
     }
     
     // Check if account is locked due to too many failed attempts
-    if (userData.pinLocked && userData.pinLockedUntil) {
-      const lockedUntil = userData.pinLockedUntil.toMillis();
+    if (userData.pin_locked_until) {
+      const lockedUntil = userData.pin_locked_until.toMillis();
       const now = Date.now();
       
       if (now < lockedUntil) {
         const minutesRemaining = Math.ceil((lockedUntil - now) / 60000);
+        console.log('      🔒 PIN locked for', minutesRemaining, 'more minutes');
         return {
           valid: false,
           error: `Too many failed attempts. Try again in ${minutesRemaining} minutes.`,
         };
       } else {
         // Lockout expired, reset attempts
+        console.log('      🔓 Lockout expired, resetting attempts');
         await userRef.update({
-          pinLocked: false,
-          pinLockedUntil: null,
-          pinAttempts: 0,
+          pin_locked_until: null,
+          pin_failed_attempts: 0,
         });
       }
     }
     
-    // Verify PIN
-    const hashedPin = hashPin(pin, userData.pinSalt);
-    const isValid = hashedPin === userData.transactionPin;
+    // Verify PIN using bcrypt
+    console.log('      🔐 Comparing PIN with bcrypt hash...');
+    const isValid = await bcrypt.compare(pin, userData.pin_hash);
+    console.log('      📊 Bcrypt comparison result:', isValid);
     
     if (isValid) {
       // Reset failed attempts on successful verification
-      if (userData.pinAttempts && userData.pinAttempts > 0) {
+      if (userData.pin_failed_attempts && userData.pin_failed_attempts > 0) {
+        console.log('      ✅ PIN correct, resetting failed attempts');
         await userRef.update({
-          pinAttempts: 0,
-          pinLocked: false,
-          pinLockedUntil: null,
+          pin_failed_attempts: 0,
+          pin_locked_until: null,
         });
+      } else {
+        console.log('      ✅ PIN correct');
       }
       
       return {
@@ -123,8 +111,10 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
       };
     } else {
       // Increment failed attempts
-      const attempts = (userData.pinAttempts || 0) + 1;
+      const attempts = (userData.pin_failed_attempts || 0) + 1;
       const attemptsRemaining = MAX_PIN_ATTEMPTS - attempts;
+      
+      console.log('      ❌ PIN incorrect, failed attempts:', attempts);
       
       if (attempts >= MAX_PIN_ATTEMPTS) {
         // Lock account
@@ -133,10 +123,11 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
         );
         
         await userRef.update({
-          pinAttempts: attempts,
-          pinLocked: true,
-          pinLockedUntil: lockedUntil,
+          pin_failed_attempts: attempts,
+          pin_locked_until: lockedUntil,
         });
+        
+        console.log('      🔒 Account locked for 15 minutes');
         
         return {
           valid: false,
@@ -146,7 +137,7 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
       } else {
         // Update attempts
         await userRef.update({
-          pinAttempts: attempts,
+          pin_failed_attempts: attempts,
         });
         
         return {
@@ -157,7 +148,7 @@ export async function verifyPin(userId: string, pin: string): Promise<PinVerific
       }
     }
   } catch (error) {
-    console.error('PIN verification error:', error);
+    console.error('      💥 PIN verification error:', error);
     return {
       valid: false,
       error: 'PIN verification failed',
@@ -182,21 +173,18 @@ export async function setPin(userId: string, newPin: string): Promise<{ success:
   }
   
   try {
-    // Generate salt and hash PIN
-    const salt = crypto.randomBytes(32).toString('hex');
-    const hashedPin = hashPin(newPin, salt);
+    // Hash PIN using bcrypt
+    const hashedPin = await bcrypt.hash(newPin, 10);
     
     await admin
       .firestore()
       .collection(COLLECTIONS.USERS)
       .doc(userId)
       .update({
-        transactionPin: hashedPin,
-        pinSalt: salt,
-        pinAttempts: 0,
-        pinLocked: false,
-        pinLockedUntil: null,
-        pinUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        pin_hash: hashedPin,
+        pin_set_at: admin.firestore.FieldValue.serverTimestamp(),
+        pin_failed_attempts: 0,
+        pin_locked_until: null,
       });
     
     return { success: true };
@@ -228,7 +216,7 @@ export async function hasPinSet(userId: string): Promise<boolean> {
     }
     
     const userData = userDoc.data()!;
-    return !!(userData.transactionPin && userData.pinSalt);
+    return !!userData.pin_hash;
   } catch (error) {
     console.error('Check PIN set error:', error);
     return false;
