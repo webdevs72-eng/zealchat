@@ -411,7 +411,7 @@ class _AdminApiSettingsScreenState extends ConsumerState<AdminApiSettingsScreen>
       // Update all bill types to use the selected provider
       final batch = _firestore.batch();
       
-      final billTypes = ['AIRTIME', 'DATA', 'CABLE', 'ELECTRICITY', 'BETTING'];
+      final billTypes = ['airtime', 'data', 'cable_tv', 'electricity'];
       for (var billType in billTypes) {
         final docRef = _firestore
             .collection('billRoutingRules')
@@ -570,3 +570,4 @@ class _AdminApiSettingsScreenState extends ConsumerState<AdminApiSettingsScreen>
     }
   }
 }
+
