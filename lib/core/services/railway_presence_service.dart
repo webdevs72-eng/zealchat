@@ -373,12 +373,30 @@ class UserPresence {
   });
   
   factory UserPresence.fromJson(Map<String, dynamic> json) {
+    // Backend returns 'status' field ('online', 'offline', 'away')
+    // Convert to boolean isOnline
+    final status = json['status'] as String? ?? 'offline';
+    final isOnline = status == 'online';
+    
+    // Handle lastSeen - backend returns timestamp in milliseconds or ISO string
+    DateTime? lastSeen;
+    if (json['lastSeen'] != null) {
+      final lastSeenValue = json['lastSeen'];
+      if (lastSeenValue is int) {
+        lastSeen = DateTime.fromMillisecondsSinceEpoch(lastSeenValue);
+      } else if (lastSeenValue is String) {
+        try {
+          lastSeen = DateTime.parse(lastSeenValue);
+        } catch (e) {
+          // Invalid date format, ignore
+        }
+      }
+    }
+    
     return UserPresence(
-      userId: json['userId'] as String,
-      isOnline: json['isOnline'] as bool? ?? false,
-      lastSeen: json['lastSeen'] != null 
-          ? DateTime.parse(json['lastSeen'] as String)
-          : null,
+      userId: json['userId'] as String? ?? '',
+      isOnline: isOnline,
+      lastSeen: lastSeen,
       currentConversation: json['currentConversation'] as String?,
     );
   }
