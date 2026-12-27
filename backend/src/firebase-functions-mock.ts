@@ -53,12 +53,16 @@ export namespace firestore {
     params: { [key: string]: any };
   }
 
+  export interface TriggerHandler {
+    handler: Function;
+  }
+
   export function document(path: string) {
     return {
-      onCreate: (handler: Function) => handler,
-      onUpdate: (handler: Function) => handler,
-      onDelete: (handler: Function) => handler,
-      onWrite: (handler: Function) => handler,
+      onCreate: (handler: Function): TriggerHandler => ({ handler }),
+      onUpdate: (handler: Function): TriggerHandler => ({ handler }),
+      onDelete: (handler: Function): TriggerHandler => ({ handler }),
+      onWrite: (handler: Function): TriggerHandler => ({ handler }),
     };
   }
 }

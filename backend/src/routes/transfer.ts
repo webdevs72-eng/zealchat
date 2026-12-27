@@ -1,6 +1,6 @@
 /**
  * Transfer Routes
- * Money transfer operations - bank transfers, account resolution
+ * Money transfer operations - bank transfers, account resolution, chat transfers
  */
 
 import { Router } from 'express';
@@ -10,6 +10,7 @@ import { convertCallableToExpress } from '../utils/convertCallable';
 import { initiateTransfer } from '../transfer/initiateTransfer';
 import { resolveAccountNumber } from '../transfer/resolveAccountNumber';
 import { listBanks } from '../transfer/listBanks';
+import { chatTransfer } from '../wallet/chatTransfer';
 
 const router = Router();
 
@@ -30,5 +31,11 @@ router.post('/resolveAccount', convertCallableToExpress(resolveAccountNumber));
  * Initiate bank transfer
  */
 router.post('/initiate', convertCallableToExpress(initiateTransfer));
+
+/**
+ * POST /api/v1/transfers/chat (NEW - chat P2P transfer)
+ * Send money to another user via chat
+ */
+router.post('/chat', convertCallableToExpress(chatTransfer));
 
 export default router;

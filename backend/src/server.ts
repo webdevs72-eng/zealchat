@@ -5,6 +5,7 @@
 
 import dotenv from 'dotenv';
 import app from './app';
+import { initializeFirestoreListeners } from './triggers/firestoreListeners';
 
 // Load environment variables
 dotenv.config();
@@ -19,6 +20,12 @@ const server = app.listen(PORT, HOST, () => {
   console.log(`🔗 API base URL: http://${HOST}:${PORT}/api/v1`);
   console.log(`📡 Webhooks: http://${HOST}:${PORT}/webhooks`);
   console.log(`🔧 Environment: ${process.env.NODE_ENV || 'development'}`);
+  
+  // Initialize Firestore listeners (replaces Firebase Cloud Functions triggers)
+  console.log('');
+  initializeFirestoreListeners();
+  console.log('');
+  console.log('🎉 Server fully initialized and ready!');
 });
 
 // Graceful shutdown
