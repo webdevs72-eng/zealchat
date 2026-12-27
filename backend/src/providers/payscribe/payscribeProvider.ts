@@ -5,28 +5,10 @@
  */
 
 import axios, { AxiosError } from 'axios';
-import * as crypto from 'crypto';
 import { BillType } from '../../constants/billTypes';
 import { Environment } from '../../constants/statuses';
 import { ProviderBillRequest, ProviderBillResponse } from '../../types/provider.types';
 import { getPayscribeCredentials } from '../../config/payscribeSecrets';
-
-/**
- * Generate Payscribe request signature
- * 
- * @param payload - Request payload
- * @param secretKey - Secret key
- * @returns HMAC SHA256 signature
- */
-function generateSignature(payload: any, secretKey: string): string {
-  const sortedKeys = Object.keys(payload).sort();
-  const dataString = sortedKeys.map(key => `${key}=${payload[key]}`).join('&');
-  
-  return crypto
-    .createHmac('sha256', secretKey)
-    .update(dataString)
-    .digest('hex');
-}
 
 /**
  * Process Payscribe bill payment request
@@ -52,9 +34,6 @@ export async function processPayscribeBillPayment(
     // Build endpoint and payload based on bill type
     const { endpoint, payload } = buildPayscribeRequest(request, credentials);
     
-    // Generate signature
-    const signature = generateSignature(payload, credentials.secretKey);
-    
     const fullUrl = `${credentials.baseUrl}${endpoint}`;
     
     // Mask API key (show first 8 chars only)
@@ -67,18 +46,16 @@ export async function processPayscribeBillPayment(
       environment: credentials.environment,
       apiKey: maskedApiKey,
       payload: payload,
-      signature: signature.substring(0, 16) + '...',
     });
     
-    // Make API call
+    // Make API call with Bearer token authentication (Payscribe uses standard Bearer token, not custom headers)
     const response = await axios.post(
       fullUrl,
       payload,
       {
         headers: {
           'Content-Type': 'application/json',
-          'api-key': credentials.apiKey,
-          'signature': signature,
+          'Authorization': `Bearer ${credentials.apiKey}`,
         },
         timeout: 60000,
       }
@@ -133,47 +110,51 @@ function buildPayscribeRequest(
   switch (request.billType) {
     case BillType.AIRTIME:
       return {
-        endpoint: '/airtime/purchase',
+        endpoint: '/airtime',
         payload: {
-          ...basePayload,
-          phone: request.recipient,
-          network: request.metadata?.network || 'MTN',
+          ref: request.transactionId,
+          recipient: request.recipient,
+          network: request.metadata?.network || 'mtn',
           amount: request.amount,
         },
       };
     
     case BillType.DATA:
       return {
-        endpoint: '/data/purchase',
+        endpoint: '/data/vend',
         payload: {
-          ...basePayload,
-          phone: request.recipient,
-          network: request.metadata?.network || 'MTN',
-          plan_id: request.variationCode,
-          amount: request.amount,
+          ref: request.transactionId,
+          recipient: request.recipient,
+          network: request.metadata?.network || 'mtn',
+          plan: request.variationCode,
         },
       };
     
     case BillType.POWER:
       return {
-        endpoint: '/electricity/purchase',
+        endpoint: '/electricity/vend',
         payload: {
-          ...basePayload,
+          ref: request.transactionId,
           meter_number: request.recipient,
-          disco_code: request.metadata?.disco || 'IKEDC',
           meter_type: request.metadata?.meterType || 'prepaid',
           amount: request.amount,
+          service: request.metadata?.disco || 'ikedc',
+          customer_name: request.metadata?.customerName || '',
+          phone: request.metadata?.phone || '',
         },
       };
     
     case BillType.TV:
       return {
-        endpoint: '/tv/purchase',
+        endpoint: '/multichoice/vend',
         payload: {
-          ...basePayload,
-          smartcard_number: request.recipient,
-          service_code: request.variationCode,
-          amount: request.amount,
+          ref: request.transactionId,
+          account: request.recipient,
+          service: request.metadata?.service || 'dstv',
+          plan_id: request.variationCode,
+          customer_name: request.metadata?.customerName || '',
+          phone: request.metadata?.phone || '',
+          month: request.metadata?.months || 1,
         },
       };
     
@@ -280,21 +261,22 @@ export async function validatePayscribeCustomer(
     // Only certain bill types support validation
     switch (request.billType) {
       case BillType.POWER:
-        endpoint = '/api/v1/electricity/validate';
+        endpoint = '/electricity/validate';
         payload = {
-          ...payload,
           meter_number: request.recipient,
-          disco_code: request.metadata?.disco || 'IKEDC',
           meter_type: request.metadata?.meterType || 'prepaid',
+          amount: request.amount,
+          service: request.metadata?.disco || 'ikedc',
         };
         break;
       
       case BillType.TV:
-        endpoint = '/api/v1/tv/validate';
+        endpoint = '/multichoice/validate';
         payload = {
-          ...payload,
-          smartcard_number: request.recipient,
-          service_code: request.variationCode,
+          account: request.recipient,
+          service: request.metadata?.service || 'dstv',
+          plan_id: request.variationCode,
+          month: request.metadata?.months || 1,
         };
         break;
       
@@ -312,16 +294,13 @@ export async function validatePayscribeCustomer(
         };
     }
     
-    const signature = generateSignature(payload, credentials.secretKey);
-    
     const response = await axios.post(
       `${credentials.baseUrl}${endpoint}`,
       payload,
       {
         headers: {
           'Content-Type': 'application/json',
-          'api-key': credentials.apiKey,
-          'signature': signature,
+          'Authorization': `Bearer ${credentials.apiKey}`,
         },
         timeout: 30000,
       }
@@ -365,20 +344,15 @@ export async function requeryPayscribeTransaction(
   try {
     const credentials = getPayscribeCredentials(request.environment);
     
-    const payload = {
-      request_id: request.transactionId,
-    };
-    
-    const signature = generateSignature(payload, credentials.secretKey);
-    
-    const response = await axios.post(
-      `${credentials.baseUrl}/api/v1/transaction/status`,
-      payload,
+    const response = await axios.get(
+      `${credentials.baseUrl}/requery`,
       {
+        params: {
+          trans_id: request.transactionId,
+        },
         headers: {
           'Content-Type': 'application/json',
-          'api-key': credentials.apiKey,
-          'signature': signature,
+          'Authorization': `Bearer ${credentials.apiKey}`,
         },
         timeout: 30000,
       }
