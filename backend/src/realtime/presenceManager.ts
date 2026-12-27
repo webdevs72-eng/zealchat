@@ -69,13 +69,22 @@ export async function updatePresence(
   presenceCache.set(userId, presenceData);
   
   // Update Firestore (for persistence and cross-instance sync)
-  await db.collection('user_presence').doc(userId).set({
+  // Filter out undefined values to avoid Firestore errors
+  const firestoreData: any = {
     status,
     last_seen: admin.firestore.Timestamp.fromMillis(now),
     last_heartbeat: admin.firestore.Timestamp.fromMillis(now),
-    device_id: deviceId,
-    platform,
-  }, { merge: true });
+  };
+  
+  // Only add optional fields if they're defined
+  if (deviceId !== undefined) {
+    firestoreData.device_id = deviceId;
+  }
+  if (platform !== undefined) {
+    firestoreData.platform = platform;
+  }
+  
+  await db.collection('user_presence').doc(userId).set(firestoreData, { merge: true });
   
   console.log(`✅ Presence updated: ${userId} -> ${status}`);
 }
