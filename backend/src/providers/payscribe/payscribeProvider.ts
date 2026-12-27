@@ -5,10 +5,62 @@
  */
 
 import axios, { AxiosError } from 'axios';
+import * as crypto from 'crypto';
 import { BillType } from '../../constants/billTypes';
 import { Environment } from '../../constants/statuses';
 import { ProviderBillRequest, ProviderBillResponse } from '../../types/provider.types';
 import { getPayscribeCredentials } from '../../config/payscribeSecrets';
+
+/**
+ * Generate request signing headers for Payscribe API
+ * (Required for servers without fixed IP - see IP Whitelisting & Request Signing docs)
+ * 
+ * @param method - HTTP method (uppercase)
+ * @param path - Full path with query params (e.g. /api/v1/airtime)
+ * @param body - Request body string (or empty string for no body)
+ * @param signingSecret - Signing secret from Payscribe dashboard (pss_live_... or pss_test_...)
+ * @returns Headers object with X-Payscribe-Timestamp, X-Payscribe-Nonce, X-Payscribe-Signature
+ */
+function generatePayscribeSigningHeaders(
+  method: string,
+  path: string,
+  body: string,
+  signingSecret: string
+): {
+  'X-Payscribe-Timestamp': string;
+  'X-Payscribe-Nonce': string;
+  'X-Payscribe-Signature': string;
+} {
+  // 1. Current unix timestamp (seconds)
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  
+  // 2. Random nonce (16-64 chars of A-Z a-z 0-9 - _ .)
+  const nonce = crypto.randomBytes(32).toString('hex'); // 64 hex chars
+  
+  // 3. SHA-256 hash of request body (lowercase hex)
+  const bodyHash = crypto.createHash('sha256').update(body).digest('hex');
+  
+  // 4. Build the string to sign (5 lines joined with \n, no trailing newline)
+  const stringToSign = [
+    timestamp,
+    nonce,
+    method.toUpperCase(),
+    path,
+    bodyHash,
+  ].join('\n');
+  
+  // 5. Generate HMAC-SHA256 signature (lowercase hex)
+  const signature = crypto
+    .createHmac('sha256', signingSecret)
+    .update(stringToSign)
+    .digest('hex');
+  
+  return {
+    'X-Payscribe-Timestamp': timestamp,
+    'X-Payscribe-Nonce': nonce,
+    'X-Payscribe-Signature': signature,
+  };
+}
 
 /**
  * Process Payscribe bill payment request
@@ -35,6 +87,15 @@ export async function processPayscribeBillPayment(
     const { endpoint, payload } = buildPayscribeRequest(request, credentials);
     
     const fullUrl = `${credentials.baseUrl}${endpoint}`;
+    const bodyString = JSON.stringify(payload);
+    
+    // Generate signing headers (required for Railway/servers without fixed IP)
+    const signingHeaders = generatePayscribeSigningHeaders(
+      'POST',
+      endpoint,
+      bodyString,
+      credentials.signingSecret
+    );
     
     // Mask API key (show first 8 chars only)
     const maskedApiKey = credentials.apiKey.length > 8 
@@ -46,16 +107,22 @@ export async function processPayscribeBillPayment(
       environment: credentials.environment,
       apiKey: maskedApiKey,
       payload: payload,
+      signingHeaders: {
+        timestamp: signingHeaders['X-Payscribe-Timestamp'],
+        nonce: signingHeaders['X-Payscribe-Nonce'].substring(0, 16) + '...',
+        signature: signingHeaders['X-Payscribe-Signature'].substring(0, 16) + '...',
+      },
     });
     
-    // Make API call with Bearer token authentication (Payscribe uses standard Bearer token, not custom headers)
+    // Make API call with Bearer token + request signing headers
     const response = await axios.post(
       fullUrl,
-      payload,
+      bodyString,
       {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${credentials.apiKey}`,
+          ...signingHeaders,
         },
         timeout: 60000,
       }
@@ -301,6 +368,12 @@ export async function validatePayscribeCustomer(
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${credentials.apiKey}`,
+          ...generatePayscribeSigningHeaders(
+            'POST',
+            endpoint,
+            JSON.stringify(payload),
+            credentials.signingSecret
+          ),
         },
         timeout: 30000,
       }
@@ -344,15 +417,20 @@ export async function requeryPayscribeTransaction(
   try {
     const credentials = getPayscribeCredentials(request.environment);
     
+    const path = `/requery?trans_id=${request.transactionId}`;
+    
     const response = await axios.get(
-      `${credentials.baseUrl}/requery`,
+      `${credentials.baseUrl}${path}`,
       {
-        params: {
-          trans_id: request.transactionId,
-        },
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${credentials.apiKey}`,
+          ...generatePayscribeSigningHeaders(
+            'GET',
+            path,
+            '', // GET request has no body
+            credentials.signingSecret
+          ),
         },
         timeout: 30000,
       }

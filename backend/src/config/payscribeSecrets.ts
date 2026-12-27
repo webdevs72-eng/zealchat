@@ -10,15 +10,18 @@ import {
   PAYSCRIBE_SANDBOX_API_KEY,
   PAYSCRIBE_SANDBOX_SECRET_KEY,
   PAYSCRIBE_SANDBOX_PUBLIC_KEY,
+  PAYSCRIBE_SANDBOX_SIGNING_SECRET,
   PAYSCRIBE_LIVE_API_KEY,
   PAYSCRIBE_LIVE_SECRET_KEY,
   PAYSCRIBE_LIVE_PUBLIC_KEY,
+  PAYSCRIBE_LIVE_SIGNING_SECRET,
 } from './secretsManager';
 
 export interface PayscribeCredentials {
   apiKey: string;
   secretKey: string;
   publicKey: string;
+  signingSecret: string;
   baseUrl: string;
   environment: Environment;
 }
@@ -35,6 +38,7 @@ export function getPayscribeCredentials(environment: Environment): PayscribeCred
       apiKey: PAYSCRIBE_SANDBOX_API_KEY.value(),
       secretKey: PAYSCRIBE_SANDBOX_SECRET_KEY.value(),
       publicKey: PAYSCRIBE_SANDBOX_PUBLIC_KEY.value(),
+      signingSecret: PAYSCRIBE_SANDBOX_SIGNING_SECRET.value(),
       baseUrl: 'https://sandbox.payscribe.ng/api/v1',
       environment: Environment.SANDBOX,
     };
@@ -43,6 +47,7 @@ export function getPayscribeCredentials(environment: Environment): PayscribeCred
       apiKey: PAYSCRIBE_LIVE_API_KEY.value(),
       secretKey: PAYSCRIBE_LIVE_SECRET_KEY.value(),
       publicKey: PAYSCRIBE_LIVE_PUBLIC_KEY.value(),
+      signingSecret: PAYSCRIBE_LIVE_SIGNING_SECRET.value(),
       baseUrl: 'https://api.payscribe.ng/api/v1',
       environment: Environment.LIVE,
     };
@@ -71,7 +76,11 @@ export function validatePayscribeSecrets(environment: Environment): void {
       throw new Error(`Payscribe ${environment} Public Key not configured`);
     }
     
-    console.log(`✅ Payscribe ${environment} credentials validated`);
+    if (!credentials.signingSecret || credentials.signingSecret === '') {
+      throw new Error(`Payscribe ${environment} Signing Secret not configured`);
+    }
+    
+    console.log(`✅ Payscribe ${environment} credentials validated (including signing secret)`);
   } catch (error) {
     console.error(`❌ Payscribe ${environment} credentials validation failed:`, error);
     throw error;
