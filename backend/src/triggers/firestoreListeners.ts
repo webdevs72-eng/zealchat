@@ -19,6 +19,7 @@ const db = admin.firestore();
 import { sendChatMessageNotification, sendChatNotificationOnUploadComplete } from '../sendChatNotification';
 import { onMessageCreate } from '../messaging/onMessageCreate';
 import { onMerchantFollowed, onMerchantUnfollowed, onProductCreated } from '../follows/followNotifications';
+import unreadManager from '../realtime/unreadManager';
 
 // Track processed documents to avoid duplicate processing
 const processedDocs = new Set<string>();
