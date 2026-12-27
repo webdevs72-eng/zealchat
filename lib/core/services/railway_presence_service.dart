@@ -76,7 +76,7 @@ class RailwayPresenceService {
   
   /// Send heartbeat to Railway backend
   /// Server expects: POST /api/v1/presence/heartbeat
-  /// Body: { userId, conversationId? }
+  /// Body: { status: 'online' | 'offline' | 'away' }
   Future<void> _sendHeartbeat() async {
     if (_currentUserId == null) return;
     
@@ -90,10 +90,10 @@ class RailwayPresenceService {
       final url = Uri.parse('${ApiConfig.apiBaseUrl}/presence/heartbeat');
       
       final body = <String, dynamic>{
-        'userId': _currentUserId!,
+        'status': 'online',
       };
       
-      // Add conversationId if user is currently in a chat
+      // Add optional fields
       if (_currentConversationId != null) {
         body['conversationId'] = _currentConversationId!;
       }
