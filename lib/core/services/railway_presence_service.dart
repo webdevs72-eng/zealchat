@@ -179,10 +179,23 @@ class RailwayPresenceService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         
-        // Handle both Railway response formats:
-        // { success: true, data: {...} } or direct data
-        final presenceData = data['data'] ?? data;
-        final presence = UserPresence.fromJson(presenceData);
+        // Backend returns: { success: true, presence: {...} }
+        final presenceData = data['presence'];
+        
+        if (presenceData == null) {
+          // No presence data, return offline
+          return UserPresence(
+            userId: userId,
+            isOnline: false,
+            lastSeen: null,
+          );
+        }
+        
+        // Add userId to presenceData since backend doesn't include it
+        final presenceWithUserId = Map<String, dynamic>.from(presenceData);
+        presenceWithUserId['userId'] = userId;
+        
+        final presence = UserPresence.fromJson(presenceWithUserId);
         
         // Cache it
         _presenceCache[userId] = _CachedPresence(presence);
@@ -246,11 +259,15 @@ class RailwayPresenceService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         
-        // Handle Railway response format: { success: true, data: {...} }
-        final presenceMap = (data['data'] ?? data) as Map<String, dynamic>;
+        // Backend returns: { success: true, presence: { userId1: {...}, userId2: {...} } }
+        final presenceMap = (data['presence'] ?? {}) as Map<String, dynamic>;
         
         for (final entry in presenceMap.entries) {
-          final presence = UserPresence.fromJson(entry.value);
+          // Add userId to each presence object
+          final presenceData = Map<String, dynamic>.from(entry.value as Map);
+          presenceData['userId'] = entry.key;
+          
+          final presence = UserPresence.fromJson(presenceData);
           result[entry.key] = presence;
           
           // Cache it
@@ -325,8 +342,14 @@ class RailwayPresenceService {
       
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final typingData = data['data'] ?? data;
-        return List<String>.from(typingData['typingUsers'] ?? []);
+        // Backend returns: { success: true, typing: [{userId, isTyping}] }
+        final typingArray = data['typing'] as List?;
+        if (typingArray != null) {
+          return typingArray
+              .map((t) => t['userId'] as String?)
+              .whereType<String>()
+              .toList();
+        }
       }
     } catch (e) {
       appLogger.w('❌ Error getting typing users: $e');
