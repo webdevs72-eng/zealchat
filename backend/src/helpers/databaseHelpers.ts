@@ -19,22 +19,16 @@ import {
   CreditWalletResponse,
   DebitWalletRequest,
   DebitWalletResponse,
-  RTDBWalletBalance,
-  RTDBDepositNotification,
-  RTDBTransactionStatus,
-  RTDBBillPaymentProcessing,
 } from '../types/stroWallet.types';
+
+// Import new realtime manager (replaces RTDB)
+import walletRealtimeManager from '../realtime/walletRealtimeManager';
 
 // ============================================================================
 // FIRESTORE HELPERS
 // ============================================================================
 
 const db = admin.firestore();
-
-// Lazy load RTDB to avoid startup errors if DATABASE_URL is missing
-function getRTDB() {
-  return admin.database();
-}
 
 /**
  * Generate unique transaction ID
@@ -181,7 +175,7 @@ export async function creditWallet(
     });
 
     // Update RTDB for real-time balance
-    await updateRTDBWalletBalance(user_id, result.newBalance);
+    await walletRealtimeManager.updateWalletBalance(user_id, result.newBalance);
 
     console.log(`Credited wallet: userId=${user_id}, amount=${amount}, newBalance=${result.newBalance}`);
 
@@ -267,7 +261,7 @@ export async function debitWallet(
     });
 
     // Update RTDB for real-time balance
-    await updateRTDBWalletBalance(user_id, result.newBalance);
+    await walletRealtimeManager.updateWalletBalance(user_id, result.newBalance);
 
     console.log(`Debited wallet: userId=${user_id}, amount=${amount}, newBalance=${result.newBalance}`);
 
@@ -453,7 +447,7 @@ export async function updateBillPaymentTransaction(
   await db.collection('bill_payment_transactions').doc(transactionId).update(updateData);
 
   // Also update RTDB for real-time status
-  await updateRTDBTransactionStatus(transactionId, updates.status || TransactionStatus.PROCESSING);
+  await walletRealtimeManager.updateTransactionStatus(transactionId, updates.status || TransactionStatus.PROCESSING);
 
   console.log(`Updated bill payment transaction: ${transactionId}, status=${updates.status}`);
 }
@@ -485,88 +479,6 @@ export async function isWebhookProcessed(sessionId: string): Promise<boolean> {
     .get();
 
   return !snapshot.empty;
-}
-
-// ============================================================================
-// REALTIME DATABASE OPERATIONS
-// ============================================================================
-
-/**
- * Update wallet balance in RTDB for real-time updates
- */
-export async function updateRTDBWalletBalance(userId: string, balance: number): Promise<void> {
-  const balanceData: RTDBWalletBalance = {
-    balance,
-    last_updated: Date.now(),
-  };
-
-  await getRTDB().ref(`wallet_balance_updates/${userId}`).set(balanceData);
-}
-
-/**
- * Create deposit notification in RTDB
- */
-export async function createRTDBDepositNotification(
-  userId: string,
-  sessionId: string,
-  amount: number,
-  accountNumber: string,
-  sourceAccount: string,
-  sourceBank: string
-): Promise<void> {
-  const notification: RTDBDepositNotification = {
-    amount,
-    account_number: accountNumber,
-    source_account: sourceAccount,
-    source_bank: sourceBank,
-    timestamp: Date.now(),
-    status: 'completed',
-  };
-
-  await getRTDB().ref(`deposit_notifications/${userId}/${sessionId}`).set(notification);
-}
-
-/**
- * Update transaction status in RTDB
- */
-export async function updateRTDBTransactionStatus(
-  transactionId: string,
-  status: TransactionStatus,
-  progressPercentage?: number,
-  message?: string
-): Promise<void> {
-  const statusData: RTDBTransactionStatus = {
-    status,
-    last_updated: Date.now(),
-    progress_percentage: progressPercentage,
-    message,
-  };
-
-  await getRTDB().ref(`bill_transaction_status/${transactionId}`).set(statusData);
-}
-
-/**
- * Update bill payment processing step in RTDB
- */
-export async function updateRTDBProcessingStep(
-  transactionId: string,
-  step: 'validating' | 'debiting' | 'processing' | 'completing' | 'refunding',
-  message: string
-): Promise<void> {
-  const processingData: RTDBBillPaymentProcessing = {
-    step,
-    message,
-    timestamp: Date.now(),
-  };
-
-  await getRTDB().ref(`bill_payment_processing/${transactionId}/progress`).set(processingData);
-}
-
-/**
- * Clear RTDB processing data after completion
- */
-export async function clearRTDBProcessingData(transactionId: string): Promise<void> {
-  await getRTDB().ref(`bill_payment_processing/${transactionId}`).remove();
 }
 
 // ============================================================================
@@ -643,13 +555,6 @@ export default {
   // Duplicate Check
   isWebhookProcessed,
   
-  // RTDB Operations
-  updateRTDBWalletBalance,
-  createRTDBDepositNotification,
-  updateRTDBTransactionStatus,
-  updateRTDBProcessingStep,
-  clearRTDBProcessingData,
-  
   // Query Helpers
   getUserWalletTransactions,
   getUserBillPaymentTransactions,
@@ -658,3 +563,4 @@ export default {
   generateTransactionId,
   generateReference,
 };
+

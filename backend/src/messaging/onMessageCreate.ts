@@ -14,13 +14,9 @@
 
 import * as functions from '../firebase-functions-mock';
 import * as admin from 'firebase-admin';
+import unreadManager from '../realtime/unreadManager';
 
 const db = admin.firestore();
-
-// Lazy load RTDB  
-function getRTDB() {
-  return admin.database();
-}
 
 export const onMessageCreate = functions.firestore
   .document('conversations/{convId}/messages/{msgId}')
@@ -52,29 +48,18 @@ export const onMessageCreate = functions.firestore
       const participantIds = convDoc.data()?.participant_ids as string[] || [];
       console.log(`👥 Participants: ${participantIds.join(', ')}`);
       
-      // === 1. Update RTDB unread counts ===
-      const rtdbUpdates: Record<string, any> = {};
-      
+      // === 1. Update unread counts (using new manager) ===
       for (const userId of participantIds) {
         if (userId === senderId) {
           // Sender's unread count should be 0
-          rtdbUpdates[`read_receipts/${convId}/unread_counts/${userId}`] = 0;
+          await unreadManager.resetUnread(convId, userId);
           console.log(`✓ Reset unread count for sender ${userId}`);
         } else {
           // Increment unread count for other participants
-          const currentCount = await getRTDB()
-            .ref(`read_receipts/${convId}/unread_counts/${userId}`)
-            .once('value');
-          
-          const newCount = (currentCount.val() || 0) + 1;
-          rtdbUpdates[`read_receipts/${convId}/unread_counts/${userId}`] = newCount;
+          const newCount = await unreadManager.incrementUnread(convId, userId);
           console.log(`✓ Incremented unread count for ${userId}: ${newCount}`);
         }
       }
-      
-      // Apply all RTDB updates in one batch
-      await getRTDB().ref().update(rtdbUpdates);
-      console.log(`✅ Updated unread counts for conversation ${convId}`);
       
       // === 2. Update Firestore conversation last message fields ===
       const firestoreUpdates: Record<string, any> = {
