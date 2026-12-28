@@ -702,7 +702,6 @@ class FCMService {
             AndroidNotificationAction(
               'reply',
               'Reply',
-              icon: const DrawableResourceAndroidIcon('ic_reply'),
               inputs: [
                 AndroidNotificationActionInput(
                   label: 'Reply to $displayTitle',
