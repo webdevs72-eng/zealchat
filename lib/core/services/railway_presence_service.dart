@@ -11,6 +11,9 @@ import '../utils/logger.dart';
 /// Replaces Firebase RTDB presence tracking with Railway REST API.
 /// Uses heartbeat mechanism: sends POST request every 20 seconds to stay online.
 /// Server automatically marks users offline after 30 seconds of no heartbeat.
+/// 
+/// Cache: 10-second TTL to balance between performance and real-time updates.
+/// Polling: UI streams poll every 5 seconds for near-real-time status.
 class RailwayPresenceService {
   static final RailwayPresenceService _instance = RailwayPresenceService._internal();
   factory RailwayPresenceService() => _instance;
@@ -153,7 +156,7 @@ class RailwayPresenceService {
   }
   
   /// Get single user presence
-  /// Uses 30-second cache to reduce API calls
+  /// Uses 10-second cache to reduce API calls
   Future<UserPresence> getUserPresence(String userId) async {
     // Check cache first
     final cached = _presenceCache[userId];
@@ -442,7 +445,7 @@ class UserPresence {
   }
 }
 
-/// Cached presence entry with 30-second TTL
+/// Cached presence entry with 10-second TTL
 class _CachedPresence {
   final UserPresence presence;
   final DateTime cachedAt;
@@ -451,6 +454,6 @@ class _CachedPresence {
   
   bool get isExpired {
     final age = DateTime.now().difference(cachedAt);
-    return age.inSeconds > 30; // 30 second cache
+    return age.inSeconds > 10; // 10 second cache (reduced from 30s for faster updates)
   }
 }

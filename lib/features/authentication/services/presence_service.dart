@@ -48,7 +48,7 @@ class PresenceService {
   }
 
   /// Stream a user's online status
-  /// Now polls Railway API every 10 seconds (instead of real-time RTDB stream)
+  /// Now polls Railway API every 5 seconds (instead of real-time RTDB stream)
   Stream<bool> streamUserOnlineStatus(String userId) {
     print('═══════════════════════════════════════════════════════');
     print('👀 [PresenceService] streamUserOnlineStatus() START (Railway API polling)');
@@ -58,9 +58,11 @@ class PresenceService {
     // Create stream controller
     final controller = StreamController<bool>();
     
-    // Poll every 10 seconds
-    _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 10), (timer) async {
+    // Each stream gets its own timer (don't reuse _pollingTimer)
+    Timer? timer;
+    
+    // Poll every 5 seconds (faster refresh for better UX)
+    timer = Timer.periodic(const Duration(seconds: 5), (timer) async {
       try {
         final presence = await _railway.getUserPresence(userId);
         if (!controller.isClosed) {
@@ -86,11 +88,16 @@ class PresenceService {
       }
     });
     
+    // Clean up timer when stream is cancelled
+    controller.onCancel = () {
+      timer?.cancel();
+    };
+    
     return controller.stream;
   }
 
   /// Stream a user's last seen timestamp
-  /// Now polls Railway API every 10 seconds
+  /// Now polls Railway API every 5 seconds
   Stream<DateTime?> streamUserLastSeen(String userId) {
     print('═══════════════════════════════════════════════════════');
     print('👀 [PresenceService] streamUserLastSeen() START (Railway API polling)');
@@ -100,8 +107,8 @@ class PresenceService {
     // Create stream controller
     final controller = StreamController<DateTime?>();
     
-    // Poll every 10 seconds
-    final timer = Timer.periodic(const Duration(seconds: 10), (timer) async {
+    // Poll every 5 seconds (faster refresh)
+    final timer = Timer.periodic(const Duration(seconds: 5), (timer) async {
       try {
         final presence = await _railway.getUserPresence(userId);
         if (!controller.isClosed) {
