@@ -16,6 +16,7 @@ import '../../../core/widgets/full_screen_image_viewer.dart';
 import '../../../core/services/firebase_storage_service.dart';
 import '../../../core/services/conversation_tags_service.dart';
 import '../../../core/services/contacts_service.dart';
+import '../../../core/services/active_conversation_tracker.dart';
 import '../../../core/config/firebase_storage_config.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/utils/time_format_utils.dart';
@@ -77,6 +78,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
+    
+    // Track this conversation as active (suppress FCM notifications)
+    ActiveConversationTracker.instance.setActiveConversation(_convId);
     
     // [NEW] Setup scroll listener for pagination
     _scrollCtrl.addListener(_onScroll);
@@ -340,6 +344,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
 
   @override
   void dispose() {
+    // Clear active conversation tracker
+    ActiveConversationTracker.instance.clear();
+    
     // Cancel typing timer first
     _typingTimer?.cancel();
     _readReceiptTimer?.cancel(); // Cancel read receipt timer

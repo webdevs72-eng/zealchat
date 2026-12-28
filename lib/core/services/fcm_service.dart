@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 import '../utils/logger.dart';
 import 'contacts_service.dart';
+import 'active_conversation_tracker.dart';
+import 'notification_reply_handler.dart';
 import '../../features/calls/services/jitsi_call_handler.dart';
 import '../../features/calls/screens/incoming_call_screen.dart';
 import '../../main.dart' show navigatorKey;
@@ -382,6 +384,22 @@ class FCMService {
       }
     }
 
+    // Check if this is a chat message notification
+    if (message.data['type'] == 'chat_message') {
+      final incomingConvId = message.data['conversation_id'] as String?;
+      final activeConvId = ActiveConversationTracker.instance.getActiveConversation();
+      
+      appLogger.d('💬 Chat message notification check:');
+      appLogger.d('   Incoming conversation: $incomingConvId');
+      appLogger.d('   Active conversation: $activeConvId');
+      
+      if (incomingConvId != null && incomingConvId == activeConvId) {
+        // User is already viewing this conversation - suppress notification
+        appLogger.i('⚠️ [FCM] Suppressing notification - user is already in this chat');
+        return; // Skip notification display
+      }
+    }
+
     // Display notification when app is in foreground (for non-call messages)
     await _showNotification(message);
   }
@@ -665,15 +683,46 @@ class FCMService {
         }
       }
 
-      final androidDetails = AndroidNotificationDetails(
-        channelId,
-        channelName,
-        channelDescription: notification.body,
-        importance: Importance.high,
-        priority: Priority.high,
-        ticker: displayTitle,
-        styleInformation: bigPictureStyle, // Add image style if available
-      );
+      // Create notification details with reply action for chat messages
+      AndroidNotificationDetails androidDetails;
+      
+      if (messageType == 'chat_message') {
+        // Add inline reply action for chat messages
+        final conversationId = message.data['conversation_id'] as String?;
+        
+        androidDetails = AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: notification.body,
+          importance: Importance.high,
+          priority: Priority.high,
+          ticker: displayTitle,
+          styleInformation: bigPictureStyle, // Add image style if available
+          actions: conversationId != null ? [
+            AndroidNotificationAction(
+              'reply',
+              'Reply',
+              icon: const DrawableResourceAndroidIcon('ic_reply'),
+              inputs: [
+                AndroidNotificationActionInput(
+                  label: 'Reply to $displayTitle',
+                ),
+              ],
+            ),
+          ] : null,
+        );
+      } else {
+        // No reply action for non-chat notifications
+        androidDetails = AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: notification.body,
+          importance: Importance.high,
+          priority: Priority.high,
+          ticker: displayTitle,
+          styleInformation: bigPictureStyle,
+        );
+      }
 
       const iosDetails = DarwinNotificationDetails(
         presentAlert: true,
@@ -1016,9 +1065,53 @@ class FCMService {
 
   /// Handle local notification tap
   void _onLocalNotificationTap(NotificationResponse response) {
-    appLogger.i('👆 Local notification tapped: ${response.payload}');
+    appLogger.i('👆 Local notification tapped');
+    appLogger.i('   Payload: ${response.payload}');
+    appLogger.i('   Action ID: ${response.actionId}');
+    appLogger.i('   Input: ${response.input}');
 
-    // Parse payload if it contains navigation data
+    // Handle reply action from inline notification
+    if (response.actionId == 'reply') {
+      final replyText = response.input;
+      
+      if (replyText != null && replyText.isNotEmpty) {
+        appLogger.i('💬 Reply action triggered with text: $replyText');
+        
+        // Extract conversation ID from payload
+        // Payload format: "{type: chat_message, conversation_id: xxx, ...}"
+        try {
+          final payload = response.payload;
+          if (payload != null && payload.contains('conversation_id')) {
+            // Simple regex to extract conversation_id value
+            final regex = RegExp(r'conversation_id:\s*([^,}]+)');
+            final match = regex.firstMatch(payload);
+            
+            if (match != null) {
+              final conversationId = match.group(1)?.trim();
+              appLogger.i('   Extracted conversation ID: $conversationId');
+              
+              if (conversationId != null && conversationId.isNotEmpty) {
+                // Send the reply via NotificationReplyHandler
+                NotificationReplyHandler.instance.sendReply(
+                  conversationId: conversationId,
+                  replyText: replyText,
+                );
+                return;
+              }
+            }
+          }
+          
+          appLogger.e('❌ Failed to extract conversation ID from payload');
+        } catch (e) {
+          appLogger.e('❌ Error handling reply action', error: e);
+        }
+      } else {
+        appLogger.w('⚠️ Reply action triggered but input is empty');
+      }
+      return;
+    }
+
+    // Parse payload for normal notification tap (not reply action)
     if (response.payload != null) {
       try {
         // Payload might be in format: "chat:conversationId" or "announcement:id"

@@ -143,6 +143,15 @@
             </intent-filter>
         </service>
 
+        <!-- Notification Reply Receiver - handles inline reply from notifications -->
+        <receiver
+            android:name=".NotificationReplyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.zealchat.REPLY_ACTION" />
+            </intent-filter>
+        </receiver>
+
         <!-- FCM default notification channel -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
